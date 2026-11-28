@@ -73,19 +73,25 @@ Alles andere bleibt im Code, ist aber über Feature-Flags aus Navigation und UI 
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
 - Profil und Journal nutzen `useProfileView`: Fortschritt aus dem Store, Stammdaten aus `/pages/user`, falls das Backend erreichbar ist. „Profil bearbeiten“ speichert lokal und synchronisiert best effort.
 
-## Backend-Bedarf für den MVP (Nächste Schritte)
+## Backend für den MVP (Branch `mvp-backend`)
 
-Lokal persistierte Zustände, die als Nächstes serverseitig werden müssen:
+Das Backend ist nach den Architekturentscheidungen neu aufgebaut (Fastify, PostgreSQL, Drizzle, better-auth, pg-boss); Details in `backend/README.md`.
+Die früher hier gelisteten Lücken sind abgedeckt:
 
-1. **Activities**: `POST /activities/task/:id` existiert. Es fehlen Abschluss inkl. LP/XP-Vergabe und `GET /activities/me` für das Journal.
-2. **Profil**: `PATCH /profile/update` (vom Frontend aufgerufen, Route fehlt), Avatar-Upload.
-3. **Posts**: `POST /posts` (Bild-Upload), `GET /posts/feed` (gefolgte + eigene, chronologisch, Cursor-Pagination wie `task.services.ts`), `POST/DELETE /posts/:id/like`.
-4. **Folgen**: `POST/DELETE /users/:id/follow`, `GET /users/me/following`, `GET /users/by-username/:name`.
-5. **Quests**: Fortschritt serverseitig, Reset per Tages- und Wochenfenster (ersetzt `syncQuestPeriods`).
-6. **Konto löschen**: Pflicht für die App Stores. Der Settings-Eintrag existiert, ist aber noch ein Dummy.
+| Bedarf | Umsetzung |
+|---|---|
+| Activities: Abschluss inkl. LP/XP, Journal | `POST /runs`, `POST /runs/:id/complete` (Server berechnet LP, Level, Streak), `GET /runs?status=done`, `GET /me/points` |
+| Profil bearbeiten, Avatar-Upload | `PATCH /me`, `POST /media/uploads` (signierter Direkt-Upload) |
+| Posts mit Bild, Feed, Likes | `POST /posts`, `GET /feed` (eigene + gefolgte, chronologisch, Cursor), `POST/DELETE /posts/:id/like` |
+| Folgen, Suche, Vorschläge | `POST/DELETE /users/:id/follow`, `GET /users/:id/following`, `GET /users/by-username/:name`, `GET /users/search`, `GET /users/suggestions` |
+| Quests serverseitig | `GET /quests`, `POST /quests/:id/claim` (Fortschritt aus erledigten Tasks, Daily/Weekly nach Kalender des Users) |
+| Konto löschen | better-auth `deleteUser` (Kaskade über alle Daten, Dateien räumt der worker auf) |
+| Offline-Fähigkeit | WatermelonDB-Sync: `GET /sync/pull`, `POST /sync/push` |
+
+Nächster Schritt in der App: Appwrite durch den better-auth-Expo-Client ersetzen und die Hooks auf die neuen Endpunkte umstellen.
 
 ## Bekannte Restpunkte
 
-- Ohne `.env` (Appwrite) und laufendes Backend sind Login und Catalog nicht nutzbar. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
+- Die App spricht noch Appwrite und die alten Endpunkte an; bis zur Umstellung auf das neue Backend sind Login und Catalog ohne `.env` (Appwrite) nicht nutzbar. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
 - Der Text im Post-Formular nennt noch „Bild oder Video“, obwohl nur Bilder wählbar sind.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).

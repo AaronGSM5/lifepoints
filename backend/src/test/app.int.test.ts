@@ -1,0 +1,504 @@
+import { eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { media, pointTransactions, users } from "../db/schema.js";
+import { NEW_TASK_BONUS } from "../modules/points/formula.js";
+import { api, createTestApp, signUp, type TestApp, testJpeg } from "./helpers.js";
+
+let t: TestApp;
+let taskIds: { slug: string; id: string; lifepoints: number; points: { easy: number; middle: number; hard: number } }[];
+
+beforeAll(async () => {
+  t = await createTestApp();
+  const u = await signUp(t);
+  const res = await api(t, u).get("/tasks?limit=200");
+  taskIds = res.body.data;
+});
+afterAll(async () => t?.close());
+
+const task = (i: number) => taskIds[i]!;
+
+describe("auth", () => {
+  it("verlangt eine Session", async () => {
+    expect((await api(t, null).get("/me")).status).toBe(401);
+  });
+
+  it("verschickt eine Bestätigungsmail und lässt unbestätigte Konten nicht herein", async () => {
+    const email = `neu-${Date.now()}@example.com`;
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767" };
+    const signUpRes = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/email",
+      headers,
+      payload: { name: "Neu", email, password: "sehr-geheim-123" }
+    });
+    expect(signUpRes.statusCode).toBe(200);
+    const mail = t.sent.find((j) => j.name === "email.send" && (j.data as { to: string }).to === email);
+    expect(mail).toBeDefined();
+    const login = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/email",
+      headers,
+      payload: { email, password: "sehr-geheim-123" }
+    });
+    expect(login.statusCode).toBe(403);
+
+    // Link aus der Mail öffnen → bestätigt und meldet an
+    const link = new URL((mail!.data as { text: string }).text.match(/https?:\/\/\S+/)![0]);
+    const verify = await t.app.inject({ method: "GET", url: `${link.pathname}${link.search}` });
+    expect([200, 302]).toContain(verify.statusCode);
+    const [row] = await t.deps.database.db
+      .select({ v: users.emailVerified, username: users.username })
+      .from(users)
+      .where(eq(users.email, email));
+    expect(row!.v).toBe(true);
+    // Ohne Angabe wird ein Benutzername vergeben
+    expect(row!.username).toMatch(/^neu\d+$/);
+  });
+});
+
+describe("runs, punkte und level", () => {
+  it("startet, verhindert Doppelstart und vergibt beim Abschluss serverseitig Punkte", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    const tk = task(0);
+    const started = await a.post("/runs", { taskId: tk.id });
+    expect(started.status).toBe(201);
+    expect(started.body.run.status).toBe("active");
+    expect((await a.post("/runs", { taskId: tk.id })).status).toBe(409);
+    expect((await a.get("/runs?status=active")).body.data).toHaveLength(1);
+
+    const done = await a.post(`/runs/${started.body.run.id}/complete`, {});
+    expect(done.status).toBe(200);
+    const expected = Math.round(tk.lifepoints * NEW_TASK_BONUS);
+    expect(done.body.reward).toMatchObject({
+      lifepoints: expected,
+      breakdown: { newTaskBonus: NEW_TASK_BONUS },
+      progress: { lifepoints: expected, streak: 1, level: 1 }
+    });
+    expect(done.body.run).toMatchObject({ status: "done", lifepointsAwarded: expected });
+
+    // Wiederholter Abschluss: keine doppelten Punkte
+    const again = await a.post(`/runs/${started.body.run.id}/complete`, {});
+    expect(again.status).toBe(200);
+    expect(again.body.reward).toBeNull();
+    const me = await a.get("/me");
+    expect(me.body.progress.lifepoints).toBe(expected);
+    expect(me.body.counts.completedTasks).toBe(1);
+
+    // Zweiter Abschluss desselben Tasks: ohne New-Task-Bonus
+    const insta = await a.post("/runs", { taskId: tk.id, complete: true });
+    expect(insta.body.reward.lifepoints).toBe(tk.lifepoints);
+
+    const history = await a.get("/me/points");
+    expect(history.body.data.map((e: { amount: number }) => e.amount)).toEqual([tk.lifepoints, expected]);
+
+    // Outbox: Ereignis wurde als Job gespeichert
+    const jobs = await t.deps.database.db.execute(
+      sql`select count(*)::int as n from pgboss.job where name = 'task.completed' and data->>'userId' = ${u.id}`
+    );
+    expect((jobs.rows[0] as { n: number }).n).toBe(2);
+  });
+
+  it("prüft Tageslimits und Zeitstempel", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    const tk = task(1);
+    for (let i = 0; i < 3; i += 1) expect((await a.post("/runs", { taskId: tk.id, complete: true })).status).toBe(201);
+    const limited = await a.post("/runs", { taskId: tk.id, complete: true });
+    expect(limited).toMatchObject({ status: 429, body: { error: "daily_task_limit_reached" } });
+    // Abgelehnter Insta-Track hinterlässt keinen aktiven Durchlauf
+    expect((await a.get("/runs?status=active")).body.data).toHaveLength(0);
+
+    const started = await a.post("/runs", { taskId: task(2).id });
+    const future = await a.post(`/runs/${started.body.run.id}/complete`, {
+      completedAt: new Date(Date.now() + 3_600_000).toISOString()
+    });
+    expect(future).toMatchObject({ status: 422, body: { error: "completed_in_future" } });
+    expect((await a.post(`/runs/${started.body.run.id}/abandon`)).body.status).toBe("abandoned");
+    expect((await a.post(`/runs/${started.body.run.id}/complete`, {})).body.error).toBe("run_not_active");
+  });
+
+  it("zählt Streaks über Tage und berechnet Level aus den verdienten LP", async () => {
+    const u = await signUp(t, { timezone: "Europe/Berlin" });
+    const a = api(t, u);
+    t.setNow(new Date("2026-11-26T10:00:00Z"));
+    await a.post("/runs", { taskId: task(3).id, complete: true });
+    t.setNow(new Date("2026-11-27T10:00:00Z"));
+    const day2 = await a.post("/runs", { taskId: task(4).id, complete: true });
+    expect(day2.body.reward.progress.streak).toBe(2);
+    t.setNow(new Date("2026-11-30T10:00:00Z"));
+    expect((await a.get("/me")).body.progress.streak).toBe(0);
+    t.setNow(null);
+
+    await t.deps.database.db.update(users).set({ totalEarnedLifepoints: 990 }).where(eq(users.id, u.id));
+    const up = await a.post("/runs", { taskId: task(5).id, complete: true });
+    expect(up.body.reward.leveledUp).toBe(true);
+    expect(up.body.reward.progress.level).toBe(2);
+  });
+
+  it("hält das Ledger unveränderlich und Kontostände nie negativ", async () => {
+    const u = await signUp(t);
+    await api(t, u).post("/runs", { taskId: task(6).id, complete: true });
+    await expect(
+      t.deps.database.db.update(pointTransactions).set({ amount: 1 }).where(eq(pointTransactions.userId, u.id))
+    ).rejects.toThrow();
+    await expect(t.deps.database.db.update(users).set({ lifepoints: -1 }).where(eq(users.id, u.id))).rejects.toThrow();
+  });
+});
+
+describe("quests", () => {
+  it("zeigt den Fortschritt und lässt erfüllte Quests genau einmal einlösen", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    const daily = () => a.get("/quests").then((r) => r.body.data.find((q: { id: string }) => q.id === "q_daily_01"));
+    expect(await daily()).toMatchObject({ progress: 0, completed: false, claimed: false });
+    expect((await a.post("/quests/q_daily_01/claim")).body.error).toBe("quest_not_completed");
+    await a.post("/runs", { taskId: task(0).id, complete: true });
+    await a.post("/runs", { taskId: task(1).id, complete: true });
+    expect(await daily()).toMatchObject({ progress: 2, completed: true, claimed: false });
+    const before = (await a.get("/me")).body.progress.lifepoints;
+    const claim = await a.post("/quests/q_daily_01/claim");
+    expect(claim.status).toBe(200);
+    expect(claim.body.progress.lifepoints).toBe(before + 50);
+    expect((await a.post("/quests/q_daily_01/claim")).status).toBe(409);
+    expect(await daily()).toMatchObject({ claimed: true });
+  });
+});
+
+describe("offline-sync (WatermelonDB)", () => {
+  it("liefert Katalog und Durchläufe und übernimmt Offline-Abschlüsse genau einmal", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    // Katalog liegt länger zurück als das Überlappungsfenster des Pulls
+    await t.deps.database.db.execute(sql`update tasks set updated_at = now() - interval '1 hour'`);
+    const first = await a.get("/sync/pull");
+    expect(first.body.changes.tasks.created.length).toBe(taskIds.length);
+    expect(typeof first.body.changes.tasks.created[0].categories).toBe("string");
+
+    const now = Date.now();
+    const runId = "019ad2c4-0000-7000-8000-000000000001".replace("0001", String(now).slice(-4));
+    const record = {
+      id: runId,
+      task_id: task(7).id,
+      status: "done",
+      started_at: now - 600_000,
+      completed_at: now - 300_000
+    };
+    const pushBody = {
+      changes: { task_runs: { created: [record], updated: [], deleted: [] } },
+      lastPulledAt: first.body.timestamp
+    };
+    expect((await a.post("/sync/push", pushBody)).body.rejected).toEqual([]);
+    expect((await a.post("/sync/push", pushBody)).body.rejected).toEqual([]);
+    const me = await a.get("/me");
+    expect(me.body.counts.completedTasks).toBe(1);
+    const ledger = await t.deps.database.db.select().from(pointTransactions).where(eq(pointTransactions.userId, u.id));
+    expect(ledger).toHaveLength(1);
+
+    // Zu alter Abschluss: abgelehnt, Server-Stand kommt beim nächsten Pull
+    const oldId = runId.slice(0, -4) + "9999";
+    const old = {
+      id: oldId,
+      task_id: task(8).id,
+      status: "done",
+      started_at: now - 3 * 86_400_000,
+      completed_at: now - 2 * 86_400_000
+    };
+    const pushed = await a.post("/sync/push", {
+      changes: { task_runs: { created: [old, { id: "kaputt" }], updated: [], deleted: [] } },
+      lastPulledAt: first.body.timestamp
+    });
+    expect(pushed.body.rejected).toEqual(
+      expect.arrayContaining([
+        { id: oldId, reason: "completed_too_long_ago" },
+        { id: "kaputt", reason: "invalid_record" }
+      ])
+    );
+    const next = await a.get(`/sync/pull?lastPulledAt=${first.body.timestamp}`);
+    const runs = next.body.changes.task_runs.updated;
+    expect(runs.find((r: { id: string }) => r.id === runId)).toMatchObject({
+      status: "done",
+      lifepoints_awarded: expect.any(Number)
+    });
+    expect(runs.find((r: { id: string }) => r.id === oldId)).toMatchObject({
+      status: "rejected",
+      reject_reason: "completed_too_long_ago"
+    });
+    expect(next.body.changes.tasks.updated).toEqual([]);
+
+    // Fremde Run-IDs können nicht übernommen werden
+    const other = await signUp(t);
+    const stolen = await api(t, other).post("/sync/push", pushBody);
+    expect(stolen.body.rejected).toEqual([{ id: runId, reason: "run_id_taken" }]);
+  });
+});
+
+describe("profil, folgen und suche", () => {
+  it("bearbeitet das Profil und prüft Benutzernamen", async () => {
+    const stamp = Date.now().toString(36);
+    const u = await signUp(t, { name: "Mira Sonnenschein" });
+    const other = await signUp(t);
+    const a = api(t, u);
+    const res = await a.patch("/me", {
+      username: `Mira.${stamp}`,
+      bio: "Hallo",
+      language: "en",
+      timezone: "America/New_York"
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      username: `Mira.${stamp}`,
+      bio: "Hallo",
+      language: "en",
+      timezone: "America/New_York"
+    });
+    expect((await api(t, other).patch("/me", { username: `mira.${stamp}` })).status).toBe(409);
+    expect((await a.patch("/me", { username: "äöü!" })).body.error).toBe("invalid_username");
+    expect((await a.patch("/me", { timezone: "Mars/Olympus" })).body.error).toBe("invalid_timezone");
+    expect((await api(t, other).get(`/users/by-username/MIRA.${stamp}`)).body.id).toBe(u.id);
+    // Sprache gilt für Katalogtexte
+    const de = await api(t, other).get(`/tasks/${task(0).id}`);
+    const en = await a.get(`/tasks/${task(0).id}`);
+    expect(de.body.title).toBe("Bett-Boost");
+    expect(en.body.title).toBe("Bed Boost");
+  });
+
+  it("folgt einseitig, findet Teilnamen und schlägt Freunde von Freunden vor", async () => {
+    const stamp = Date.now().toString(36);
+    const a = await signUp(t, { name: `Anna ${stamp}` });
+    const b = await signUp(t, { name: `Bernd ${stamp}` });
+    const c = await signUp(t, { name: `Carla ${stamp}` });
+    expect((await api(t, a).post(`/users/${b.id}/follow`)).status).toBe(204);
+    expect((await api(t, a).post(`/users/${b.id}/follow`)).status).toBe(204);
+    expect((await api(t, a).post(`/users/${a.id}/follow`)).body.error).toBe("cannot_follow_self");
+    await api(t, b).post(`/users/${c.id}/follow`);
+
+    const profile = await api(t, a).get(`/users/${b.id}`);
+    expect(profile.body).toMatchObject({ isFollowing: true, counts: { followers: 1, following: 1 } });
+    expect((await api(t, b).get(`/users/${b.id}/followers`)).body.data.map((x: { id: string }) => x.id)).toEqual([
+      a.id
+    ]);
+
+    const found = await api(t, a).get(`/users/search?q=${encodeURIComponent(`rnd ${stamp}`)}`);
+    expect(found.body.data.map((x: { id: string }) => x.id)).toEqual([b.id]);
+
+    const suggestions = await api(t, a).get("/users/suggestions?limit=5");
+    expect(suggestions.body.data[0].id).toBe(c.id);
+    expect(suggestions.body.data.map((x: { id: string }) => x.id)).not.toContain(b.id);
+
+    await api(t, a).del(`/users/${b.id}/follow`);
+    expect((await api(t, a).get(`/users/${b.id}`)).body.isFollowing).toBe(false);
+  });
+});
+
+describe("posts, feed und likes", () => {
+  const upload = async (user: Awaited<ReturnType<typeof signUp>>, purpose: "post" | "avatar") => {
+    const res = await api(t, user).post("/media/uploads", { purpose, contentType: "image/jpeg" });
+    expect(res.status).toBe(201);
+    // Upload direkt in den Speicher simulieren
+    t.storage.objects.set(res.body.upload.fields.key, await testJpeg());
+    return res.body.mediaId as string;
+  };
+
+  it("veröffentlicht einen Post erst nach der Bildverarbeitung und zeigt ihn Followern", async () => {
+    const author = await signUp(t);
+    const fan = await signUp(t);
+    const stranger = await signUp(t);
+    await api(t, fan).post(`/users/${author.id}/follow`);
+    const run = (await api(t, author).post("/runs", { taskId: task(9).id, complete: true })).body.run;
+
+    const missing = await api(t, author).post("/media/uploads", { purpose: "post", contentType: "image/jpeg" });
+    expect((await api(t, author).post("/posts", { mediaId: missing.body.mediaId, taskRunId: run.id })).body.error).toBe(
+      "media_not_uploaded"
+    );
+
+    const mediaId = await upload(author, "post");
+    const created = await api(t, author).post("/posts", { mediaId, taskRunId: run.id, caption: "Bett gemacht!" });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({
+      status: "processing",
+      image: null,
+      task: { runId: run.id, lifepoints: run.lifepointsAwarded }
+    });
+    expect((await api(t, author).post("/posts", { mediaId, taskRunId: run.id })).body.error).toBe("run_already_posted");
+
+    // Vor der Verarbeitung sieht nur der Autor den Post
+    expect((await api(t, fan).get("/feed")).body.data).toHaveLength(0);
+    expect((await api(t, author).get("/feed")).body.data).toHaveLength(1);
+
+    await t.handlers["media.process"]({ mediaId });
+    const [row] = await t.deps.database.db.select().from(media).where(eq(media.id, mediaId));
+    expect(row!.status).toBe("ready");
+    expect(t.storage.objects.has(row!.uploadKey)).toBe(false); // Original mit EXIF gelöscht
+
+    const feed = await api(t, fan).get("/feed");
+    expect(feed.body.data).toHaveLength(1);
+    expect(feed.body.data[0]).toMatchObject({
+      status: "published",
+      author: { id: author.id, isFollowing: true },
+      image: { url: expect.stringContaining("display.webp") }
+    });
+    expect((await api(t, stranger).get("/feed")).body.data).toHaveLength(0);
+
+    const postId = feed.body.data[0].id;
+    expect((await api(t, fan).post(`/posts/${postId}/like`)).body).toEqual({ likeCount: 1, likedByMe: true });
+    expect((await api(t, fan).post(`/posts/${postId}/like`)).body).toEqual({ likeCount: 1, likedByMe: true });
+    expect((await api(t, stranger).post(`/posts/${postId}/like`)).body.likeCount).toBe(2);
+    expect((await api(t, fan).del(`/posts/${postId}/like`)).body).toEqual({ likeCount: 1, likedByMe: false });
+
+    expect((await api(t, fan).del(`/posts/${postId}`)).status).toBe(404);
+    expect((await api(t, author).del(`/posts/${postId}`)).status).toBe(204);
+    expect(t.sent.some((j) => j.name === "media.delete")).toBe(true);
+  });
+
+  it("blendet Posts mit auffälligem Text aus und verlangt einen eigenen, frischen Task", async () => {
+    const author = await signUp(t);
+    const other = await signUp(t);
+    const run = (await api(t, author).post("/runs", { taskId: task(10).id, complete: true })).body.run;
+    const foreignMedia = await upload(other, "post");
+    expect((await api(t, author).post("/posts", { mediaId: foreignMedia, taskRunId: run.id })).body.error).toBe(
+      "media_not_found"
+    );
+    const active = (await api(t, author).post("/runs", { taskId: task(11).id })).body.run;
+    const mediaId = await upload(author, "post");
+    expect((await api(t, author).post("/posts", { mediaId, taskRunId: active.id })).body.error).toBe("run_not_done");
+    expect((await api(t, other).post("/posts", { mediaId: foreignMedia, taskRunId: run.id })).body.error).toBe(
+      "run_not_found"
+    );
+
+    const created = await api(t, author).post("/posts", { mediaId, taskRunId: run.id, caption: "verboten" });
+    await t.handlers["media.process"]({ mediaId });
+    expect((await api(t, author).get(`/posts/${created.body.id}`)).body.status).toBe("hidden");
+    expect((await api(t, other).get(`/posts/${created.body.id}`)).status).toBe(404);
+  });
+
+  it("setzt den Avatar nach der Verarbeitung", async () => {
+    const u = await signUp(t);
+    const mediaId = await upload(u, "avatar");
+    expect((await api(t, u).patch("/me", { avatarMediaId: mediaId })).status).toBe(200);
+    await t.handlers["media.process"]({ mediaId });
+    expect((await api(t, u).get("/me")).body.image).toContain(`${mediaId}/display.webp`);
+  });
+});
+
+describe("konto löschen", () => {
+  it("löscht Konto samt Daten und räumt Dateien auf", async () => {
+    const u = await signUp(t);
+    const mediaId = (await api(t, u).post("/media/uploads", { purpose: "avatar", contentType: "image/png" })).body
+      .mediaId;
+    await api(t, u).post("/runs", { taskId: task(0).id, complete: true });
+    const res = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/delete-user",
+      headers: { cookie: u.cookie, "content-type": "application/json", origin: "http://localhost:6767" },
+      payload: {}
+    });
+    expect(res.statusCode).toBe(200);
+    expect(await t.deps.database.db.select().from(users).where(eq(users.id, u.id))).toHaveLength(0);
+    expect(
+      await t.deps.database.db.select().from(pointTransactions).where(eq(pointTransactions.userId, u.id))
+    ).toHaveLength(0);
+    const cleanup = t.sent.find(
+      (j) => j.name === "media.delete" && (j.data as { keys: string[] }).keys.some((k) => k.includes(mediaId))
+    );
+    expect(cleanup).toBeDefined();
+    expect((await api(t, u).get("/me")).status).toBe(401);
+  });
+});
+
+describe("bildverarbeitung", () => {
+  it("lehnt kaputte Bilddaten ab, statt den Job zu wiederholen", async () => {
+    const u = await signUp(t);
+    const run = (await api(t, u).post("/runs", { taskId: task(12).id, complete: true })).body.run;
+    const res = await api(t, u).post("/media/uploads", { purpose: "post", contentType: "image/png" });
+    const valid = await testJpeg();
+    // Gültiger Header, abgeschnittener Inhalt
+    t.storage.objects.set(res.body.upload.fields.key, valid.subarray(0, Math.floor(valid.length / 3)));
+    const post = await api(t, u).post("/posts", { mediaId: res.body.mediaId, taskRunId: run.id });
+    await expect(t.handlers["media.process"]({ mediaId: res.body.mediaId })).resolves.toBeUndefined();
+    expect((await api(t, u).get(`/posts/${post.body.id}`)).body.status).toBe("hidden");
+  });
+});
+
+describe("review-fixes", () => {
+  it("ersetzt den Avatar erst nach der Verarbeitung und räumt den alten danach auf", async () => {
+    const u = await signUp(t);
+    const upload = async () => {
+      const res = await api(t, u).post("/media/uploads", { purpose: "avatar", contentType: "image/jpeg" });
+      t.storage.objects.set(res.body.upload.fields.key, await testJpeg());
+      return res.body.mediaId as string;
+    };
+    const first = await upload();
+    await api(t, u).patch("/me", { avatarMediaId: first });
+    await t.handlers["media.process"]({ mediaId: first });
+    const firstUrl = (await api(t, u).get("/me")).body.image;
+    const second = await upload();
+    await api(t, u).patch("/me", { avatarMediaId: second });
+    // Bis der neue verarbeitet ist, bleibt der alte sichtbar
+    expect((await api(t, u).get("/me")).body.image).toBe(firstUrl);
+    await t.handlers["media.process"]({ mediaId: second });
+    expect((await api(t, u).get("/me")).body.image).toContain(second);
+    expect([...t.storage.objects.keys()].some((k) => k.includes(first))).toBe(false);
+    expect(await t.deps.database.db.select().from(media).where(eq(media.id, first))).toHaveLength(0);
+
+    await api(t, u).patch("/me", { avatarMediaId: null });
+    expect((await api(t, u).get("/me")).body.image).toBeNull();
+  });
+
+  it("räumt nie benutzte Uploads per geplantem Job auf", async () => {
+    const u = await signUp(t);
+    const res = await api(t, u).post("/media/uploads", { purpose: "post", contentType: "image/jpeg" });
+    await t.deps.database.db.execute(
+      sql`update media set created_at = now() - interval '2 days' where id = ${res.body.mediaId}`
+    );
+    await t.handlers["media.cleanup"]({});
+    expect(await t.deps.database.db.select().from(media).where(eq(media.id, res.body.mediaId))).toHaveLength(0);
+  });
+
+  it("erlaubt keine ungeprüften Profilbilder oder Texte", async () => {
+    const u = await signUp(t);
+    const headers = { cookie: u.cookie, "content-type": "application/json", origin: "http://localhost:6767" };
+    const res = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/update-user",
+      headers,
+      payload: { image: "https://evil.example/x.png" }
+    });
+    expect(res.statusCode).toBe(404);
+    const email = `img-${Date.now()}@example.com`;
+    await t.app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/email",
+      headers: { "content-type": "application/json", origin: "http://localhost:6767" },
+      payload: { name: "Bild", email, password: "sehr-geheim-123", image: "https://evil.example/x.png" }
+    });
+    const [row] = await t.deps.database.db.select({ image: users.image }).from(users).where(eq(users.email, email));
+    expect(row!.image).toBeNull();
+    expect((await api(t, u).patch("/me", { bio: "das ist verboten" })).body.error).toBe("content_flagged");
+  });
+});
+
+describe("ledger: ausgaben", () => {
+  it("bucht nie mehr aus, als da ist, auch bei gleichzeitigen Käufen", async () => {
+    const { withResultTransaction } = await import("../db/client.js");
+    const Points = (await import("../modules/points/index.js")).default;
+    const u = await signUp(t);
+    await api(t, u).post("/runs", { taskId: task(13).id, complete: true });
+    const balance = (await api(t, u).get("/me")).body.progress.lifepoints as number;
+    const buy = (key: string) =>
+      withResultTransaction(t.deps.database, (tx) =>
+        Points.spend(tx, {
+          userId: u.id,
+          amount: balance,
+          refId: null,
+          idempotencyKey: `test:${u.id}:${key}`,
+          breakdown: null
+        })
+      );
+    const results = await Promise.all([buy("a"), buy("b")]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)).toMatchObject({ error: "insufficient_funds" });
+    expect((await api(t, u).get("/me")).body.progress).toMatchObject({ lifepoints: 0, totalEarnedLifepoints: balance });
+  });
+});
