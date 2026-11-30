@@ -1,10 +1,15 @@
 # LifePoints Backend (MVP)
 
-Modularer Monolith in TypeScript: **Fastify 5 · PostgreSQL 17 · Drizzle ORM · better-auth · pg-boss · zod**.
+Modularer Monolith in TypeScript: **Fastify 5 · PostgreSQL 16 · Drizzle ORM · better-auth · pg-boss · zod**.
 Grundlage sind die „LifePoints – Architekturentscheidungen“; der Umfang folgt `MVP-SCOPE.md` (Core Loop:
 Anmelden → Task tracken → abhaken → LP/XP/Level → teilen & Freunden folgen).
 
 ## Schnellstart
+
+```bash
+# Unsafe (behind company firewall)
+docker compose build --build-arg NPM_CONFIG_STRICT_SSL=false api
+```
 
 ```bash
 cd backend
@@ -12,13 +17,13 @@ docker compose up            # postgres, migrate, storage (RustFS), storage-init
 docker compose run --rm api npm run seed   # Task-Katalog aus seed/tasks.json einspielen
 ```
 
-| Dienst | Adresse |
-|---|---|
-| API | http://localhost:6767/api/v1 |
-| Auth (better-auth) | http://localhost:6767/api/auth/* |
+| Dienst               | Adresse                                          |
+| -------------------- | ------------------------------------------------ |
+| API                  | http://localhost:6767/api/v1                     |
+| Auth (better-auth)   | http://localhost:6767/api/auth/*                 |
 | OpenAPI / Swagger UI | http://localhost:6767/docs (nicht in Produktion) |
-| E-Mails (Mailpit) | http://localhost:8025 |
-| S3-Speicher (RustFS) | http://localhost:9000, Konsole :9001 |
+| E-Mails (Mailpit)    | http://localhost:8025                            |
+| S3-Speicher (RustFS) | http://localhost:9000, Konsole :9001             |
 
 Für ein echtes Gerät im WLAN die LAN-IP in `.env` eintragen (siehe `.env.example`).
 
@@ -33,15 +38,15 @@ npm run dev:api      # zweites Terminal: npm run dev:worker
 
 ### Befehle
 
-| Befehl | Zweck |
-|---|---|
-| `npm run dev:api` / `dev:worker` | Prozesse mit Hot Reload (tsx) |
-| `npm run migrate` / `seed` | Migrationen ausführen / Katalog importieren (Upsert per `slug`, fehlende Tasks werden archiviert) |
-| `npm run db:generate` | Neue Migration aus den Schemas erzeugen (`drizzle-kit generate`) |
-| `npm run typecheck` · `lint` | TypeScript · ESLint |
-| `npm test` | Unit- und Integrationstests (Vitest) |
-| `npm run test:unit` | Nur reine Funktionen, ohne Datenbank |
-| `npm run build` | Kompiliert nach `dist/` (Produktion: `start:api`, `start:worker`, `migrate:prod`, `seed:prod`) |
+| Befehl                           | Zweck                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm run dev:api` / `dev:worker` | Prozesse mit Hot Reload (tsx)                                                                     |
+| `npm run migrate` / `seed`       | Migrationen ausführen / Katalog importieren (Upsert per `slug`, fehlende Tasks werden archiviert) |
+| `npm run db:generate`            | Neue Migration aus den Schemas erzeugen (`drizzle-kit generate`)                                  |
+| `npm run typecheck` · `lint`     | TypeScript · ESLint                                                                               |
+| `npm test`                       | Unit- und Integrationstests (Vitest)                                                              |
+| `npm run test:unit`              | Nur reine Funktionen, ohne Datenbank                                                              |
+| `npm run build`                  | Kompiliert nach `dist/` (Produktion: `start:api`, `start:worker`, `migrate:prod`, `seed:prod`)    |
 
 Integrationstests brauchen einen Postgres-Server mit Rechten zum Anlegen von Datenbanken; sie legen
 `lifepoints_test` frisch an: `TEST_DATABASE_URL=postgres://lifepoints:lifepoints@localhost:5432/postgres npm test`.
@@ -68,20 +73,20 @@ seed/tasks.json       Task-Katalog
 
 ### Module (MVP)
 
-| Modul | Verantwortung |
-|---|---|
-| `auth` | better-auth: Registrierung, Login, E-Mail-Bestätigung, Passwort-Reset, Google/Apple (optional), Kontolöschung |
-| `users` | Profil, einseitiges Folgen, Live-Suche (pg_trgm), Vorschläge |
-| `tasks` | Statischer Katalog (nur lesbar, Import per Skript), Übersetzungen de/en |
-| `runs` | Tasks starten/abschließen/abbrechen, Prüfregeln, Tageslimits |
-| `points` | Punkte-Ledger, Kontostände, Ausgaben. **Einziges Modul, das Punkte schreibt** |
-| `progression` | Level (aus verdienten LP berechnet), Streaks |
-| `quests` | Daily/Weekly-Quests (Trigger `TASK_COMPLETED`), Fortschritt aus den Runs berechnet |
-| `social` | Posts (Bild + Text + erledigter Task), Feed, Likes |
-| `media` | Signierte Uploads, Neukodierung/Thumbnails (sharp), Aufräumen |
-| `moderation` | Automatische Prüfung von Bildern und Texten (OpenAI Moderation, optional) |
-| `sync` | WatermelonDB-Sync (`task_runs` in beide Richtungen, Katalog zum Gerät) |
-| `email` | Vorlagen (de/en) und SMTP-Versand |
+| Modul         | Verantwortung                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `auth`        | better-auth: Registrierung, Login, E-Mail-Bestätigung, Passwort-Reset, Google/Apple (optional), Kontolöschung |
+| `users`       | Profil, einseitiges Folgen, Live-Suche (pg_trgm), Vorschläge                                                  |
+| `tasks`       | Statischer Katalog (nur lesbar, Import per Skript), Übersetzungen de/en                                       |
+| `runs`        | Tasks starten/abschließen/abbrechen, Prüfregeln, Tageslimits                                                  |
+| `points`      | Punkte-Ledger, Kontostände, Ausgaben. **Einziges Modul, das Punkte schreibt**                                 |
+| `progression` | Level (aus verdienten LP berechnet), Streaks                                                                  |
+| `quests`      | Daily/Weekly-Quests (Trigger `TASK_COMPLETED`), Fortschritt aus den Runs berechnet                            |
+| `social`      | Posts (Bild + Text + erledigter Task), Feed, Likes                                                            |
+| `media`       | Signierte Uploads, Neukodierung/Thumbnails (sharp), Aufräumen                                                 |
+| `moderation`  | Automatische Prüfung von Bildern und Texten (OpenAI Moderation, optional)                                     |
+| `sync`        | WatermelonDB-Sync (`task_runs` in beide Richtungen, Katalog zum Gerät)                                        |
+| `email`       | Vorlagen (de/en) und SMTP-Versand                                                                             |
 
 ### Regeln im Code
 
@@ -114,24 +119,24 @@ seed/tasks.json       Task-Katalog
 
 ## API (Präfix `/api/v1`, alle Routen brauchen eine bestätigte Session)
 
-| Methode & Pfad | Zweck |
-|---|---|
-| `GET /tasks` · `GET /tasks/:id` | Katalog (`?category=`, Cursor), lokalisiert nach Profilsprache |
-| `POST /runs` | Task starten; `complete: true` = Insta-Track; optional eigene `id` (idempotent) |
-| `POST /runs/:id/complete` · `/abandon` | Abschließen (Antwort enthält `reward` mit LP, Aufschlüsselung, Level-Up, Fortschritt) / Abbrechen |
-| `GET /runs` · `GET /runs/:id` | Eigene Durchläufe (`?status=active` für Today, `done` für Journal, `?taskId=` für Task-Historie) |
-| `GET /quests` · `POST /quests/:id/claim` | Quests mit Fortschritt / Belohnung einlösen (einmal pro Zeitraum) |
-| `GET /me` · `PATCH /me` | Profil inkl. Level, XP, LP, Streak, Zählern / bearbeiten (Name, Benutzername, Bio, Zeitzone, Sprache, Avatar) |
-| `GET /me/points` | Punkte-History aus dem Ledger |
-| `GET /users/search?q=` · `GET /users/suggestions` | Live-Suche (Teil von Name oder Benutzername) / Vorschläge (Freunde von Freunden) |
-| `GET /users/:id` · `GET /users/by-username/:name` | Öffentliches Profil |
-| `POST`/`DELETE /users/:id/follow` | Folgen / Entfolgen |
-| `GET /users/:id/following` · `/followers` · `/posts` | Listen (Cursor) |
-| `POST /media/uploads` | Signierte Upload-URL (Avatar oder Post) |
-| `POST /posts` · `GET /posts/:id` · `DELETE /posts/:id` | Post erstellen / lesen / eigenen löschen |
-| `GET /feed` | Eigene und gefolgte Posts, chronologisch (Cursor) |
-| `POST`/`DELETE /posts/:id/like` | Like setzen / entfernen |
-| `GET /sync/pull` · `POST /sync/push` | WatermelonDB-Sync |
+| Methode & Pfad                                         | Zweck                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GET /tasks` · `GET /tasks/:id`                        | Katalog (`?category=`, Cursor), lokalisiert nach Profilsprache                                                |
+| `POST /runs`                                           | Task starten; `complete: true` = Insta-Track; optional eigene `id` (idempotent)                               |
+| `POST /runs/:id/complete` · `/abandon`                 | Abschließen (Antwort enthält `reward` mit LP, Aufschlüsselung, Level-Up, Fortschritt) / Abbrechen             |
+| `GET /runs` · `GET /runs/:id`                          | Eigene Durchläufe (`?status=active` für Today, `done` für Journal, `?taskId=` für Task-Historie)              |
+| `GET /quests` · `POST /quests/:id/claim`               | Quests mit Fortschritt / Belohnung einlösen (einmal pro Zeitraum)                                             |
+| `GET /me` · `PATCH /me`                                | Profil inkl. Level, XP, LP, Streak, Zählern / bearbeiten (Name, Benutzername, Bio, Zeitzone, Sprache, Avatar) |
+| `GET /me/points`                                       | Punkte-History aus dem Ledger                                                                                 |
+| `GET /users/search?q=` · `GET /users/suggestions`      | Live-Suche (Teil von Name oder Benutzername) / Vorschläge (Freunde von Freunden)                              |
+| `GET /users/:id` · `GET /users/by-username/:name`      | Öffentliches Profil                                                                                           |
+| `POST`/`DELETE /users/:id/follow`                      | Folgen / Entfolgen                                                                                            |
+| `GET /users/:id/following` · `/followers` · `/posts`   | Listen (Cursor)                                                                                               |
+| `POST /media/uploads`                                  | Signierte Upload-URL (Avatar oder Post)                                                                       |
+| `POST /posts` · `GET /posts/:id` · `DELETE /posts/:id` | Post erstellen / lesen / eigenen löschen                                                                      |
+| `GET /feed`                                            | Eigene und gefolgte Posts, chronologisch (Cursor)                                                             |
+| `POST`/`DELETE /posts/:id/like`                        | Like setzen / entfernen                                                                                       |
+| `GET /sync/pull` · `POST /sync/push`                   | WatermelonDB-Sync                                                                                             |
 
 Die vollständige Beschreibung mit Schemas liefert `/docs` (OpenAPI aus den zod-Verträgen).
 
@@ -174,23 +179,23 @@ const headers = { Cookie: authClient.getCookie() };
 
 ## Jobs (worker)
 
-| Job | Auslöser | Aufgabe |
-|---|---|---|
-| `email.send` | Registrierung, Passwort-Reset | SMTP-Versand (lokal Mailpit, Produktion EU-Anbieter) |
-| `media.process` | Post erstellt, Avatar gesetzt | Neukodieren, Thumbnail, Moderation, Veröffentlichen |
-| `media.delete` | Post/Konto gelöscht | Dateien entfernen |
-| `media.cleanup` | täglich 03:17 (Europe/Berlin) | Nie benutzte Uploads entfernen |
-| `task.completed` | Abschluss (Outbox) | Analytics an PostHog EU (nur mit `POSTHOG_KEY`) |
+| Job              | Auslöser                      | Aufgabe                                              |
+| ---------------- | ----------------------------- | ---------------------------------------------------- |
+| `email.send`     | Registrierung, Passwort-Reset | SMTP-Versand (lokal Mailpit, Produktion EU-Anbieter) |
+| `media.process`  | Post erstellt, Avatar gesetzt | Neukodieren, Thumbnail, Moderation, Veröffentlichen  |
+| `media.delete`   | Post/Konto gelöscht           | Dateien entfernen                                    |
+| `media.cleanup`  | täglich 03:17 (Europe/Berlin) | Nie benutzte Uploads entfernen                       |
+| `task.completed` | Abschluss (Outbox)            | Analytics an PostHog EU (nur mit `POSTHOG_KEY`)      |
 
 ## Abweichungen von den Architekturentscheidungen (geprüft)
 
-| Thema | Entscheidung im Dokument | Umgesetzt | Grund |
-|---|---|---|---|
-| Lokaler S3-Speicher | MinIO | **RustFS** (`rustfs/rustfs:1.0.7`) | MinIO veröffentlicht keine Docker-Images mehr (Docker Hub ohne Tags). RustFS ist S3-kompatibel, Apache-2.0, aktiv gepflegt und ein direkter Ersatz. Produktion bleibt ein beliebiger S3-kompatibler EU-Speicher. |
-| Monorepo | pnpm + Turborepo, Paket `contracts` | npm-Paket `backend/` mit `src/contracts/` | Die App ist JavaScript und ein eigenes npm-Projekt; für ein einziges TS-Paket bringt Turborepo nichts. Die Verträge hängen nur von zod ab und lassen sich ohne Umbau als Paket herauslösen, sobald die App sie importiert. |
-| Quests | Teil von progression | eigenes Modul `quests`, Fortschritt aus `task_runs` berechnet | Hält die Modulabhängigkeiten azyklisch. Kein gespeicherter Fortschritt, kein Reset-Job; Daily/Weekly folgen dem Kalender in der Zeitzone des Users. |
-| Props | Props | „Likes“ (`post_likes`) | Benennung wie im MVP-Scope und in der App („Herz + Like-Zahl“). |
-| Moderation | optional | eingebaut, aktiv mit `OPENAI_API_KEY` | Zielgruppe ab 16: Bilder, Captions, Name und Bio werden vor der Veröffentlichung geprüft. Ohne Key wird nichts gesperrt (Warnung im worker-Log). |
+| Thema               | Entscheidung im Dokument            | Umgesetzt                                                     | Grund                                                                                                                                                                                                                      |
+| ------------------- | ----------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lokaler S3-Speicher | MinIO                               | **RustFS** (`rustfs/rustfs:1.0.7`)                            | MinIO veröffentlicht keine Docker-Images mehr (Docker Hub ohne Tags). RustFS ist S3-kompatibel, Apache-2.0, aktiv gepflegt und ein direkter Ersatz. Produktion bleibt ein beliebiger S3-kompatibler EU-Speicher.           |
+| Monorepo            | pnpm + Turborepo, Paket `contracts` | npm-Paket `backend/` mit `src/contracts/`                     | Die App ist JavaScript und ein eigenes npm-Projekt; für ein einziges TS-Paket bringt Turborepo nichts. Die Verträge hängen nur von zod ab und lassen sich ohne Umbau als Paket herauslösen, sobald die App sie importiert. |
+| Quests              | Teil von progression                | eigenes Modul `quests`, Fortschritt aus `task_runs` berechnet | Hält die Modulabhängigkeiten azyklisch. Kein gespeicherter Fortschritt, kein Reset-Job; Daily/Weekly folgen dem Kalender in der Zeitzone des Users.                                                                        |
+| Props               | Props                               | „Likes“ (`post_likes`)                                        | Benennung wie im MVP-Scope und in der App („Herz + Like-Zahl“).                                                                                                                                                            |
+| Moderation          | optional                            | eingebaut, aktiv mit `OPENAI_API_KEY`                         | Zielgruppe ab 16: Bilder, Captions, Name und Bio werden vor der Veröffentlichung geprüft. Ohne Key wird nichts gesperrt (Warnung im worker-Log).                                                                           |
 
 Bestätigt und beibehalten: Fastify (Schema-Validierung + OpenAPI), PostgreSQL, Drizzle, better-auth (Drizzle-Adapter,
 Expo-Plugin), pg-boss (Outbox), zod, sharp, signierte Direkt-Uploads, Docker Compose, Node 22.

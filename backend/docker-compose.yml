@@ -40,7 +40,7 @@ x-backend: &backend
 
 services:
   postgres:
-    image: postgres:17
+    image: postgres:16
     environment:
       POSTGRES_USER: lifepoints
       POSTGRES_PASSWORD: lifepoints

@@ -3,7 +3,8 @@
 FROM node:22-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+ARG NPM_CONFIG_STRICT_SSL=true
+RUN npm_config_strict_ssl=${NPM_CONFIG_STRICT_SSL} npm ci
 
 # Lokale Entwicklung (docker compose): Quellcode wird eingebunden, tsx lädt bei Änderungen neu
 FROM deps AS dev
