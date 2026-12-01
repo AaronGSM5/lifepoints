@@ -36,7 +36,6 @@ export default function CreatePost() {
   // Tasks, die in den letzten 24 Stunden erledigt wurden (aus der lokalen Activity-History)
   const availableTasks = useMemo(() => {
     const oneDayInMs = 24 * 60 * 60 * 1000;
-    // eslint-disable-next-line react-hooks/purity
     const now = Date.now();
     const seen = new Set();
 
