@@ -61,8 +61,12 @@ export default function CommunityDetailScreen() {
     triggerHaptic("medium");
     // await apiRequest(`communities/${data._id}/join`, { method: "POST" })
     joinCommunity(data);
-    router.push("/social");
+    router.replace(`/community/${data._id}/chat`);
   }, [data, joinCommunity]);
+
+  const handleOpenChat = useCallback(() => {
+    router.push(`/community/${data._id}/chat`);
+  }, [data]);
 
   const renderContent = () => {
     if (isLoading) return <CommunityDetailSkeleton />;
@@ -105,7 +109,11 @@ export default function CommunityDetailScreen() {
           </View>
 
           {/* Action Button */}
-          {!isMember && <AppButton title={t("Join Community")} style={styles.joinButton} onPress={handleJoinCommunity} />}
+          {isMember ? (
+            <AppButton title={t("Open Chat")} style={styles.joinButton} onPress={handleOpenChat} />
+          ) : (
+            <AppButton title={t("Join Community")} style={styles.joinButton} onPress={handleJoinCommunity} />
+          )}
 
           {/* Live Section */}
           {data.isLive && (
