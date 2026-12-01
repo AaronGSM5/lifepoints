@@ -6,6 +6,9 @@ x-backend: &backend
     context: .
     target: dev
   image: lifepoints-backend:dev
+  # Feature Flags: MVP (Standard) oder Vollversion per `FEATURES=full docker compose up`
+  env_file:
+    - features.${FEATURES:-mvp}.env
   environment: &backend-env
     NODE_ENV: development
     LOG_LEVEL: ${LOG_LEVEL:-info}

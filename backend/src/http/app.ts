@@ -13,6 +13,8 @@ import {
   type ZodTypeProvider
 } from "fastify-type-provider-zod";
 
+import type { FeatureName } from "../config/features.js";
+import { ConfigDto } from "../contracts/config.js";
 import Auth from "../modules/auth/index.js";
 import { mediaRoutes } from "../modules/media/routes.js";
 import { questRoutes } from "../modules/quests/routes.js";
@@ -24,6 +26,13 @@ import { userRoutes } from "../modules/users/routes.js";
 import type { App, Deps } from "./deps.js";
 
 export const API_PREFIX = "/api/v1";
+
+type Routes = (app: App, deps: Deps) => void;
+
+// Module, die nur mit aktivem Feature Flag registriert werden. Ist das Flag aus, existieren die Routen
+// nicht (404) und tauchen auch nicht in der OpenAPI-Beschreibung auf.
+const FEATURE_ROUTES: readonly (readonly [Routes, FeatureName])[] = [[questRoutes, "quests"]];
+const CORE_ROUTES: readonly Routes[] = [taskRoutes, runRoutes, userRoutes, socialRoutes, mediaRoutes, syncRoutes];
 
 export const buildApp = async (deps: Deps): Promise<App> => {
   const { env } = deps;
@@ -86,12 +95,20 @@ export const buildApp = async (deps: Deps): Promise<App> => {
 
   Auth.registerAuthHandler(app, deps.auth, env.BETTER_AUTH_URL);
 
+  // Öffentlich, weil die App die Flags schon vor dem Login braucht (z. B. für das Onboarding).
+  app.get(
+    `${API_PREFIX}/config`,
+    { schema: { tags: ["config"], summary: "Feature Flags der App", security: [], response: { 200: ConfigDto } } },
+    async (_req, reply) => reply.header("cache-control", "public, max-age=300").send({ features: env.features })
+  );
+
   const requireUser = Auth.createRequireUser(deps.auth);
   await app.register(
     async (api) => {
       const scoped = api.withTypeProvider<ZodTypeProvider>();
       scoped.addHook("preHandler", requireUser);
-      for (const routes of [taskRoutes, runRoutes, questRoutes, userRoutes, socialRoutes, mediaRoutes, syncRoutes]) {
+      const enabled = FEATURE_ROUTES.filter(([, feature]) => env.features[feature]).map(([routes]) => routes);
+      for (const routes of [...CORE_ROUTES, ...enabled]) {
         routes(scoped, deps);
       }
     },

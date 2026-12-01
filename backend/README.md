@@ -27,6 +27,18 @@ docker compose run --rm api npm run seed   # Task-Katalog aus seed/tasks.json ei
 
 Für ein echtes Gerät im WLAN die LAN-IP in `.env` eintragen (siehe `.env.example`).
 
+### Feature Flags (MVP / Vollversion)
+
+MVP und Vollversion sind derselbe Code. Welche Features aktiv sind, steht in `src/config/features.ts`
+(Defaults = MVP-Umfang) und lässt sich pro Flag über `FEATURE_<NAME>` überschreiben, z. B. `FEATURE_SHOP=true`.
+Ungültige Werte verhindern den Start.
+
+- `docker compose up` lädt `features.mvp.env`, `FEATURES=full docker compose up` lädt `features.full.env`.
+- Die App holt die Flags öffentlich über `GET /api/v1/config` und blendet ausgeschaltete Features aus.
+- Module hinter einem Flag (derzeit `quests`) werden bei ausgeschaltetem Flag gar nicht registriert (404).
+- Ein neues Flag braucht denselben Namen in `src/config/features.ts`, `features.full.env` und
+  `frontend/src/constants/FeatureFlags.js`.
+
 ### Ohne Docker
 
 ```bash
@@ -59,6 +71,7 @@ Alle teilen sich PostgreSQL als einzige Datenbank; Jobs liegen über pg-boss ebe
 ```
 src/
   config/env.ts       Umgebungsvariablen (zod, beim Start geprüft)
+  config/features.ts  Feature Flags (MVP-Defaults, Überschreiben per FEATURE_*)
   contracts/          zod-Verträge App ↔ Backend (nur von zod abhängig, später als Paket teilbar)
   db/                 Drizzle-Client, Transaktionen, Sammel-Schema
   http/               Fastify-App, Fehlerabbildung, Deps-Typ
