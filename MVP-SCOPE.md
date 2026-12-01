@@ -1,24 +1,16 @@
 # LifePoints – MVP-Scope
 
-Stand: 2026-11-26 · Branch `mvp`
+Stand: 2026-12-01 · Branch `feature/mvp`
 
 Ziel des MVP: der erste echte Testlauf mit dem Kern-Loop **Anmelden → Task tracken → abhaken → LP/XP/Level → teilen & Freunden folgen**.
-Alles andere bleibt im Code, ist aber über Feature-Flags aus Navigation und UI genommen.
 
-## So funktioniert das Ausblenden
-
-- Zentrale Schalter: `frontend/src/constants/FeatureFlags.js` (`FEATURES`).
-  Ein Feature wieder einschalten = Flag auf `true` setzen. Es wird kein Code gelöscht.
-- `ROUTE_FEATURES` ordnet Routen den Flags zu. Der Root-Guard in `src/app/_layout.jsx` leitet Deep-Links auf deaktivierte Routen nach `/home` um.
-- Tabs: `Navbar.jsx` filtert über `TAB_FEATURES`, `(tabs)/_layout.jsx` setzt `href: null`.
-- Sub-Tabs, Toolbar-Icons, Settings-Einträge (`feature`-Feld in `SettingsConfig.js`) und Profil-Sektionen lesen dieselben Flags.
-- Tests: Die bestehenden Screen-Tests laufen mit allen Flags auf `true` und sichern damit den vollen Umfang ab. `__tests__/screens/mvp-scope.test.jsx` prüft das MVP-Verhalten mit den echten Flags.
+Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features außerhalb des MVP sind hier aus dem Code entfernt (Screens, Komponenten, Hooks, Store-Teile, Übersetzungen, Tests). Der volle Funktionsumfang liegt weiterhin auf `develop`.
 
 ## DRIN (Core Loop)
 
 | Bereich | Umfang im MVP |
 |---|---|
-| Einstieg | Onboarding-Slides → Login/Registrierung (Appwrite) → E-Mail-Verifikation. Die Survey wird übersprungen. |
+| Einstieg | Onboarding-Slides → Login/Registrierung (Appwrite) → E-Mail-Verifikation. |
 | Tasks › Today | Getrackte Tasks aus dem Store (API- und Katalog-Tasks), „Erledigt“ → Erfolgsscreen |
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
@@ -30,38 +22,12 @@ Alles andere bleibt im Code, ist aber über Feature-Flags aus Navigation und UI 
 | Profil | Header (Avatar, Name, Level/XP), Journal, Profil bearbeiten |
 | Settings | Profil, Sicherheit, Sprache, Hilfe, Datenschutz, AGB, Logout |
 
-## SPÄTER (V1.1) – per Flag ausgeblendet
+## Nicht in diesem Branch
 
-| Flag | Was |
-|---|---|
-| `shop` | Shop-Tab, `reward/[id]`, LP-Icon → Shop |
-| `routines` | Routinen-Tab, `routine/*`, öffentliche Routinen |
-| `trophies` | Trophäen-Sektion, `trophies`, `trophy/[id]`, TrophyPopup |
-| `customizables` | Frames, Status-Badges, `customizables` |
-| `profileStats` | Streak/Statistik-Kacheln |
-| `onboardingGuide` | Onboarding-Checkliste im Profil |
-| `notifications`, `notificationSettings` | Push-Prompt, Notifications-Screen, Glocke, Push-Settings |
-| `communities` | Explore, `community/[id]`, `mycommunity/*`, Community erstellen |
-| `comments` | CommentSheet |
-| `heroCarousel`, `forYouTasks` | Event-Banner, „For You“-Empfehlungen |
-| `appearance` | Farbthemes und App-Icon (Dark Mode bleibt Default) |
-| `suggestTask` | Task-Vorschlag im Catalog |
+Entfernt, weil sie nicht zum Core Loop gehören (vollständig auf `develop` vorhanden):
 
-## RAUS (Over-Engineering für den MVP) – per Flag ausgeblendet
-
-| Flag | Was | Grund |
-|---|---|---|
-| `chat` | 1:1- und Community-Chat | Echtzeit-Infrastruktur, Moderation |
-| `videoPosts`, `feedInfiniteScroll` | Video-Posts, Reels, künstliches Nachladen | Media-Pipeline |
-| `lootGame` | Loot-Truhen im Feed | serverseitiger RNG, Anti-Cheat |
-| `postOptions` | Melden/Löschen-Sheet | Moderations-Workflow |
-| `savePosts` | Lesezeichen im Feed | ohne „Gespeichert“-Ansicht wirkungslos, bräuchte eigene Sammlung im Backend |
-| `search` | globale Suche | Volltextindex |
-| `taskSearch` | Catalog-Suchfeld (ohne Funktion) | Dummy |
-| `taskSubsteps` | Substeps an aktiven Tasks | Sub-Entities pro Activity |
-| `subscription`, `linkedServices`, `clearCache` | Abo, verknüpfte Dienste, Cache | Payments bzw. Dummy |
-| `onboardingSurvey` | Fragebogen | Daten ungenutzt, wirkt wie Marktforschung |
-| `devTools` | Logo → `/dev`, Profil-Reset | nur im Dev-Build aktiv |
+- **Später (V1.1):** Shop und Rewards, Routinen, Trophäen, Customizables (Frames-Screen, Loot), Profil-Statistiken, Onboarding-Checkliste, Push-Benachrichtigungen, Communities, Kommentare, Event-Banner und „For You“, Farbthemes/App-Icon, Task-Vorschläge, „Done Tasks“ im Today-Tab
+- **Raus (Over-Engineering für den MVP):** Chats, Video-Posts und Reels, Loot-Truhen, Melden/Löschen-Sheet, Lesezeichen, globale Suche, Catalog-Suchfeld, Substeps, Abo, verknüpfte Dienste, Cache-Eintrag, Onboarding-Fragebogen, Dev-Menü
 
 ## Core-Loop-Fixes in diesem Branch
 
@@ -93,5 +59,6 @@ Nächster Schritt in der App: Appwrite durch den better-auth-Expo-Client ersetze
 ## Bekannte Restpunkte
 
 - Die App spricht noch Appwrite und die alten Endpunkte an; bis zur Umstellung auf das neue Backend sind Login und Catalog ohne `.env` (Appwrite) nicht nutzbar. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
-- Der Text im Post-Formular nennt noch „Bild oder Video“, obwohl nur Bilder wählbar sind.
+- Nach dem Entfernen ungenutzte npm-Pakete sind noch in `frontend/package.json` (`expo-notifications`, `expo-video`, `expo-dynamic-app-icon`, `react-native-reanimated-carousel`; die letzten beiden zusätzlich als Plugin bzw. Abhängigkeit in `app.json`). Entfernen mit `npm uninstall …`, sobald das Lockfile neu erzeugt werden kann.
+- Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).
