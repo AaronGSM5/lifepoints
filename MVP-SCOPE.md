@@ -7,8 +7,12 @@ Alles andere bleibt im Code, ist aber über Feature-Flags aus Navigation und UI 
 
 ## So funktioniert das Ausblenden
 
-- Zentrale Schalter: `frontend/src/constants/FeatureFlags.js` (`FEATURES`).
-  Ein Feature wieder einschalten = Flag auf `true` setzen. Es wird kein Code gelöscht.
+- Quelle der Wahrheit ist das Backend: `backend/src/config/features.ts` (Defaults = MVP), pro Flag
+  überschreibbar per `FEATURE_<NAME>` (z. B. `FEATURE_SHOP=true`, Vollversion: `FEATURES=full docker compose up`).
+  Die App lädt die Flags beim Start über `GET /api/v1/config`; Änderungen greifen beim nächsten App-Start.
+  Es wird kein Code gelöscht.
+- `frontend/src/constants/FeatureFlags.js` (`FEATURES`) liest die App überall; die Werte dort sind nur der
+  Fallback, wenn das Backend nicht erreichbar ist und noch keine Flags zwischengespeichert sind.
 - `ROUTE_FEATURES` ordnet Routen den Flags zu. Der Root-Guard in `src/app/_layout.jsx` leitet Deep-Links auf deaktivierte Routen nach `/home` um.
 - Tabs: `Navbar.jsx` filtert über `TAB_FEATURES`, `(tabs)/_layout.jsx` setzt `href: null`.
 - Sub-Tabs, Toolbar-Icons, Settings-Einträge (`feature`-Feld in `SettingsConfig.js`) und Profil-Sektionen lesen dieselben Flags.

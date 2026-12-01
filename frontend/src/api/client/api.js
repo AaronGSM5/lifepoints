@@ -2,18 +2,20 @@ import { account } from "@/api/client/appwrite";
 
 const BACKEND_URL = process.env.API_URL || "http://localhost:6767/api/v1";
 
+// `auth: false` für öffentliche Endpunkte (z. B. /config), die schon vor dem Login gebraucht werden.
 export async function apiRequest(endpoint, options = {}) {
+  const { auth = true, ...fetchOptions } = options;
   try {
-    const { jwt } = await account.createJWT();
+    const authHeader = auth ? { Authorization: `Bearer ${(await account.createJWT()).jwt}` } : {};
 
     const headers = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${jwt}`,
-      ...options.headers
+      ...authHeader,
+      ...fetchOptions.headers
     };
 
     const response = await fetch(`${BACKEND_URL}${endpoint}`, {
-      ...options,
+      ...fetchOptions,
       headers
     });
 

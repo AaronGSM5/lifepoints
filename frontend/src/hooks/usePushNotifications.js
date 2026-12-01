@@ -13,14 +13,15 @@ Notifications.setNotificationHandler({
   })
 });
 
-export const usePushNotifications = () => {
+// `enabled` erlaubt dem Root-Layout, die Registrierung erst nach dem Laden der Feature Flags zu starten.
+export const usePushNotifications = (enabled = FEATURES.notifications) => {
   const setNotificationSettings = useStore((state) => state.setNotificationPermissionSettings);
   const hasSeenPrompt = useStore((state) => state.profile.hasSeenNotificationPrompt);
 
   useEffect(() => {
     const registerForPushNotificationsAsync = async () => {
       // MVP: Push kommt erst mit V1.1 – kein Permission-Prompt beim App-Start
-      if (!FEATURES.notifications || hasSeenPrompt) return;
+      if (!enabled || hasSeenPrompt) return;
 
       try {
         const { status: existingStatus } = await Notifications.getPermissionsAsync();
@@ -45,5 +46,5 @@ export const usePushNotifications = () => {
     };
 
     registerForPushNotificationsAsync();
-  }, [hasSeenPrompt, setNotificationSettings]);
+  }, [enabled, hasSeenPrompt, setNotificationSettings]);
 };

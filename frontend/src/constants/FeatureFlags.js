@@ -1,10 +1,15 @@
 // MVP-Scope (siehe MVP-SCOPE.md im Repo-Root).
 // Ausgeblendete Features bleiben im Code erhalten und werden nur aus Navigation & UI genommen.
-// Zum Reaktivieren genügt es, das jeweilige Flag auf `true` zu setzen.
+//
+// Quelle der Wahrheit ist das Backend (backend/src/config/features.ts, GET /api/v1/config).
+// Die Werte hier sind nur der Fallback, falls die App das Backend beim Start nicht erreicht und
+// noch keine Flags zwischengespeichert hat. Sie sollten den Backend-Defaults (= MVP) entsprechen.
+// Die App lädt die Flags vor dem ersten Rendern (src/api/config/featureFlags.js); Änderungen am
+// Backend greifen deshalb beim nächsten App-Start.
 
 const isDev = typeof __DEV__ !== "undefined" && __DEV__;
 
-export const FEATURES = {
+export const DEFAULT_FEATURES = Object.freeze({
   // Tabs
   shop: false,
 
@@ -52,7 +57,29 @@ export const FEATURES = {
 
   // Dev-Werkzeuge (Logo → /dev, Profil-Reset) nur im Dev-Build
   devTools: isDev
+});
+
+// Flags, die vom Build abhängen und nie vom Backend kommen
+const LOCAL_FEATURES = ["devTools"];
+
+// Aktive Flags. Aufrufer lesen sie direkt (FEATURES.shop); geändert werden sie nur über applyFeatureFlags.
+export const FEATURES = { ...DEFAULT_FEATURES };
+
+// Übernimmt Flags vom Backend. Unbekannte Namen, lokale Flags und Nicht-Boolean-Werte werden ignoriert,
+// damit ein neueres Backend oder eine kaputte Antwort die App nicht durcheinanderbringt.
+export const applyFeatureFlags = (remote) => {
+  if (!remote || typeof remote !== "object") return [];
+
+  const changed = [];
+  for (const key of Object.keys(DEFAULT_FEATURES)) {
+    if (LOCAL_FEATURES.includes(key) || typeof remote[key] !== "boolean") continue;
+    if (FEATURES[key] !== remote[key]) changed.push(key);
+    FEATURES[key] = remote[key];
+  }
+  return changed;
 };
+
+export const resetFeatureFlags = () => Object.assign(FEATURES, DEFAULT_FEATURES);
 
 export const isFeatureEnabled = (flag) => (flag ? FEATURES[flag] !== false : true);
 

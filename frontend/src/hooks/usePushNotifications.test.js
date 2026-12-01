@@ -50,6 +50,19 @@ describe("usePushNotifications", () => {
     expect(mockSetNotificationPermissionSettings).not.toHaveBeenCalled()
   })
 
+  it("does nothing while disabled (e.g. before the feature flags are loaded)", async () => {
+    useStore.mockImplementation((selector) => selector({
+      profile: { hasSeenNotificationPrompt: false },
+      setNotificationPermissionSettings: mockSetNotificationPermissionSettings
+    }))
+
+    renderHook(() => usePushNotifications(false))
+    await waitForAsync()
+
+    expect(Notifications.getPermissionsAsync).not.toHaveBeenCalled()
+    expect(mockSetNotificationPermissionSettings).not.toHaveBeenCalled()
+  })
+
   it("should skip requesting permissions if existing status is granted, fetch token and update store", async () => {
     useStore.mockImplementation((selector) => selector({
       profile: { hasSeenNotificationPrompt: false },

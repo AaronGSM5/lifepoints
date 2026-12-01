@@ -1,4 +1,11 @@
-import { FEATURES, isFeatureEnabled, isRouteEnabled } from "./FeatureFlags";
+import {
+  applyFeatureFlags,
+  DEFAULT_FEATURES,
+  FEATURES,
+  isFeatureEnabled,
+  isRouteEnabled,
+  resetFeatureFlags
+} from "./FeatureFlags";
 
 describe("FeatureFlags", () => {
   it("should treat missing flags as enabled", () => {
@@ -34,5 +41,32 @@ describe("FeatureFlags", () => {
     // "settings" darf nicht von "setting/…"-Regeln erfasst werden
     expect(isRouteEnabled(["settings"])).toBe(true);
     expect(isRouteEnabled(["setting", "notifications-extra"])).toBe(true);
+  });
+});
+
+describe("applyFeatureFlags", () => {
+  afterEach(() => resetFeatureFlags());
+
+  it("übernimmt bekannte Flags und meldet Änderungen", () => {
+    expect(applyFeatureFlags({ shop: true, quests: DEFAULT_FEATURES.quests })).toEqual(["shop"]);
+    expect(FEATURES.shop).toBe(true);
+    expect(isRouteEnabled(["(tabs)", "shop"])).toBe(true);
+  });
+
+  it("ignoriert unbekannte Namen, Nicht-Booleans und lokale Flags", () => {
+    applyFeatureFlags({ unknownFlag: true, chat: "true", devTools: !DEFAULT_FEATURES.devTools });
+    expect(FEATURES).toEqual(DEFAULT_FEATURES);
+    expect(FEATURES).not.toHaveProperty("unknownFlag");
+  });
+
+  it("verkraftet leere Antworten", () => {
+    expect(applyFeatureFlags(null)).toEqual([]);
+    expect(applyFeatureFlags(undefined)).toEqual([]);
+  });
+
+  it("setzt auf die Defaults zurück", () => {
+    applyFeatureFlags({ shop: true });
+    resetFeatureFlags();
+    expect(FEATURES).toEqual(DEFAULT_FEATURES);
   });
 });
