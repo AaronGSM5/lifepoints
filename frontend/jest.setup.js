@@ -18,3 +18,6 @@ console.warn = (...args) => {
   }
   originalWarn(...args);
 };
+// Feature Flags kommen in der App vom Backend; in Tests sind per Default alle an
+// (Mock in src/api/config/__mocks__/useFeatureFlags.js).
+jest.mock('@/api/config/useFeatureFlags');

@@ -1,5 +1,5 @@
 import TaskServices from "./task.services.js";
-import CommunityServices from "./community.services.js";
+import Features from "@/config/features.js";
 
 const getHomePage = async () => {
   const data = {
@@ -100,6 +100,10 @@ const getProfilePage = async () => {
       }
     ]
   };
+
+  // Daten deaktivierter Features nicht ausliefern.
+  if (!Features.isFeatureEnabled("customizables")) data.customizables = [];
+  if (!Features.isFeatureEnabled("trophies")) data.trophies = [];
 
   return data;
 };

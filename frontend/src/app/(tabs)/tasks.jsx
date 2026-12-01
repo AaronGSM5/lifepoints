@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { Animated } from "react-native";
 
+import { useFeature } from "@/api/config/useFeatureFlags";
 import InstaTrackingModal from "@/components/home/InstaTrackingModal";
 import SegmentedTabScreen from "@/components/layout/SegmentedTabScreen";
 import CatalogTab from "@/components/tasks/CatalogTab";
@@ -21,6 +22,7 @@ const TasksScreen = () => {
   const disableInstaTrackingModal = useStore((state) => state.disableInstaTrackingModal);
   const completeTask = useStore((state) => state.completeTask);
   const { quests } = useTasks();
+  const isQuestsEnabled = useFeature("quests");
 
   const handleInstaTrackingConfirm = useCallback(
     (dontShowAgain) => {
@@ -44,9 +46,7 @@ const TasksScreen = () => {
       setInstaTrackingModalVisible(true);
     };
 
-    const handleOpenQuestModal = () => {
-      setQuestModalVisible(true);
-    };
+    const handleOpenQuestModal = isQuestsEnabled ? () => setQuestModalVisible(true) : undefined;
 
     switch (activeTabIndex) {
       case 0:
@@ -80,7 +80,9 @@ const TasksScreen = () => {
         onClose={() => setInstaTrackingModalVisible(false)}
         onConfirm={handleInstaTrackingConfirm}
       />
-      <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={quests} />
+      {isQuestsEnabled && (
+        <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={quests} />
+      )}
     </SegmentedTabScreen>
   );
 };

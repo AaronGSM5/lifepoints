@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
 
+import { useFeature } from "@/api/config/useFeatureFlags";
 import { Icon } from "@/components/icons/Icon";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ActiveTaskCard from "@/components/tasks/ActiveTaskCard";
@@ -42,6 +43,11 @@ const TodayTab = ({ scrollY, onOpenQuestModal }) => {
   const { isLoading, isRefreshing, refreshTasks } = useTasks();
   const addExperience = useStore((state) => state.addExperience);
   const notifyQuestSystem = useStore((state) => state.notifyQuestSystem);
+  const isEventsEnabled = useFeature("events");
+  const visibleListData = useMemo(
+    () => (isEventsEnabled ? listData : listData.filter((item) => item.type !== "event_banner")),
+    [isEventsEnabled]
+  );
 
   const [activeTasks, setActiveTasks] = useState(mockActiveTasks);
   // Heute erledigte Tasks (lokal, solange die Active Tasks noch Mock-Daten sind)
@@ -128,7 +134,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal }) => {
             <View style={styles.paddedContent}>
               <SectionHeader
                 title={t("Active Tasks")}
-                rightIcon={<Icon name={"survey"} />}
+                rightIcon={onOpenQuestModal ? <Icon name={"survey"} /> : undefined}
                 onRightPress={onOpenQuestModal}
               />
               {activeTasks.length === 0 ? (
@@ -241,7 +247,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal }) => {
   return (
     <AnimatedScreenList
       scrollY={scrollY}
-      data={listData}
+      data={visibleListData}
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderItem}
       onRefresh={refreshTasks}

@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 
+import { useFeatureFlags } from "@/api/config/useFeatureFlags";
 import { useMyProfile } from "@/api/profile/useMyProfile";
 import JournalPreview from "@/components/journal/JournalPreview";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
@@ -13,6 +14,7 @@ import { Spacing } from "@/constants/Spacing";
 
 export default function ProfileScreen() {
   const { data: profileData, isLoading } = useMyProfile();
+  const { isEnabled } = useFeatureFlags();
 
   return (
     <ScreenWrapper variant="tab" style={styles.sections}>
@@ -22,9 +24,11 @@ export default function ProfileScreen() {
 
       <ProfileStats stats={profileData?.stats} isLoading={isLoading} />
 
-      <ProfileCustomizables isLoading={isLoading} customizables={profileData?.customizables} />
+      {isEnabled("customizables") && (
+        <ProfileCustomizables isLoading={isLoading} customizables={profileData?.customizables} />
+      )}
 
-      <ProfileTrophies isLoading={isLoading} trophies={profileData?.trophies} />
+      {isEnabled("trophies") && <ProfileTrophies isLoading={isLoading} trophies={profileData?.trophies} />}
 
       <JournalPreview activities={profileData?.activities} isLoading={isLoading} />
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
+import { useFeature } from "@/api/config/useFeatureFlags";
 import CommentSheet from "@/components/home/CommentSheet";
 import FeedItem from "@/components/home/FeedItem";
 import LootGameModal from "@/components/home/LootGameModal";
@@ -20,6 +21,7 @@ const SKELETON_ITEMS = [1, 2, 3];
 
 export default function HomeScreen() {
   const { feedItems, isLoading, isRefreshing, refreshHomeData } = useHome();
+  const isFeedEnabled = useFeature("feed");
   const [selectedPostId, setSelectedPostId] = useState(null);
   const [optionsPostData, setOptionsPostData] = useState(null);
   const [displayedItems, setDisplayedItems] = useState([]);
@@ -69,10 +71,10 @@ export default function HomeScreen() {
     () => (
       <>
         <HeroCarousel data={HOME_HERO_DATA} isLoading={isLoading} onPressItem={() => console.log("Test")} />
-        <SectionHeader title={"Feed"} style={styles.paddedContent} />
+        {isFeedEnabled && <SectionHeader title={"Feed"} style={styles.paddedContent} />}
       </>
     ),
-    [isLoading]
+    [isLoading, isFeedEnabled]
   );
 
   const renderItem = useCallback(
@@ -107,13 +109,13 @@ export default function HomeScreen() {
     <ScreenWrapper variant="list" scrollY={scrollY} scrollable={false}>
       <AnimatedScreenList
         scrollY={scrollY}
-        data={isLoading ? SKELETON_ITEMS : displayedItems}
+        data={!isFeedEnabled ? [] : isLoading ? SKELETON_ITEMS : displayedItems}
         keyExtractor={(item, index) => (isLoading ? `skel-${index}` : String(item.id))}
         ListHeaderComponent={renderHeader}
         ListFooterComponent={renderFooter}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewConfig}
-        onEndReached={loadMoreItems}
+        onEndReached={isFeedEnabled ? loadMoreItems : undefined}
         onEndReachedThreshold={0.5}
         onRefresh={refreshHomeData}
         refreshing={isRefreshing}

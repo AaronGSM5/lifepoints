@@ -12,13 +12,13 @@ Notifications.setNotificationHandler({
   })
 });
 
-export const usePushNotifications = () => {
+export const usePushNotifications = (enabled = true) => {
   const setNotificationSettings = useStore((state) => state.setNotificationPermissionSettings);
   const hasSeenPrompt = useStore((state) => state.profile.hasSeenNotificationPrompt);
 
   useEffect(() => {
     const registerForPushNotificationsAsync = async () => {
-      if (hasSeenPrompt) return;
+      if (!enabled || hasSeenPrompt) return;
 
       try {
         const { status: existingStatus } = await Notifications.getPermissionsAsync();
@@ -43,5 +43,5 @@ export const usePushNotifications = () => {
     };
 
     registerForPushNotificationsAsync();
-  }, [hasSeenPrompt, setNotificationSettings]);
+  }, [enabled, hasSeenPrompt, setNotificationSettings]);
 };

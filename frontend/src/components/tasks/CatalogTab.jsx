@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
+import { useFeature } from "@/api/config/useFeatureFlags";
 import { useTasks } from "@/api/tasks/useTasks";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import SuggestTaskInput from "@/components/tasks/SuggestTaskInput";
@@ -24,6 +25,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const router = useRouter();
   const { t } = useTranslation(["tasks", "common"]);
+  const isTaskSuggestionsEnabled = useFeature("taskSuggestions");
   const showInstaTrackingModal = useStore((state) => state.showInstaTrackingModal);
   const trackTask = useStore((state) => state.trackTask);
   const completeTask = useStore((state) => state.completeTask);
@@ -161,7 +163,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
   );
 
   const renderFooter = () => {
-    if (isError) return null;
+    if (isError || !isTaskSuggestionsEnabled) return null;
     return (
       <View style={[styles.paddedContent, { marginTop: Spacing.md }]}>
         <AppText type="title" style={{ textAlign: "center", marginBottom: Spacing.md }}>

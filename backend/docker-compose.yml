@@ -20,7 +20,12 @@ services:
       - ./package-lock.json:/usr/src/app/package-lock.json
       - notused:/usr/src/app/node_modules
     env_file:
-      - ./.env
+      # Lokale Secrets (APPWRITE_*); optional, damit der Wechsel auch ohne .env klappt.
+      - path: ./.env
+        required: false
+      # Feature-Profil, zuletzt geladen, damit die Flags immer daraus kommen.
+      # Umschalten: ENV_FILE=.env.mvp docker compose up (bzw. npm run mvp)
+      - ${ENV_FILE:-.env.dev}
     networks:
       - lifepoints
 

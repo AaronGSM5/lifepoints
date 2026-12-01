@@ -9,9 +9,10 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 ## Commands
 
 ### Backend (`backend/`): Express 5 + Mongoose + TypeScript, run via tsx
-- `docker compose up`: backend on :6767 plus MongoDB. Required, because `src/app.ts` hardcodes `mongodb://mongo:27017/lifepoints` (the docker hostname; `MONGO_URI` is set but not read). Needs `backend/.env` with `APPWRITE_ENDPOINT` and `APPWRITE_PROJECT_ID`.
-- `npm run dev`: nodemon + tsx on `src/app.ts` (only works where host `mongo` resolves)
-- `npx eslint src`: lint. No backend tests exist yet.
+- `npm run dev` / `npm run mvp`: `docker compose up` with the full (`.env.dev`) or MVP (`.env.mvp`) feature-flag profile; plain `docker compose up` uses `.env.dev`. Backend on :6767 plus MongoDB. Required, because `src/app.ts` hardcodes `mongodb://mongo:27017/lifepoints` (the docker hostname; `MONGO_URI` is set but not read). Local secrets (`APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`) go in `backend/.env` (see `.env.example`).
+- `npm run watch`: nodemon + tsx on `src/app.ts` (only works where host `mongo` resolves)
+- `npm test`: `node:test` via tsx (`src/**/*.test.ts`); tests use `createApp()` from `src/createApp.ts` without MongoDB and mock services with `mock.method`.
+- `npx eslint src`: lint.
 
 ### Frontend (`frontend/`): Expo 54 / React Native 0.81 / expo-router, JavaScript
 - `npm start` (or `npm run web|android|ios`)
@@ -27,6 +28,9 @@ Appwrite handles authentication. The frontend (`src/api/client/appwrite.js`) cre
 
 ### Backend layering
 `routers/v1.router.ts` (all routes, mounted at `/api/v1`) → `controllers/*.controller.ts` (parse the request, call the service, shape the response) → `services/*.services.ts` (Mongoose queries) → `models/*.model.ts`. Many routes are still stubs that return `"must be implemented"`. Paginated lists use ObjectId cursor pagination: fetch `limit + 1` and return `{ data, pagination: { nextCursor, hasNextPage } }` (see `task.services.ts`). Seed and static data live in `src/lib/data/` and `src/config/`. The path alias `@/*` points to `src/*`, and imports use `.js` extensions (nodenext).
+
+### Feature flags
+MVP and full version are the same code with different `.env` files (see README). Flags are defined only in `backend/src/config/features.ts` (`FEATURE_<NAME>`, only `"true"` is on). Backend routes are guarded with `requireFeature(...)` (404 when off), side effects with `isFeatureEnabled(...)`. `GET /api/config` (public, unversioned) returns `{ features }`; the frontend reads it via `useFeatureFlags()` / `useFeature()` from `src/api/config/`, and `FeatureGate` redirects away from routes mapped in `src/constants/FeatureRoutes.js`. Never hardcode flag values in the frontend. In Jest all flags are on by default (global mock in `jest.setup.js`). Migrations always run fully, regardless of flags.
 
 ### Frontend data layers
 - **Server state**: TanStack Query, under `src/api/<domain>/`. Each domain has a `*Options.js` with query keys and `queryOptions` factories, plus `use*.js` hooks for queries and mutations that invalidate keys on success. All HTTP goes through `apiRequest(endpoint, options)` in `src/api/client/api.js`.

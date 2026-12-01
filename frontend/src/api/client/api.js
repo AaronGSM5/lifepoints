@@ -1,19 +1,32 @@
 import { account } from "@/api/client/appwrite";
 
 const BACKEND_URL = process.env.API_URL || "http://localhost:6767/api/v1";
+// Basis ohne Versionspfad, z. B. für GET /api/config.
+const BACKEND_ROOT_URL = BACKEND_URL.replace(/\/v\d+\/?$/, "");
 
+/**
+ * @param {string} endpoint
+ * @param {RequestInit & { auth?: boolean, versioned?: boolean }} options
+ *   auth: false → ohne Appwrite-JWT (für öffentliche Endpunkte vor dem Login)
+ *   versioned: false → relativ zu /api statt /api/v1
+ */
 export async function apiRequest(endpoint, options = {}) {
-  try {
-    const { jwt } = await account.createJWT();
+  const { auth = true, versioned = true, ...fetchOptions } = options;
 
+  try {
     const headers = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${jwt}`,
-      ...options.headers
+      ...fetchOptions.headers
     };
 
-    const response = await fetch(`${BACKEND_URL}${endpoint}`, {
-      ...options,
+    if (auth) {
+      const { jwt } = await account.createJWT();
+      headers.Authorization = `Bearer ${jwt}`;
+    }
+
+    const baseUrl = versioned ? BACKEND_URL : BACKEND_ROOT_URL;
+    const response = await fetch(`${baseUrl}${endpoint}`, {
+      ...fetchOptions,
       headers
     });
 

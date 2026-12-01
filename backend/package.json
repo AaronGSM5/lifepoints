@@ -4,8 +4,10 @@
   "description": "",
   "main": "app.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon --exec tsx src/app.ts"
+    "dev": "ENV_FILE=.env.dev docker compose up --build",
+    "mvp": "ENV_FILE=.env.mvp docker compose up --build",
+    "watch": "nodemon --exec tsx src/app.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "keywords": [],
   "author": "",

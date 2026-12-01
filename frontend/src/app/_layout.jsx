@@ -1,4 +1,4 @@
-import { memo, useEffect } from "react";
+import { memo, useEffect, useState } from "react";
 import { Platform, UIManager, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,10 +10,10 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 
 import { account } from "@/api/client/appwrite";
+import { createConfigQueryOptions } from "@/api/config/configOptions";
 import { ErrorFallback } from "@/components/ErrorFallback";
-import TrophyPopup from "@/components/ui/TrophyPopup";
+import FeatureGate from "@/components/layout/FeatureGate";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
 import useStore from "@/store/useStore";
 
 import "@/utils/i18n";
@@ -89,6 +89,7 @@ export default function RootLayout() {
 
   const segments = useSegments();
   const router = useRouter();
+  const [areFeaturesLoaded, setAreFeaturesLoaded] = useState(false);
 
   const [loaded, error] = useFonts({
     "Inter-Regular": Inter_400Regular,
@@ -96,12 +97,18 @@ export default function RootLayout() {
     "Inter-Bold": Inter_700Bold
   });
 
+  // Feature Flags vor dem ersten Render laden, damit deaktivierte Features nicht kurz aufblitzen.
+  // prefetchQuery wirft nie; schlägt der Request fehl, gelten alle Features als aus.
   useEffect(() => {
-    if (loaded || error) {
+    queryClient.prefetchQuery(createConfigQueryOptions()).finally(() => setAreFeaturesLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if ((loaded || error) && areFeaturesLoaded) {
       SplashScreen.hideAsync();
       useStore.getState().setAppReady(true);
     }
-  }, [loaded, error]);
+  }, [loaded, error, areFeaturesLoaded]);
 
   useEffect(() => {
     const hideNavigationBar = async () => {
@@ -156,9 +163,7 @@ export default function RootLayout() {
     }
   }, [isAppReady, error, hasCompletedOnboarding, isAuthenticated, loaded, router, segments]);
 
-  usePushNotifications();
-
-  if (!loaded && !error) {
+  if ((!loaded && !error) || !areFeaturesLoaded) {
     return null;
   }
 
@@ -169,7 +174,7 @@ export default function RootLayout() {
           <StatusBar style={"auto"} translucent backgroundColor="transparent" />
 
           <TopNotchMask />
-          <TrophyPopup />
+          <FeatureGate />
 
           <Stack
             screenOptions={{

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { router, usePathname } from "expo-router";
 
+import { useFeatureFlags } from "@/api/config/useFeatureFlags";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useToolbarPadding } from "@/hooks/useToolbarPadding";
@@ -58,6 +59,9 @@ export default memo(function Toolbar({ scrollY }) {
     resetProfile();
   }, [resetProfile]);
 
+  const { isEnabled } = useFeatureFlags();
+  const isShopEnabled = isEnabled("shop");
+
   const handleToNotifications = useCallback(() => router.push("/notifications"), []);
   const handleToSettings = useCallback(() => router.push("/setting"), []);
   const handleToCreatePost = useCallback(() => router.push("/post/create"), []);
@@ -83,7 +87,7 @@ export default memo(function Toolbar({ scrollY }) {
     >
       <View style={styles.sideSection}>
         {isMainTab ? (
-          <LpPoints points={LP} onPress={() => router.push("/shop")} />
+          <LpPoints points={LP} onPress={isShopEnabled ? () => router.push("/shop") : undefined} />
         ) : showBackButton ? (
           <BackButton />
         ) : null}
@@ -107,12 +111,14 @@ export default memo(function Toolbar({ scrollY }) {
         {pathname === "/profile" ? (
           <View style={{ flexDirection: "row", gap: Spacing.lg }}>
             <Icon name="reset" onPress={handleResetProfile} accessibilityLabel={tc("Reset profile")} />
-            <NotificationIcon onPress={handleToNotifications} />
+            {isEnabled("notifications") && <NotificationIcon onPress={handleToNotifications} />}
             <Icon name="settings" onPress={handleToSettings} accessibilityLabel={tc("Settings")} />
           </View>
         ) : isMainTab && pathname !== "/profile" ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.lg }}>
-            <Icon name="add" onPress={handleToCreatePost} accessibilityLabel={tc("Create post")} />
+            {isEnabled("feed") && (
+              <Icon name="add" onPress={handleToCreatePost} accessibilityLabel={tc("Create post")} />
+            )}
             <Icon name="search" onPress={handleToSearch} accessibilityLabel={tc("Search")} />
           </View>
         ) : (

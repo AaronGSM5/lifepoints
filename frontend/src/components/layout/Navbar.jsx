@@ -5,8 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 
+import { useFeatureFlags } from "@/api/config/useFeatureFlags";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { getFeatureForRouteName } from "@/utils/featureHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 
 import NavbarItem from "./NavbarItem";
@@ -15,8 +17,14 @@ export default function Navbar({ state, navigation }) {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const insets = useSafeAreaInsets();
+  const { isEnabled } = useFeatureFlags();
 
-  const orderedRoutes = [...state.routes].sort((a, b) => {
+  const visibleRoutes = state.routes.filter((route) => {
+    const feature = getFeatureForRouteName(route.name);
+    return feature === null || isEnabled(feature);
+  });
+
+  const orderedRoutes = [...visibleRoutes].sort((a, b) => {
     const order = ["home", "tasks", "social", "shop", "profile"];
     return order.indexOf(a.name) - order.indexOf(b.name);
   });
