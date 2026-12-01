@@ -15,19 +15,11 @@ import AppText from "@/components/ui/AppText";
 import HistoryCard from "@/components/ui/HistoryCard";
 import LpPoints from "@/components/ui/LpPoints";
 import SectionHeader from "@/components/ui/SectionHeader";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
 import { formatHistoryDate } from "@/utils/dateHelpers";
 import { triggerHaptic } from "@/utils/haptics";
-
-const mockSubSteps = [
-  { title: "First things first", description: "This is first" },
-  { title: "Losing is Winning", description: "Now this" },
-  { title: "A la boneur", description: "Wow! You got this" },
-  { title: "Pizza time", description: "MHhhhh Pizza..", isLast: true }
-];
 
 export default function TaskDetailScreen() {
   const MyTheme = useAppTheme();
@@ -133,37 +125,6 @@ export default function TaskDetailScreen() {
         </AppText>
       </View>
 
-      {FEATURES.taskSubsteps && mockSubSteps.length > 0 && (
-        <View>
-          <SectionHeader title={t("Process")} />
-
-          {mockSubSteps.map((step, index) => {
-            const isLast = index === mockSubSteps.length - 1 || step.isLast;
-            const stepTitle = typeof step === "string" ? step : step.title;
-
-            return (
-              <View key={index} style={styles.stepRow}>
-                <View style={styles.timelineGraphic}>
-                  <View style={styles.stepDot} />
-                  {!isLast && <View style={styles.dashedLine} />}
-                </View>
-
-                <View style={styles.stepContent}>
-                  <AppText bold type="body">
-                    {t(stepTitle)}
-                  </AppText>
-                  {step.description && (
-                    <AppText type="caption" style={styles.stepDescription}>
-                      {t(step.description)}
-                    </AppText>
-                  )}
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      )}
-
       <View>
         <SectionHeader title={t("History")} />
         {taskTrackingHistory?.length > 0 ? (
@@ -199,7 +160,7 @@ export default function TaskDetailScreen() {
   );
 }
 
-const getStyles = (theme) =>
+const getStyles = () =>
   StyleSheet.create({
     headerRow: {
       flexDirection: "row",
@@ -213,37 +174,5 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: Spacing.sm
-    },
-    stepRow: {
-      flexDirection: "row"
-    },
-    timelineGraphic: {
-      alignItems: "center",
-      width: 24,
-      marginRight: Spacing.md
-    },
-    stepDot: {
-      width: 12,
-      height: 12,
-      borderRadius: Spacing.borderRadius.full,
-      backgroundColor: theme.primaryAccent,
-      zIndex: 2
-    },
-    dashedLine: {
-      width: 0,
-      flex: 1,
-      borderStyle: "dashed",
-      borderWidth: 1,
-      borderColor: theme.muted,
-      marginTop: Spacing.xs,
-      marginBottom: Spacing.xs,
-      borderRadius: 1
-    },
-    stepContent: {
-      flex: 1,
-      paddingBottom: Spacing.xl
-    },
-    stepDescription: {
-      marginTop: Spacing.xs
     }
   });

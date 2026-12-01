@@ -8,7 +8,6 @@ const DOUBLE_PRESS_DELAY = 300;
 
 export const useFeedItem = ({ initialLikes, username, description }) => {
   const [isLiked, setIsLiked] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
   const [likesCount, setLikesCount] = useState(initialLikes);
   const lastTap = useRef(0);
   const trackEvent = useStore((state) => state.trackEvent);
@@ -28,10 +27,6 @@ export const useFeedItem = ({ initialLikes, username, description }) => {
       return nextLiked;
     });
   }, [trackEvent])
-
-  const handleSave = useCallback(() => {
-    setIsSaved((prev) => !prev);
-  }, [])
 
   const handleShare = useCallback(async () => {
     try {
@@ -84,12 +79,10 @@ export const useFeedItem = ({ initialLikes, username, description }) => {
 
   return {
     isLiked,
-    isSaved,
     likesCount,
     heartScale,
     heartOpacity,
     handleLike,
-    handleSave,
     handleShare,
     handleDoubleTap
   }

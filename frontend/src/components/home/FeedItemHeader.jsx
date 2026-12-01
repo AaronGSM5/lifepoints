@@ -1,5 +1,4 @@
 import { memo, useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -13,9 +12,8 @@ import LpPoints from "../ui/LpPoints";
 import StatusBadge from "../ui/StatusBadge";
 
 const FeedItemHeader = memo(
-  ({ id, username, avatar, badge, taskName, taskPoints, onPress, onOpenOptions, onTaskPress }) => {
+  ({ id, username, avatar, badge, taskName, taskPoints, onPress, onTaskPress }) => {
     const MyTheme = useAppTheme();
-    const { t: tc } = useTranslation("common");
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
     return (
       <View style={styles.container}>
@@ -39,15 +37,6 @@ const FeedItemHeader = memo(
               )}
             </View>
           </Pressable>
-          {onOpenOptions && (
-            <Icon
-              name={"dots"}
-              size={20}
-              color={MyTheme.muted}
-              onPress={onOpenOptions}
-              accessibilityLabel={tc("More options")}
-            />
-          )}
         </View>
         {taskName && (
           <Pressable

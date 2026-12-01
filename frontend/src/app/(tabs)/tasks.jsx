@@ -7,18 +7,14 @@ import InstaTrackingModal from "@/components/home/InstaTrackingModal";
 import SegmentedTabScreen from "@/components/layout/SegmentedTabScreen";
 import CatalogTab from "@/components/tasks/CatalogTab";
 import QuestModal from "@/components/tasks/QuestModal";
-import RoutinesTab from "@/components/tasks/RoutinesTab";
 import TodayTab from "@/components/tasks/TodayTab";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { useTasks } from "@/hooks/useTasks";
 import useStore from "@/store/useStore";
 
-// MVP: Routinen sind ausgeblendet (FeatureFlags.js)
 const TAB_CONFIG = [
   { key: "today", label: "Today" },
-  { key: "catalog", label: "Catalog" },
-  { key: "routines", label: "Routines", feature: "routines" }
-].filter((tab) => !tab.feature || FEATURES[tab.feature]);
+  { key: "catalog", label: "Catalog" }
+];
 const TABS = TAB_CONFIG.map((tab) => tab.label);
 
 const TasksScreen = () => {
@@ -68,8 +64,6 @@ const TasksScreen = () => {
     switch (TAB_CONFIG[activeTabIndex]?.key) {
       case "catalog":
         return <CatalogTab scrollY={scrollY} onOpenInstaTracking={handleOpenInstaTracking} />;
-      case "routines":
-        return <RoutinesTab scrollY={scrollY} />;
       case "today":
       default:
         return (
@@ -90,9 +84,7 @@ const TasksScreen = () => {
         onClose={() => setInstaTrackingModalVisible(false)}
         onConfirm={handleInstaTrackingConfirm}
       />
-      {FEATURES.quests && (
-        <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={quests} />
-      )}
+      <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={quests} />
     </SegmentedTabScreen>
   );
 };

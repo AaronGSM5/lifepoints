@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { FEATURES } from "@/constants/FeatureFlags";
 import { mockFeedItems } from "@/mocks/FeedData";
 import useStore from "@/store/useStore";
 
@@ -28,10 +27,10 @@ export const useHome = () => {
     }, 1000);
   }, [setFeedItems]);
 
-  // MVP: eigene Posts zuerst, Video-Posts nur wenn aktiviert
+  // Eigene Posts zuerst, nur Bild-Posts
   const visibleFeedItems = useMemo(() => {
     const baseItems = feedItems.length > 0 ? feedItems : mockFeedItems;
-    return [...(myPosts || []), ...baseItems].filter((item) => FEATURES.videoPosts || item.type !== "video");
+    return [...(myPosts || []), ...baseItems].filter((item) => item.type !== "video");
   }, [feedItems, myPosts]);
 
   return {

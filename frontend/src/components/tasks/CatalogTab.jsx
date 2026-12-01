@@ -6,12 +6,8 @@ import { useRouter } from "expo-router";
 
 import { useTasks } from "@/api/tasks/useTasks";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
-import SuggestTaskInput from "@/components/tasks/SuggestTaskInput";
 import TaskItem from "@/components/tasks/TaskItem";
-import AppInput from "@/components/ui/AppInput";
-import AppText from "@/components/ui/AppText";
 import SectionHeader from "@/components/ui/SectionHeader";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
@@ -40,8 +36,6 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
     if (!isLoading && !tasks.length) {
       return [{ id: "empty_state", type: "empty_state" }];
     }
-    // MVP: Suche ist noch ohne Funktion und daher ausgeblendet
-    const topElements = FEATURES.taskSearch ? [{ id: "search_bar", type: "search_bar" }] : [];
     const uniqueCategories = [
       ...new Set(
         tasks.flatMap((task) => {
@@ -67,7 +61,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
       })
       .filter((cat) => cat.data.length > 0);
 
-    return [...topElements, ...groupedCategories];
+    return groupedCategories;
   }, [data?.data, isError, isLoading]);
 
   const renderHorizontalTaskItem = useCallback(
@@ -136,13 +130,6 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
               />
             </View>
           );
-        case "search_bar":
-          return (
-            <View style={[styles.paddedContent, topOffset]}>
-              <AppInput icon="search" placeholder={t("Search...")} blur />
-            </View>
-          );
-
         case "category_row":
           return (
             <View style={[styles.categoryRow, index === 0 && topOffset]}>
@@ -167,25 +154,12 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
     [isLoading, renderHorizontalTaskItem, t, styles, MyTheme, refetch]
   );
 
-  const renderFooter = () => {
-    if (isError || !FEATURES.suggestTask) return null;
-    return (
-      <View style={[styles.paddedContent, { marginTop: Spacing.md }]}>
-        <AppText type="title" style={{ textAlign: "center", marginBottom: Spacing.md }}>
-          {t("Can't find what you're searching for?")}
-        </AppText>
-        <SuggestTaskInput />
-      </View>
-    );
-  };
-
   return (
     <AnimatedScreenList
       scrollY={scrollY}
       data={listData}
       keyExtractor={(item) => item?.id.toString()}
       renderItem={renderItem}
-      ListFooterComponent={!isLoading ? renderFooter : null}
       withTopPadding={false}
     />
   );

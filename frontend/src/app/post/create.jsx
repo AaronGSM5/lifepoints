@@ -15,7 +15,6 @@ import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
 import SectionHeader from "@/components/ui/SectionHeader";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
@@ -69,23 +68,21 @@ export default function CreatePost() {
   const pickMedia = useCallback(async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      alert(t("We need access to your gallery so you can post pictures and videos!"));
+      alert(t("We need access to your gallery so you can post pictures!"));
       return;
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: FEATURES.videoPosts ? ["images", "videos"] : ["images"],
+      mediaTypes: ["images"],
       allowsEditing: true,
       quality: 0.8
-      // videoMaxDuration: 60
     });
 
     if (!result.canceled) {
       const asset = result.assets[0];
       setMedia({
         uri: asset.uri,
-        type: asset.type || (asset.uri.endsWith(".mp4") || asset.uri.endsWith(".mov") ? "video" : "image"),
-        duration: asset.duration || null
+        type: "image"
       });
     }
   }, [t]);
@@ -96,13 +93,12 @@ export default function CreatePost() {
 
     addPost({
       id: `post-${Date.now()}`,
-      type: media?.type === "video" ? "video" : "image",
+      type: "image",
       username: profile?.username,
       avatar: profile?.avatar || undefined,
       badge: profile?.activeStatusBadge || undefined,
       description: caption.trim(),
-      image: media?.type === "video" ? undefined : media?.uri,
-      videoUrl: media?.type === "video" ? media?.uri : undefined,
+      image: media?.uri,
       taskId: task?.id,
       taskName: task?.title,
       taskPoints: task?.points,
@@ -163,7 +159,7 @@ export default function CreatePost() {
           </View>
 
           <View>
-            <SectionHeader title={t("Upload photo or video")} />
+            <SectionHeader title={t("Upload photo")} />
             <MediaUploader isPublic={isPublic} media={media} setMedia={setMedia} pickMedia={pickMedia} />
           </View>
         </ScrollView>

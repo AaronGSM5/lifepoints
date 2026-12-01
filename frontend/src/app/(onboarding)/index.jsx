@@ -9,7 +9,6 @@ import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import OnboardingItem from "@/components/onboarding/OnboardingItem";
 import SlidePaginator from "@/components/onboarding/SlidePaginator";
 import AppButton from "@/components/ui/AppButton";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { onboardingSlides } from "@/constants/OnboardingContent";
 import useStore from "@/store/useStore";
 
@@ -47,10 +46,7 @@ export default function OnboardingScreen() {
         offset: nextOffset,
         animated: true
       });
-    } else if (FEATURES.onboardingSurvey) {
-      router.replace("/survey");
     } else {
-      // MVP: ohne Survey direkt zum Login
       completeOnboarding(true);
       router.replace("/auth/login");
     }

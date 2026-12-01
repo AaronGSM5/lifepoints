@@ -8,7 +8,6 @@ import { router } from "expo-router";
 import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { getLeagueData } from "@/constants/Progression";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -55,8 +54,8 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
 
   const handlePrimaryAction = useCallback(() => {
     if (isExternUser) {
-      // MVP: einseitiges Folgen (Toggle); Chat ist ausgeblendet
-      if (isFriend && !FEATURES.chat) {
+      // Einseitiges Folgen (Toggle)
+      if (isFriend) {
         removeFriend(profile.id);
       } else {
         addFriend(profile.id);
@@ -118,22 +117,14 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
               title={
                 isExternUser
                   ? isFriend
-                    ? FEATURES.chat
-                      ? t("Message")
-                      : t("Following")
-                    : FEATURES.chat
-                      ? t("Add Friend")
-                      : t("Follow")
+                    ? t("Following")
+                    : t("Follow")
                   : t("Edit Profile")
               }
               icon={
                 isExternUser ? (
                   isFriend ? (
-                    <Icon
-                      name={FEATURES.chat ? "chat" : "checkmark"}
-                      size={16}
-                      color={MyTheme.isDark ? "black" : "white"}
-                    />
+                    <Icon name="checkmark" size={16} color={MyTheme.isDark ? "black" : "white"} />
                   ) : (
                     <Icon name="add" size={16} color={MyTheme.isDark ? "black" : "white"} />
                   )

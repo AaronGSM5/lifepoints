@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -7,23 +7,16 @@ import { router } from "expo-router";
 import { Icon } from "@/components/icons/Icon";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ActiveTaskCard from "@/components/tasks/ActiveTaskCard";
-import HeroCarousel from "@/components/ui/HeroCarousel";
-import HistoryCard from "@/components/ui/HistoryCard";
 import SectionHeader from "@/components/ui/SectionHeader";
-import { FEATURES } from "@/constants/FeatureFlags";
 import { Spacing } from "@/constants/Spacing";
 import { tasksCatalog } from "@/constants/TasksCatalog";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useTasks } from "@/hooks/useTasks";
-import { TASKS_HERO_DATA } from "@/mocks/HeroData";
-import { mockFYTasks } from "@/mocks/Tasks";
 import useStore from "@/store/useStore";
 import { addOpacity } from "@/utils/colorHelpers";
-import { formatTimeOrDate, isSameDay } from "@/utils/dateHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 import { normalizeTask } from "@/utils/taskHelpers";
 
-import FYTaskCard from "./FYTaskCard";
 import AppButton from "../ui/AppButton";
 import EmptyView from "../ui/EmptyView";
 
@@ -31,11 +24,10 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation(["tasks"]);
-  const trackTask = useStore((state) => state.trackTask);
   const completeTask = useStore((state) => state.completeTask);
   const activeTaskIds = useStore((state) => state.activeTaskIds);
   const trackedTasks = useStore((state) => state.trackedTasks);
-  const { isLoading, isRefreshing, refreshTasks } = useTasks();
+  const { isRefreshing, refreshTasks } = useTasks();
 
   // Getrackte Tasks aus dem Store (Snapshot) – Fallback für alte, nur per ID gespeicherte Einträge
   const myActiveTasks = useMemo(
@@ -49,29 +41,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
     [activeTaskIds, trackedTasks]
   );
 
-  // Heute erledigte Tasks: abgeleitet aus dem persistierten Journal (activities) im Store
-  const activities = useStore((state) => state.activities);
-  const [isDoneTasksVisible, setIsDoneTasksVisible] = useState(true);
-  const doneTasks = useMemo(() => {
-    if (!FEATURES.doneTasks) return [];
-    const now = new Date().toISOString();
-    return (activities || []).filter((activity) => isSameDay(activity.time, now));
-  }, [activities]);
-
-  const handleToggleDoneTasks = useCallback(() => {
-    setIsDoneTasksVisible((prev) => !prev);
-  }, []);
-
-  const listData = useMemo(
-    () =>
-      [
-        FEATURES.heroCarousel && { id: "event_banner", type: "event_banner" },
-        { id: "active_tasks", type: "active_tasks" },
-        FEATURES.doneTasks && { id: "done_tasks", type: "done_tasks" },
-        FEATURES.forYouTasks && { id: "for_you", type: "for_you" }
-      ].filter(Boolean),
-    []
-  );
+  const listData = useMemo(() => [{ id: "active_tasks", type: "active_tasks" }], []);
 
   const getIconConfig = useCallback(
     (icon) =>
@@ -103,20 +73,13 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
   const renderItem = useCallback(
     ({ item }) => {
       switch (item.type) {
-        case "event_banner":
-          return (
-            <View style={styles.topOffset}>
-              <HeroCarousel data={TASKS_HERO_DATA} isLoading={isLoading} onPressItem={() => {}} />
-            </View>
-          );
-
         case "active_tasks":
           return (
-            <View style={[styles.paddedContent, !FEATURES.heroCarousel && styles.topOffset]}>
+            <View style={[styles.paddedContent, styles.topOffset]}>
               <SectionHeader
                 title={t("Active Tasks")}
-                rightIcon={FEATURES.quests ? <Icon name={"survey"} /> : undefined}
-                onRightPress={FEATURES.quests ? onOpenQuestModal : undefined}
+                rightIcon={<Icon name={"survey"} />}
+                onRightPress={onOpenQuestModal}
               />
               {myActiveTasks.length === 0 ? (
                 <>
@@ -138,11 +101,9 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
                       id={task.id}
                       title={task.title}
                       icon={getIconConfig(task.icon)}
-                      lp={task.lp}
                       progress={0}
                       isLoading={false}
                       initialExpanded={i === 0}
-                      showSubSteps={FEATURES.taskSubsteps}
                       onAction={() => handleTaskFinished(task)}
                     />
                   ))}
@@ -150,77 +111,11 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
               )}
             </View>
           );
-        case "done_tasks":
-          // Ohne erledigte Tasks wird die Sektion ausgeblendet statt einer leeren Überschrift.
-          if (!doneTasks.length) return null;
-          return (
-            <View style={styles.paddedContent} testID="done-tasks-section">
-              <SectionHeader
-                title={`${t("Done Tasks")} (${doneTasks.length})`}
-                rightIcon={<Icon name={isDoneTasksVisible ? "down" : "right"} color={MyTheme.muted} />}
-                onRightPress={handleToggleDoneTasks}
-                textStyle={{ color: MyTheme.muted }}
-              />
-              {isDoneTasksVisible && (
-                <View style={styles.tasksList}>
-                  {doneTasks.map((task) => (
-                    <HistoryCard
-                      key={task.id}
-                      title={task.title}
-                      time={formatTimeOrDate(task.time)}
-                      points={task.points}
-                      type="earn"
-                      pointsSuffix="LP"
-                      iconNode={<Icon name="checkmark" size={16} color={MyTheme.primaryAccentText} />}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          );
-
-        case "for_you":
-          return (
-            <View style={styles.paddedContent}>
-              <SectionHeader title={t("For You")} />
-              <View style={styles.tasksList}>
-                {mockFYTasks.map((task) => (
-                  <FYTaskCard
-                    key={task.id}
-                    title={task.title}
-                    icon={task.icon}
-                    lp={task.lp}
-                    isLoading={isLoading}
-                    onNavigate={() => router.push(`/task/${task.id}`)}
-                    onAction={() => {
-                      trackTask(task);
-                      triggerHaptic("success");
-                    }}
-                  />
-                ))}
-              </View>
-            </View>
-          );
-
         default:
           return null;
       }
     },
-    [
-      isLoading,
-      onOpenQuestModal,
-      onOpenCatalog,
-      myActiveTasks,
-      isDoneTasksVisible,
-      doneTasks,
-      handleToggleDoneTasks,
-      MyTheme,
-      t,
-      styles,
-      trackTask,
-      getIconConfig,
-      handleTaskFinished
-    ]
+    [onOpenQuestModal, onOpenCatalog, myActiveTasks, MyTheme, t, styles, getIconConfig, handleTaskFinished]
   );
 
   return (

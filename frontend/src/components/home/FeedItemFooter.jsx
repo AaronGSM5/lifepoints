@@ -7,17 +7,12 @@ import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppText from "../ui/AppText";
 
-const FeedItemFooter = memo(({ likesCount, showLikes = true, username, description, onPress }) => {
+const FeedItemFooter = memo(({ username, description, onPress }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("home");
   return (
     <View style={styles.footer}>
-      {showLikes && (
-        <AppText bold style={styles.likesText}>
-          {likesCount} {likesCount === 1 ? "Like" : "Likes"}
-        </AppText>
-      )}
       <AppText style={styles.descriptionText}>
         <AppText bold onPress={onPress}>
           {username}{" "}
@@ -38,10 +33,6 @@ const getStyles = () =>
     footer: {
       paddingHorizontal: Spacing.md,
       paddingBottom: Spacing.md
-    },
-    likesText: {
-      marginBottom: 4,
-      fontSize: 14
     },
     descriptionText: {
       fontSize: 14,

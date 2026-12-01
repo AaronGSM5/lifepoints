@@ -1,7 +1,6 @@
 import * as Haptics from "expo-haptics";
 
 import { trophiesCatalog } from "@/constants/TrophiesCatalog";
-import { generateTripleLoot } from "@/utils/lootHelpers";
 
 import { getRequiredXpForNextLevel } from "../../utils/xpHelpers";
 
@@ -37,10 +36,6 @@ const initialUserState = {
 export const createProfileSlice = (set, get) => ({
   profile: initialUserState,
 
-  isLootGameActive: false,
-  currentLootSet: [],
-  chosenLootIndex: null,
-  isLootRevealed: false,
 
   setNotificationPermissionSettings: (hasSeen, token = null) => set((state) => ({
     profile: {
@@ -105,58 +100,6 @@ export const createProfileSlice = (set, get) => ({
       }
     };
   }),
-
-  startLootGame: () => {
-    const { profile } = get();
-    set({
-      isLootGameActive: true,
-      currentLootSet: generateTripleLoot(profile.unlockedCustomizables),
-      chosenLootIndex: null,
-      isLootRevealed: false
-    })
-  },
-
-  chooseLoot: (index) => {
-    if (get().chosenLootIndex !== null) return;
-    set({ chosenLootIndex: index });
-  },
-
-  revealFinalLoot: () => set({ isLootRevealed: true }),
-
-  collectLoot: () => {
-    const { currentLootSet, chosenLootIndex, addExperience, addLp } = get();
-    const finalReward = currentLootSet[chosenLootIndex];
-
-    if (finalReward.type === 'XP') {
-      addExperience(finalReward.amount);
-    }
-    else if (finalReward.type === 'LP') {
-      addLp(finalReward.amount);
-    }
-    else if (finalReward.type === 'COLLECTIBLE') {
-      set((state) => {
-        const currentCustomizables = state.profile.unlockedCustomizables || [];
-        const hasItem = currentCustomizables.includes(finalReward.id);
-
-        if (hasItem) return state;
-
-        return {
-          profile: {
-            ...state.profile,
-            unlockedCustomizables: [...currentCustomizables, finalReward.id],
-            justUnlockedCustomizables: [...(state.profile.justUnlockedCustomizables || []), finalReward.id]
-          }
-        };
-      });
-    }
-
-    set({
-      isLootGameActive: false,
-      currentLootSet: [],
-      chosenLootIndex: null,
-      isLootRevealed: false
-    });
-  },
 
   showLevelUpModal: false,
   setShowLevelUpModal: (visible) => set({ showLevelUpModal: visible }),

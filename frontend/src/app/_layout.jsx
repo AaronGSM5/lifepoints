@@ -11,10 +11,7 @@ import { StatusBar } from "expo-status-bar";
 
 import { account } from "@/api/client/appwrite";
 import { ErrorFallback } from "@/components/ErrorFallback";
-import TrophyPopup from "@/components/ui/TrophyPopup";
-import { FEATURES, isRouteEnabled } from "@/constants/FeatureFlags";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
 import useStore from "@/store/useStore";
 
 import "@/utils/i18n";
@@ -137,18 +134,6 @@ export default function RootLayout() {
 
     const segment = segments[0];
 
-    // MVP: Routen deaktivierter Features (FeatureFlags.js) sind nicht erreichbar
-    if (!isRouteEnabled(segments)) {
-      router.replace(hasCompletedOnboarding && isAuthenticated ? "/(tabs)/home" : "/(onboarding)");
-      return;
-    }
-
-    const isDevRoute = segment === "dev";
-    if (isDevRoute) {
-      console.log("🛠 Dev-Mode aktiv: Route wird ignoriert.");
-      return;
-    }
-
     const inAuthGroup = segment === "auth";
     const inOnboardingGroup = segment === "(onboarding)";
 
@@ -163,8 +148,6 @@ export default function RootLayout() {
     }
   }, [isAppReady, error, hasCompletedOnboarding, isAuthenticated, loaded, router, segments]);
 
-  usePushNotifications();
-
   if (!loaded && !error) {
     return null;
   }
@@ -176,7 +159,6 @@ export default function RootLayout() {
           <StatusBar style={"auto"} translucent backgroundColor="transparent" />
 
           <TopNotchMask />
-          {FEATURES.trophies && <TrophyPopup />}
 
           <Stack
             screenOptions={{
@@ -190,7 +172,6 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="auth" />
             <Stack.Screen name="post/create" />
-            <Stack.Screen name="notifications" />
             <Stack.Screen name="setting" />
             <Stack.Screen name="journal" />
             <Stack.Screen
