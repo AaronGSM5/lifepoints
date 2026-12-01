@@ -8,10 +8,11 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 
 ## Commands
 
-### Backend (`backend/`): Express 5 + Mongoose + TypeScript, run via tsx
-- `docker compose up`: backend on :6767 plus MongoDB. Required, because `src/app.ts` hardcodes `mongodb://mongo:27017/lifepoints` (the docker hostname; `MONGO_URI` is set but not read). Needs `backend/.env` with `APPWRITE_ENDPOINT` and `APPWRITE_PROJECT_ID`.
-- `npm run dev`: nodemon + tsx on `src/app.ts` (only works where host `mongo` resolves)
-- `npx eslint src`: lint. No backend tests exist yet.
+### Backend (`backend/`): Fastify 5 + PostgreSQL 17 + Drizzle + better-auth + pg-boss, TypeScript (ESM)
+- `docker compose up`: postgres, migrate (exits), RustFS (S3), storage-init, api on :6767, worker, Mailpit (:8025). Then `docker compose run --rm api npm run seed` loads `seed/tasks.json`.
+- `npm run dev:api` / `npm run dev:worker`: tsx watch (needs `DATABASE_URL` etc., see `src/config/env.ts`)
+- `npm test`: Vitest. Unit tests (`*.test.ts`) need nothing; integration tests (`*.int.test.ts`) need `TEST_DATABASE_URL` pointing at a Postgres server where a `lifepoints_test` DB can be created. `npm run test:unit` for unit only. Single file: `npx vitest run src/modules/runs/rules.test.ts`.
+- `npm run typecheck`, `npm run lint`, `npm run db:generate` (new Drizzle migration after schema changes)
 
 ### Frontend (`frontend/`): Expo 54 / React Native 0.81 / expo-router, JavaScript
 - `npm start` (or `npm run web|android|ios`)
@@ -22,15 +23,19 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 
 ## Architecture
 
-### Auth flow
-Appwrite handles authentication. The frontend (`src/api/client/appwrite.js`) creates a session, and every backend call mints a fresh Appwrite JWT and sends it as a Bearer token. `backend/src/middleware/auth.middleware.ts` verifies it against Appwrite, looks up the Mongo `User` by `external_id = appwriteUser.$id`, and sets `req.user = { mongoId, ...appwriteUser }`. `POST /user/sync` creates or updates the Mongo user after login.
-
-### Backend layering
-`routers/v1.router.ts` (all routes, mounted at `/api/v1`) → `controllers/*.controller.ts` (parse the request, call the service, shape the response) → `services/*.services.ts` (Mongoose queries) → `models/*.model.ts`. Many routes are still stubs that return `"must be implemented"`. Paginated lists use ObjectId cursor pagination: fetch `limit + 1` and return `{ data, pagination: { nextCursor, hasNextPage } }` (see `task.services.ts`). Seed and static data live in `src/lib/data/` and `src/config/`. The path alias `@/*` points to `src/*`, and imports use `.js` extensions (nodenext).
+### Backend architecture (see `backend/README.md`)
+Modular monolith, one image, three processes: api, worker (pg-boss jobs), migrate. Auth is **better-auth** (accounts in our Postgres, `/api/auth/*`, Expo plugin, email verification required); the frontend still uses Appwrite and has to be migrated to the better-auth client. App routes live under `/api/v1` and require a verified session (`request.user`).
+- `src/modules/<module>/`: `schema.ts` (the module's own Drizzle tables), logic files, `routes.ts`, `index.ts` (default-exported public API object). Modules call each other only through `index.ts` (`import Points from "../points/index.js"`); foreign tables are imported only for FK references. Keep the dependency graph acyclic.
+- Functional style, no classes (ESLint enforces it). Pure core (points formula, level, streak, quests, run rules) with unit tests; effectful functions take `db`/`tx`, the outbox executor `sql`, `now` and `storage` as parameters. `src/main/compose.ts` wires dependencies.
+- Expected errors are `Result` values (`lib/result.ts`); use `withResultTransaction` so `{ ok: false }` rolls back, and `sendError` (`http/errors.ts`) maps codes to HTTP status.
+- Points are written only by the `points` module (append-only ledger `point_transactions` with `idempotency_key`; cached sums on `users`). Events are pg-boss jobs sent inside the same transaction (outbox).
+- Request/response schemas are zod contracts in `src/contracts/` (only depend on zod); OpenAPI at `/docs`.
+- UUIDv7 primary keys, `timestamptz`, snake_case columns via Drizzle `casing`, cursor pagination over the id (`limit + 1`, `lib/pagination.ts`). Relative imports with `.js` extensions (nodenext), no path alias.
 
 ### Frontend data layers
 - **Server state**: TanStack Query, under `src/api/<domain>/`. Each domain has a `*Options.js` with query keys and `queryOptions` factories, plus `use*.js` hooks for queries and mutations that invalidate keys on success. All HTTP goes through `apiRequest(endpoint, options)` in `src/api/client/api.js`.
 - **Client state**: a single Zustand store, `src/store/useStore.js`, composed from slices in `src/store/slices/` (UI, Data, Profile, Quest, Feed) and persisted to AsyncStorage. Only the keys listed in `partialize` are persisted, so add new keys there if they must survive restarts. Slices call each other through `get()` (for example, quest progress calls `addLp`).
+- MVP scope (see `MVP-SCOPE.md`): features outside the MVP are hidden, not deleted, via `src/constants/FeatureFlags.js` (`FEATURES`, `ROUTE_FEATURES`). The root `_layout.jsx` redirects disabled routes to `/home`. Gate new UI behind a flag instead of removing code. Screen tests for hidden features mock the flags to all-`true`, and `__tests__/screens/mvp-scope.test.jsx` covers the real MVP flags.
 - Much of the UI still runs on mock and static data from `src/mocks/` and `src/constants/` (catalogs for tasks, quests, trophies, ranks, rewards). Game logic (XP, ranks, loot, tasks) is in `src/utils/*Helpers.js`.
 - Routing: expo-router file-based routes in `src/app/`, with the groups `(tabs)` (home, tasks, social, shop, profile), `(onboarding)`, `auth/`, `setting/`. The root `_layout.jsx` sets up the QueryClient, fonts, the theme, and auth/onboarding redirects.
 - i18n: `src/utils/i18n.js` statically imports the namespaces from `public/locales/{de,en}/*.json`. A new namespace must be added for both languages and registered there.
@@ -44,8 +49,9 @@ Tests für Screens aus src/app/ liegen in frontend/__tests__/<bereich>/ (z. B. f
 
 ## Code rules
 - ES modules only (`import` / `export` / `export default`).
-- **Backend controllers and services**: no named imports from other modules. Import the whole default export (`import TaskServices from "../services/task.services.js"`) and export a default object (`export default { getTasks }`). Named imports are allowed everywhere else.
+- **Backend modules**: cross-module calls only via the module's default-exported `index.ts` object (`import Runs from "../runs/index.js"`, then `Runs.completeRun(...)`); types may be imported by name (`import type`). Named imports are allowed inside a module and everywhere else.
 - **Frontend**: all backend calls go through `apiRequest`.
+- Backend code comments are German, like the rest of the project.
 - ESLint enforces `simple-import-sort` with groups react/react-native → packages → `@/` → relative → assets. Import UI components via `@/components/ui/...`, never through relative paths. Use Unix line endings.
 
 ## Design (see `frontend/DESIGN.md` for the full tokens)

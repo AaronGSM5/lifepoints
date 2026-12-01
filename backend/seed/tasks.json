@@ -1,0 +1,332 @@
+[
+  {
+    "slug": "bed-boost",
+    "title": "Bed Boost",
+    "description": "Shake out your blanket and make your bed.",
+    "categories": [
+      "selfcare"
+    ],
+    "icon": "bed",
+    "inputUnit": null,
+    "defaultTier": "easy",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Bett-Boost",
+        "description": "Schüttle deine Decke aus und mach dein Bett."
+      }
+    }
+  },
+  {
+    "slug": "one-item-tidy",
+    "title": "One-Item Tidy",
+    "description": "Put exactly one item back in its proper place.",
+    "categories": [
+      "health"
+    ],
+    "icon": "pencil",
+    "inputUnit": null,
+    "defaultTier": "easy",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Ein-Teil-Ordnung",
+        "description": "Räume genau einen Gegenstand an seinen Platz zurück."
+      }
+    }
+  },
+  {
+    "slug": "plant-daddy",
+    "title": "Plant Daddy",
+    "description": "Water a plant that looks a little thirsty right now.",
+    "categories": [
+      "social"
+    ],
+    "icon": "sun",
+    "inputUnit": null,
+    "defaultTier": "easy",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Pflanzenpapa",
+        "description": "Gieß eine Pflanze, die gerade etwas durstig aussieht."
+      }
+    }
+  },
+  {
+    "slug": "fresh-air-moment",
+    "title": "Fresh Air Moment",
+    "description": "Open the window for 5 minutes to let some fresh air in.",
+    "categories": [
+      "selfcare"
+    ],
+    "icon": "lock",
+    "inputUnit": "minutes",
+    "defaultTier": "easy",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Frischluft-Moment",
+        "description": "Öffne das Fenster für 5 Minuten und lass frische Luft herein."
+      }
+    }
+  },
+  {
+    "slug": "hydration-boost",
+    "title": "Hydration Boost",
+    "description": "Drink 1 glass of water right now.",
+    "categories": [
+      "health"
+    ],
+    "icon": "water",
+    "inputUnit": "glasses",
+    "defaultTier": "easy",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Trink-Boost",
+        "description": "Trink jetzt ein Glas Wasser."
+      }
+    }
+  },
+  {
+    "slug": "deep-breathing",
+    "title": "Deep Breathing",
+    "description": "Take 5 deep breaths in and consciously exhale slowly.",
+    "categories": [
+      "health"
+    ],
+    "icon": "wind",
+    "inputUnit": "breaths",
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Tief durchatmen",
+        "description": "Atme 5-mal tief ein und atme bewusst langsam aus."
+      }
+    }
+  },
+  {
+    "slug": "posture-check",
+    "title": "Posture Check",
+    "description": "Straighten your spine completely for 30 seconds.",
+    "categories": [
+      "health"
+    ],
+    "icon": "backCheck",
+    "inputUnit": "seconds",
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Haltungs-Check",
+        "description": "Richte deine Wirbelsäule für 30 Sekunden ganz auf."
+      }
+    }
+  },
+  {
+    "slug": "mini-workout",
+    "title": "Mini Workout",
+    "description": "Do 5 squats, 5 push-ups, or 5 sit-ups.",
+    "categories": [
+      "health"
+    ],
+    "icon": "lock",
+    "inputUnit": "reps",
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Mini-Workout",
+        "description": "Mach 5 Kniebeugen, 5 Liegestütze oder 5 Sit-ups."
+      }
+    }
+  },
+  {
+    "slug": "screen-break",
+    "title": "Screen Break",
+    "description": "Look at a distant point for 20 seconds.",
+    "categories": [
+      "selfcare"
+    ],
+    "icon": "eyeClosed",
+    "inputUnit": "seconds",
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Bildschirmpause",
+        "description": "Schau 20 Sekunden lang auf einen weit entfernten Punkt."
+      }
+    }
+  },
+  {
+    "slug": "prep-time",
+    "title": "Prep Time",
+    "description": "Prepare one item for tomorrow (clothes or bag) right now.",
+    "categories": [
+      "selfcare"
+    ],
+    "icon": "clothes",
+    "inputUnit": null,
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Vorbereitung",
+        "description": "Leg jetzt eine Sache für morgen bereit (Kleidung oder Tasche)."
+      }
+    }
+  },
+  {
+    "slug": "stretch-moment",
+    "title": "Stretch Moment",
+    "description": "Stretch your arms up toward the ceiling as far as possible.",
+    "categories": [
+      "selfcare"
+    ],
+    "icon": "sun",
+    "inputUnit": null,
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Dehnmoment",
+        "description": "Streck deine Arme so weit wie möglich zur Decke."
+      }
+    }
+  },
+  {
+    "slug": "digital-thanks",
+    "title": "Digital Thanks",
+    "description": "Send a quick message to someone important to you, showing them how grateful you are for them.",
+    "categories": [
+      "digital"
+    ],
+    "icon": "techCat",
+    "inputUnit": null,
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Digitales Danke",
+        "description": "Schick einer Person, die dir wichtig ist, eine kurze Nachricht und zeig ihr, wie dankbar du für sie bist."
+      }
+    }
+  },
+  {
+    "slug": "spread-joy",
+    "title": "Spread Joy",
+    "description": "Bring a little joy to a homeless person (a smile, a kind word, or a small donation).",
+    "categories": [
+      "social"
+    ],
+    "icon": "happy",
+    "inputUnit": null,
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Freude schenken",
+        "description": "Mach einem obdachlosen Menschen eine kleine Freude (ein Lächeln, ein nettes Wort oder eine kleine Spende)."
+      }
+    }
+  },
+  {
+    "slug": "unfollow-clutter",
+    "title": "Unfollow Clutter",
+    "description": "Unfollow an account that doesn't make you feel good.",
+    "categories": [
+      "digital"
+    ],
+    "icon": "techCat",
+    "inputUnit": "accounts",
+    "defaultTier": "middle",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "Feed entrümpeln",
+        "description": "Entfolge einem Account, der dir nicht guttut."
+      }
+    }
+  },
+  {
+    "slug": "app-spring-cleaning",
+    "title": "App Spring Cleaning",
+    "description": "Delete an app that you haven't opened in over a month.",
+    "categories": [
+      "special"
+    ],
+    "icon": "star",
+    "inputUnit": "apps",
+    "defaultTier": "hard",
+    "points": {
+      "easy": 50,
+      "middle": 75,
+      "hard": 100
+    },
+    "translations": {
+      "de": {
+        "title": "App-Frühjahrsputz",
+        "description": "Lösche eine App, die du seit über einem Monat nicht geöffnet hast."
+      }
+    }
+  }
+]

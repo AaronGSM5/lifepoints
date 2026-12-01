@@ -1,43 +1,120 @@
+# Lokale Entwicklung: `docker compose up` startet die komplette Umgebung.
+# Werte lassen sich über eine .env-Datei überschreiben (siehe .env.example), z. B. die LAN-IP für ein echtes Gerät.
+
+x-backend: &backend
+  build:
+    context: .
+    target: dev
+  image: lifepoints-backend:dev
+  environment: &backend-env
+    NODE_ENV: development
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    PORT: 6767
+    DATABASE_URL: postgres://lifepoints:lifepoints@postgres:5432/lifepoints
+    BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:6767}
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+    APP_SCHEME: ${APP_SCHEME:-lifepoints://}
+    TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:8081}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+    APPLE_CLIENT_SECRET: ${APPLE_CLIENT_SECRET:-}
+    APPLE_APP_BUNDLE_IDENTIFIER: ${APPLE_APP_BUNDLE_IDENTIFIER:-}
+    SMTP_URL: smtp://mailpit:1025
+    MAIL_FROM: LifePoints <no-reply@lifepoints.local>
+    S3_ENDPOINT: http://storage:9000
+    S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+    S3_FORCE_PATH_STYLE: "true"
+    # RustFS kennt nur die Standardregion; in Produktion die Region des EU-Speichers
+    S3_REGION: us-east-1
+    S3_BUCKET: lifepoints-media
+    S3_ACCESS_KEY_ID: lifepoints
+    S3_SECRET_ACCESS_KEY: lifepoints-dev-secret
+    MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-http://localhost:9000/lifepoints-media}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    POSTHOG_KEY: ${POSTHOG_KEY:-}
+  volumes:
+    - ./src:/app/src
+    - ./drizzle:/app/drizzle
+    - ./seed:/app/seed
+
 services:
-  backend:
-    build:
-      context: .
-      args:
-        - NODE_ENV=development
-        - DEBUG=*:*
-    container_name: lifepoints_backend
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lifepoints
+      POSTGRES_PASSWORD: lifepoints
+      POSTGRES_DB: lifepoints
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifepoints -d lifepoints"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Führt die Drizzle-Migrationen aus und beendet sich
+  migrate:
+    <<: *backend
+    command: ["npm", "run", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # S3-kompatibler Speicher (RustFS, Nachfolger-Ersatz für MinIO)
+  storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: lifepoints
+      RUSTFS_SECRET_KEY: lifepoints-dev-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - storage_data:/data
+
+  # Legt den Bucket an und gibt verarbeitete Bilder (media/*) öffentlich frei
+  storage-init:
+    <<: *backend
+    command: ["npm", "run", "storage:init"]
+    restart: on-failure
+    depends_on:
+      - storage
+
+  api:
+    <<: *backend
+    command: ["npm", "run", "dev:api"]
     ports:
       - "6767:6767"
-    environment:
-      - NODE_ENV=development
-      - PORT=6767
-      - MONGO_URI=mongodb://mongo:27017/lifepoints
     depends_on:
-      - mongo
-    volumes:
-      - .:/usr/src/app
-      - ./package.json:/usr/src/app/package.json
-      - ./package-lock.json:/usr/src/app/package-lock.json
-      - notused:/usr/src/app/node_modules
-    env_file:
-      - ./.env
-    networks:
-      - lifepoints
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
 
-  mongo:
-    image: mongo:latest
-    container_name: lifepoints_mongodb
+  worker:
+    <<: *backend
+    command: ["npm", "run", "dev:worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+
+  # Fängt alle E-Mails ab: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34
     ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
-    command: mongod --logpath=/dev/null -quiet
-    networks:
-      - lifepoints
+      - "8025:8025"
+      - "1025:1025"
 
 volumes:
-  mongo_data:
-  notused:
-
-networks:
-  lifepoints:
+  postgres_data:
+  storage_data:

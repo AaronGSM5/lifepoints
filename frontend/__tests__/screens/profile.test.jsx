@@ -3,6 +3,13 @@ import { render, screen } from "@testing-library/react-native";
 import { useMyProfile } from "@/api/profile/useMyProfile";
 import ProfileScreen from "@/app/(tabs)/profile";
 
+// Diese Tests decken den vollen Funktionsumfang ab – im MVP ausgeblendete Features werden hier aktiviert
+jest.mock("@/constants/FeatureFlags", () => {
+  const actual = jest.requireActual("@/constants/FeatureFlags");
+  const allEnabled = Object.fromEntries(Object.keys(actual.FEATURES).map((key) => [key, true]));
+  return { ...actual, FEATURES: allEnabled, isFeatureEnabled: () => true, isRouteEnabled: () => true };
+});
+
 jest.mock("@/api/profile/useMyProfile", () => ({
   useMyProfile: jest.fn()
 }));
@@ -111,14 +118,13 @@ describe("ProfileScreen", () => {
       "profile-stats",
       "profile-customizables",
       "profile-trophies",
-      "journal-preview",
-      "invite-friend-card"
+      "journal-preview"
     ].forEach((testId) => {
       expect(screen.getByTestId(testId)).toBeTruthy();
     });
   });
 
-  it("should pass username from profile data as referral code to the invite friend card", async () => {
+  it("should not render the invite friend card (it lives on /social)", async () => {
     setMockProfileData({
       isLoading: false,
       data: {
@@ -128,6 +134,6 @@ describe("ProfileScreen", () => {
 
     await render(<ProfileScreen />);
 
-    expect(screen.getByTestId("referral-code").props.children).toBe("TestUser");
+    expect(screen.queryByTestId("invite-friend-card")).toBeNull();
   });
 });
