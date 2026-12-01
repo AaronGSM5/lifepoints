@@ -7,13 +7,6 @@ const mockDisableInstaTrackingModal = jest.fn();
 const mockCompleteTask = jest.fn();
 const mockResetProfile = jest.fn();
 
-// Diese Tests decken den vollen Funktionsumfang ab – im MVP ausgeblendete Features werden hier aktiviert
-jest.mock("@/constants/FeatureFlags", () => {
-  const actual = jest.requireActual("@/constants/FeatureFlags");
-  const allEnabled = Object.fromEntries(Object.keys(actual.FEATURES).map((key) => [key, true]));
-  return { ...actual, FEATURES: allEnabled, isFeatureEnabled: () => true, isRouteEnabled: () => true };
-});
-
 jest.mock("@/store/useStore", () => {
   const store = jest.fn((selector) => {
     const state = {
@@ -46,7 +39,6 @@ jest.mock("@/components/tasks/NavigationRow", () => {
       <View>
         <Button testID="tab-today-button" title="Today" onPress={() => onTabChange(0)} />
         <Button testID="tab-catalog-button" title="Catalog" onPress={() => onTabChange(1)} />
-        <Button testID="tab-routines-button" title="Routines" onPress={() => onTabChange(2)} />
       </View>
     );
   };
@@ -70,13 +62,6 @@ jest.mock("@/components/tasks/CatalogTab", () => {
     return <Text testID="catalog-tab">Catalog</Text>;
   };
 });
-jest.mock("@/components/tasks/RoutinesTab", () => {
-  const { Text } = require("react-native");
-  return function RoutinesTab() {
-    return <Text testID="routines-tab">Routines</Text>;
-  };
-});
-
 jest.mock("@/components/home/InstaTrackingModal", () => {
   const { View, Button } = require("react-native");
   return function InstaTrackingModal({ visible, onConfirm }) {
@@ -102,10 +87,8 @@ const setup = async () => {
     ...utils,
     todayTab: utils.getByTestId("today-tab"),
     catalogTab: utils.queryByTestId("catalog-tab"),
-    routinesTab: utils.queryByTestId("routines-tab"),
     tabTodayButton: utils.getByTestId("tab-today-button"),
     tabCatalogButton: utils.getByTestId("tab-catalog-button"),
-    tabRoutinesButton: utils.getByTestId("tab-routines-button"),
     instaTrackingModal: utils.queryByTestId("insta-modal"),
     questModal: utils.queryByTestId("quest-modal")
   };
@@ -118,11 +101,10 @@ describe("TasksScreen", () => {
   });
 
   it("should render the initial Today tab with modals hidden", async () => {
-    const { todayTab, catalogTab, routinesTab, instaTrackingModal, questModal } = await setup();
+    const { todayTab, catalogTab, instaTrackingModal, questModal } = await setup();
 
     expect(todayTab).toBeTruthy();
     expect(catalogTab).toBeNull();
-    expect(routinesTab).toBeNull();
     expect(instaTrackingModal).toBeNull();
     expect(questModal).toBeNull();
   });
@@ -134,17 +116,6 @@ describe("TasksScreen", () => {
 
     expect(queryByTestId("today-tab")).toBeNull();
     expect(getByTestId("catalog-tab")).toBeTruthy();
-    expect(queryByTestId("routines-tab")).toBeNull();
-  });
-
-  it("should render the Routines tab when routines button is pressed", async () => {
-    const { tabRoutinesButton, getByTestId, queryByTestId } = await setup();
-
-    await fireEvent.press(tabRoutinesButton);
-
-    expect(queryByTestId("today-tab")).toBeNull();
-    expect(queryByTestId("catalog-tab")).toBeNull();
-    expect(getByTestId("routines-tab")).toBeTruthy();
   });
 
   it("should open the QuestModal when triggered from the Today tab", async () => {

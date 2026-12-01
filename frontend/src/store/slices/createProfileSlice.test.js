@@ -14,14 +14,6 @@ jest.mock("@/constants/TrophiesCatalog", () => ({
   ]
 }));
 
-jest.mock("@/utils/lootHelpers", () => ({
-  generateTripleLoot: jest.fn(() => [
-    { type: "XP", amount: 50 },
-    { type: "LP", amount: 100 },
-    { type: "COLLECTIBLE", id: "rare_frame" }
-  ])
-}));
-
 jest.mock("../../utils/xpHelpers", () => ({
   getRequiredXpForNextLevel: jest.fn(() => 100)
 }));
@@ -49,7 +41,6 @@ describe("createProfileSlice", () => {
       expect(state.profile.friends).toEqual([]);
       expect(state.profile.surveyAnswers).toEqual({ goals: [], interests: [] });
       expect(state.showInstaTrackingModal).toBe(true);
-      expect(state.isLootGameActive).toBe(false);
     });
 
     it("should update specific profile data via updateProfile", () => {
@@ -138,92 +129,6 @@ describe("createProfileSlice", () => {
 
       store.getState().shiftPopupQueue();
       expect(store.getState().profile.popupQueue).toEqual(["item_2"]);
-    });
-  });
-
-  describe("Loot Game System", () => {
-    it("should start the loot game and generate a loot set", () => {
-      store.getState().startLootGame();
-      const state = store.getState();
-
-      expect(state.isLootGameActive).toBe(true);
-      expect(state.currentLootSet.length).toBe(3);
-      expect(state.chosenLootIndex).toBeNull();
-      expect(state.isLootRevealed).toBe(false);
-    });
-
-    it("should set the chosen loot index and prevent changing it once chosen", () => {
-      store.getState().chooseLoot(0);
-      expect(store.getState().chosenLootIndex).toBe(0);
-
-      store.getState().chooseLoot(2);
-      expect(store.getState().chosenLootIndex).toBe(0);
-    });
-
-    it("should reveal final loot via revealFinalLoot", () => {
-      store.getState().revealFinalLoot();
-      expect(store.getState().isLootRevealed).toBe(true);
-    });
-
-    it("should collect XP loot and properly add it to the profile", () => {
-      store.setState({
-        currentLootSet: [{ type: "XP", amount: 50 }],
-        chosenLootIndex: 0,
-        isLootGameActive: true
-      });
-
-      store.getState().collectLoot();
-      const state = store.getState();
-
-      expect(state.profile.profileXp).toBe(50);
-      expect(state.isLootGameActive).toBe(false);
-    });
-
-    it("should collect LP loot and properly add it to the profile", () => {
-      store.setState({
-        currentLootSet: [{ type: "LP", amount: 150 }],
-        chosenLootIndex: 0,
-        isLootGameActive: true
-      });
-
-      store.getState().collectLoot();
-      const state = store.getState();
-
-      expect(state.profile.profileLp).toBe(150);
-      expect(state.isLootGameActive).toBe(false);
-    });
-
-    it("should collect a collectible loot item and add it to unlockedCustomizables", () => {
-      store.setState({
-        currentLootSet: [{ type: "COLLECTIBLE", id: "rare_frame" }],
-        chosenLootIndex: 0,
-        isLootGameActive: true
-      });
-
-      store.getState().collectLoot();
-      const state = store.getState();
-
-      expect(state.profile.unlockedCustomizables).toContain("rare_frame");
-      expect(state.profile.justUnlockedCustomizables).toContain("rare_frame");
-      expect(state.isLootGameActive).toBe(false);
-    });
-
-    it("should not duplicate a collectible if it is already unlocked", () => {
-      store.setState({
-        profile: {
-          ...store.getState().profile,
-          unlockedCustomizables: ["frame_default", "rare_frame"]
-        },
-        currentLootSet: [{ type: "COLLECTIBLE", id: "rare_frame" }],
-        chosenLootIndex: 0,
-        isLootGameActive: true
-      });
-
-      store.getState().collectLoot();
-      const state = store.getState();
-
-      const count = state.profile.unlockedCustomizables.filter(id => id === "rare_frame").length;
-      expect(count).toBe(1);
     });
   });
 

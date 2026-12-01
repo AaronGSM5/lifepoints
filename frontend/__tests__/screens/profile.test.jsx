@@ -3,13 +3,6 @@ import { render, screen } from "@testing-library/react-native";
 import { useMyProfile } from "@/api/profile/useMyProfile";
 import ProfileScreen from "@/app/(tabs)/profile";
 
-// Diese Tests decken den vollen Funktionsumfang ab – im MVP ausgeblendete Features werden hier aktiviert
-jest.mock("@/constants/FeatureFlags", () => {
-  const actual = jest.requireActual("@/constants/FeatureFlags");
-  const allEnabled = Object.fromEntries(Object.keys(actual.FEATURES).map((key) => [key, true]));
-  return { ...actual, FEATURES: allEnabled, isFeatureEnabled: () => true, isRouteEnabled: () => true };
-});
-
 jest.mock("@/api/profile/useMyProfile", () => ({
   useMyProfile: jest.fn()
 }));
@@ -25,34 +18,6 @@ jest.mock("@/components/profile/ProfileHeader", () => {
   const { View } = require("react-native");
   return function ProfileHeader({ isLoading }) {
     return <View testID="profile-header" accessibilityState={{ busy: isLoading }} />;
-  };
-});
-
-jest.mock("@/components/profile/OnboardingGuide", () => {
-  const { View } = require("react-native");
-  return function OnboardingGuide() {
-    return <View testID="onboarding-guide" />;
-  };
-});
-
-jest.mock("@/components/profile/ProfileStats", () => {
-  const { View } = require("react-native");
-  return function ProfileStats() {
-    return <View testID="profile-stats" />;
-  };
-});
-
-jest.mock("@/components/profile/ProfileCustomizables", () => {
-  const { View } = require("react-native");
-  return function ProfileCustomizables() {
-    return <View testID="profile-customizables" />;
-  };
-});
-
-jest.mock("@/components/profile/ProfileTrophies", () => {
-  const { View } = require("react-native");
-  return function ProfileTrophies() {
-    return <View testID="profile-trophies" />;
   };
 });
 
@@ -102,24 +67,13 @@ describe("ProfileScreen", () => {
       data: {
         username: "TestUser",
         level: 2,
-        stats: { points: 500 },
-        tutorialSteps: [],
-        customizables: [],
-        trophies: [],
         activities: []
       }
     });
 
     await render(<ProfileScreen />);
 
-    [
-      "profile-header",
-      "onboarding-guide",
-      "profile-stats",
-      "profile-customizables",
-      "profile-trophies",
-      "journal-preview"
-    ].forEach((testId) => {
+    ["profile-header", "journal-preview"].forEach((testId) => {
       expect(screen.getByTestId(testId)).toBeTruthy();
     });
   });
