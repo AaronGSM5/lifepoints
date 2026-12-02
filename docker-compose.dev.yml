@@ -58,9 +58,8 @@ services:
       # Adresse, unter der Expo Go den Dev-Server erreicht (für ein echtes Gerät: LAN-IP des Rechners)
       REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-127.0.0.1}
       EXPO_NO_TELEMETRY: "1"
-      # Hinter einer Firmen-Firewall mit SSL-Inspektion in .env auf 0 setzen (unsicher):
-      # Expo CLI prüft dann keine Zertifikate mehr bei seinen Online-Abfragen
-      NODE_TLS_REJECT_UNAUTHORIZED: ${NODE_TLS_REJECT_UNAUTHORIZED:-1}
+      # true: Expo startet mit --offline (keine Online-Abfragen, z. B. hinter einer Firmen-Firewall)
+      EXPO_OFFLINE: ${EXPO_OFFLINE:-false}
     ports:
       - "8081:8081"
     volumes:
