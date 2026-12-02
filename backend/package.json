@@ -22,7 +22,8 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:watch": "vitest",
-    "storage:init": "tsx src/main/storage-init.ts"
+    "storage:init": "tsx src/main/storage-init.ts",
+    "dev:verify-user": "tsx src/main/dev-verify-user.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",

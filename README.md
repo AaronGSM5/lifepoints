@@ -21,8 +21,61 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 | Speicher-Konsole (RustFS) | http://localhost:9001 |
 
 - **Echtes Handy (Expo Go):** In `.env` die LAN-IP des Rechners für `EXPO_PUBLIC_API_URL` und `REACT_NATIVE_PACKAGER_HOSTNAME` eintragen, in `backend/.env` für `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT` und `MEDIA_PUBLIC_URL`. Dann `exp://<LAN-IP>:8081` in Expo Go öffnen.
-- **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter). Nach der Registrierung kommt die Bestätigungs-Mail in Mailpit an; erst nach dem Klick auf den Link ist der Login möglich.
+- **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter), siehe [Benutzer registrieren](#benutzer-registrieren-development).
 - **Expo-Tasten** (z. B. `r` für Reload): `docker attach lifepoints-dev-app-1`, verlassen mit `Ctrl+P Ctrl+Q`.
 - **Nach Änderungen an `frontend/package.json`:** `docker compose -f docker-compose.dev.yml up --build -V app`.
 - **Firmennetz mit SSL-Inspektion:** Bricht `npm ci` beim Bauen ab (z. B. „Exit handler never called!“ oder Zertifikatsfehler), in `.env` und `backend/.env` `NPM_CONFIG_STRICT_SSL=false` setzen und neu bauen. Das schaltet die Zertifikatsprüfung von npm ab, also nur dort verwenden. Meldet die App zur Laufzeit `TypeError: fetch failed`, in `.env` `EXPO_OFFLINE=true` setzen: Expo startet dann mit `--offline`.
 - Nur das Backend ohne App: weiterhin `docker compose up` in `backend/` (siehe `backend/README.md`).
+
+## Benutzer registrieren (Development)
+
+Konten liegen in der eigenen Postgres-Datenbank (better-auth). Ein neues Konto muss seine E-Mail-Adresse bestätigen, bevor der Login klappt. Im Development-Setup werden keine echten Mails verschickt: Mailpit fängt alle ab.
+
+Voraussetzung: Der Stack läuft (`docker compose -f docker-compose.dev.yml up --build`).
+
+### 1. Konto anlegen
+
+**In der App** (http://localhost:8081 oder Expo Go):
+
+1. Onboarding durchklicken, dann auf **Registrieren**.
+2. Benutzername (3–30 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich), E-Mail und Passwort eingeben. Das Passwort braucht mindestens 8 Zeichen, einen Großbuchstaben, eine Zahl und eines der Sonderzeichen `!@#$%^&*`.
+3. Die App wechselt zum Screen „E-Mail bestätigen“.
+
+**Alternativ per API** (ohne App, z. B. für Testkonten):
+
+```bash
+curl -X POST http://localhost:6767/api/auth/sign-up/email \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:8081" \
+  -d '{"email":"test@lifepoints.local","password":"Passwort123!","name":"tester","username":"tester"}'
+```
+
+### 2. E-Mail bestätigen
+
+**Normaler Weg über Mailpit:**
+
+1. http://localhost:8025 öffnen und die Mail „Bestätige deine E-Mail-Adresse“ öffnen.
+2. Auf den Link klicken. Das Backend bestätigt die Adresse und leitet zurück zur App.
+3. In der App auf **Bestätigt – zum Login** tippen und anmelden.
+
+Auf einem echten Handy funktioniert der Link nur, wenn `BETTER_AUTH_URL` in `backend/.env` auf die LAN-IP des Rechners zeigt (sonst zeigt er auf `localhost`). Kein Link angekommen? Im Screen „E-Mail bestätigen“ auf **E-Mail erneut senden** tippen.
+
+**Bestätigung überspringen** (nur Development):
+
+```bash
+docker compose -f docker-compose.dev.yml run --rm api npm run dev:verify-user -- test@lifepoints.local
+```
+
+Das markiert die E-Mail-Adresse direkt in der Datenbank als bestätigt; danach ist der Login sofort möglich. Das Skript bricht ab, wenn `NODE_ENV=production` gesetzt ist. Nach einem `git pull` einmal mit `--build` starten, damit das Skript im Image ist.
+
+### 3. Anmelden
+
+In der App mit E-Mail und Passwort anmelden. Mit noch unbestätigter E-Mail leitet die App automatisch zum Screen „E-Mail bestätigen“.
+
+### Passwort vergessen
+
+Auf dem Login-Screen **Passwort vergessen?** → E-Mail eingeben → die Mail in Mailpit öffnen → Link klicken → in der App ein neues Passwort setzen.
+
+### Konto löschen
+
+In der App unter **Einstellungen → Sicherheit**: oben das aktuelle Passwort eingeben, dann **Konto dauerhaft löschen**. Zum Zurücksetzen aller Konten und Daten: `docker compose -f docker-compose.dev.yml down -v` (löscht die Datenbank).

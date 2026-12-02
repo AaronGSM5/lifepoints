@@ -10,6 +10,7 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 
 ### Development stack (repo root, development only)
 - `docker compose -f docker-compose.dev.yml up --build`: backend (includes `backend/docker-compose.yml`) plus the Expo dev server (`app`, :8081) in one network `lifepoints-dev`; all containers are named `lifepoints-dev-*` and print a development-only notice on start. App values (LAN IP for a real device) go in the root `.env` (see `.env.example`), backend values in `backend/.env`.
+- Skip email verification for a dev account: `docker compose -f docker-compose.dev.yml run --rm api npm run dev:verify-user -- <email>` (refuses to run with `NODE_ENV=production`). Registration guide: root `README.md`.
 - After changing `frontend/package.json`: `docker compose -f docker-compose.dev.yml up --build -V app` (renews the anonymous `node_modules` volume).
 - Never use this setup for production.
 
