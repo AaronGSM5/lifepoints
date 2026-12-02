@@ -1,26 +1,10 @@
+import { Alert } from "react-native";
+
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { account } from "@/api/client/appwrite";
+import { authClient } from "@/api/client/authClient";
 import RegisterScreen from "@/app/auth/register";
-
-jest.mock("@/api/client/appwrite", () => ({
-  account: {
-    create: jest.fn().mockResolvedValue({}),
-    createEmailPasswordSession: jest.fn().mockResolvedValue({})
-  }
-}));
-
-jest.mock("@/api/auth/useSync", () => ({
-  useSyncUser: () => ({
-    mutate: jest.fn((_, options) => {
-      if (options && options.onSuccess) {
-        options.onSuccess({ totalLifepoints: 100 });
-      }
-    }),
-    isPending: false
-  })
-}));
 
 const setup = async () => {
   const utils = await render(<RegisterScreen />);
@@ -40,6 +24,7 @@ const setup = async () => {
 describe("RegisterScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
     jest.spyOn(console, "log").mockImplementation(() => {});
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -54,6 +39,15 @@ describe("RegisterScreen", () => {
     expect(mailInput).toBeTruthy();
     expect(passwordInput).toBeTruthy();
     expect(repeatPasswordInput).toBeTruthy();
+    expect(registerButton).toBeDisabled();
+  });
+
+  it("should keep the register button disabled for an invalid username", async () => {
+    const { nameInput, mailInput, passwordInput, repeatPasswordInput, registerButton } = await setup();
+    await fireEvent.changeText(nameInput, "ab");
+    await fireEvent.changeText(mailInput, "test@test.test");
+    await fireEvent.changeText(passwordInput, "Password123!");
+    await fireEvent.changeText(repeatPasswordInput, "Password123!");
     expect(registerButton).toBeDisabled();
   });
 
@@ -80,14 +74,23 @@ describe("RegisterScreen", () => {
     await fireEvent.changeText(repeatPasswordInput, "Password123!");
     await fireEvent.press(registerButton);
     await waitFor(() => {
-      expect(account.create).toHaveBeenCalledWith(expect.any(String), "test@test.test", "Password123!", "TestUser");
-      expect(account.createEmailPasswordSession).toHaveBeenCalledWith("test@test.test", "Password123!");
-      expect(router.replace).toHaveBeenCalledWith("/auth/email-verification");
+      expect(authClient.signUp.email).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: "test@test.test",
+          password: "Password123!",
+          name: "TestUser",
+          username: "TestUser"
+        })
+      );
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: "/auth/email-verification",
+        params: { email: "test@test.test" }
+      });
     });
   });
 
   it("should not reroute user on error", async () => {
-    account.create.mockRejectedValueOnce(new Error("Network Error"));
+    authClient.signUp.email.mockResolvedValueOnce({ data: null, error: { code: "USER_ALREADY_EXISTS" } });
     const { nameInput, mailInput, passwordInput, repeatPasswordInput, registerButton } = await setup();
     await fireEvent.changeText(nameInput, "TestUser");
     await fireEvent.changeText(mailInput, "test@test.test");
@@ -95,7 +98,8 @@ describe("RegisterScreen", () => {
     await fireEvent.changeText(repeatPasswordInput, "Password123!");
     await fireEvent.press(registerButton);
     await waitFor(() => {
-      expect(router.replace).not.toHaveBeenCalled();
+      expect(Alert.alert).toHaveBeenCalled();
     });
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

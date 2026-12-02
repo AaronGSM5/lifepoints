@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { account } from "@/api/client/appwrite";
+import { authClient } from "@/api/client/authClient";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import SettingsRow from "@/components/settings/SettingsRow";
 import AppText from "@/components/ui/AppText";
@@ -21,9 +21,9 @@ export default function SettingsScreen() {
 
   const handleLogout = useCallback(async () => {
     try {
-      await account.deleteSession("current");
+      await authClient.signOut();
     } catch (error) {
-      console.warn("Appwrite logout Fehler: ", error.message);
+      console.warn("Logout Fehler: ", error.message);
     } finally {
       logout();
       router.replace("/auth/login");

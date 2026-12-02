@@ -4,26 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { account } from "@/api/client/appwrite";
+import { authClient } from "@/api/client/authClient";
 import LoginScreen from "@/app/auth/login";
-
-jest.mock("@/api/client/appwrite", () => ({
-  account: {
-    createEmailPasswordSession: jest.fn().mockResolvedValue({}),
-    createJWT: jest.fn().mockResolvedValue({ jwt: "mock-jwt-token" })
-  }
-}));
-
-jest.mock("@/api/auth/useSync", () => ({
-  useSyncUser: () => ({
-    mutate: jest.fn((_, options) => {
-      if (options && options.onSuccess) {
-        options.onSuccess({ totalLifepoints: 100 });
-      }
-    }),
-    isPending: false
-  })
-}));
 
 const mockLogin = jest.fn();
 
@@ -103,27 +85,42 @@ describe("LoginScreen", () => {
     await fillAndSubmitForm(mailInput, passwordInput, loginButton);
 
     await waitFor(() => {
-      expect(account.createEmailPasswordSession).toHaveBeenCalledWith("test@test.test", "Password123!");
+      expect(authClient.signIn.email).toHaveBeenCalledWith({ email: "test@test.test", password: "Password123!" });
       expect(mockLogin).toHaveBeenCalled();
       expect(router.replace).toHaveBeenCalledWith("/home");
     });
   });
 
-  it("should handle already active session error and push to home", async () => {
-    account.createEmailPasswordSession.mockRejectedValueOnce(
-      new Error("Creation of a session is prohibited when a session is active")
-    );
+  it("should open the email verification screen if the email is not confirmed yet", async () => {
+    authClient.signIn.email.mockResolvedValueOnce({ data: null, error: { code: "EMAIL_NOT_VERIFIED", status: 403 } });
     const { mailInput, passwordInput, loginButton } = await setup();
     await fillAndSubmitForm(mailInput, passwordInput, loginButton);
 
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith("/home");
-      expect(mockLogin).toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: "/auth/email-verification",
+        params: { email: "test@test.test" }
+      });
+      expect(mockLogin).not.toHaveBeenCalled();
     });
   });
 
-  it("should show alert on generic login failure", async () => {
-    account.createEmailPasswordSession.mockRejectedValueOnce(new Error("Invalid credentials"));
+  it("should show alert on wrong credentials", async () => {
+    authClient.signIn.email.mockResolvedValueOnce({
+      data: null,
+      error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 }
+    });
+    const { mailInput, passwordInput, loginButton } = await setup();
+    await fillAndSubmitForm(mailInput, passwordInput, loginButton);
+
+    await waitFor(() => {
+      expect(Alert.alert).toHaveBeenCalled();
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+  });
+
+  it("should show alert if the request fails", async () => {
+    authClient.signIn.email.mockRejectedValueOnce(new Error("Network Error"));
     const { mailInput, passwordInput, loginButton } = await setup();
     await fillAndSubmitForm(mailInput, passwordInput, loginButton);
 

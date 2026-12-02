@@ -4,6 +4,9 @@ import { Alert, Animated, Easing, StyleSheet, View } from "react-native";
 import { TouchableOpacity } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
+import { router, useLocalSearchParams } from "expo-router";
+
+import { appLink, authClient } from "@/api/client/authClient";
 import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppButton from "@/components/ui/AppButton";
@@ -14,7 +17,9 @@ import { addOpacity } from "@/utils/colorHelpers";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const EmailVerification = ({ onResendEmail, onLogout }) => {
+// Nach der Registrierung bzw. bei Login mit unbestätigter E-Mail (E-Mail kommt als Parameter)
+const EmailVerification = () => {
+  const { email } = useLocalSearchParams();
   const theme = useAppTheme();
   const styles = useMemo(() => getStyles(theme), [theme]);
   const { t } = useTranslation();
@@ -50,7 +55,9 @@ const EmailVerification = ({ onResendEmail, onLogout }) => {
   const handleResend = async () => {
     try {
       setIsSending(true);
-      if (onResendEmail) await onResendEmail();
+      if (!email) throw new Error("Keine E-Mail-Adresse");
+      const { error } = await authClient.sendVerificationEmail({ email, callbackURL: appLink("/auth/login") });
+      if (error) throw error;
 
       progressAnim.setValue(0);
       setTimeLeft(30);
@@ -99,6 +106,7 @@ const EmailVerification = ({ onResendEmail, onLogout }) => {
                   "verification.subtitle",
                   "Wir haben dir einen Bestätigungslink geschickt. Bitte schaue in deinem Postfach nach und klicke auf den Link, um deinen Account vollständig zu aktivieren."
                 )}
+                {email ? `\n${email}` : ""}
               </AppText>
             </View>
           </View>
@@ -142,18 +150,22 @@ const EmailVerification = ({ onResendEmail, onLogout }) => {
             onPress={handleResend}
           />
 
-          {onLogout && (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles.secondaryButton}
-              onPress={onLogout}
-              accessibilityRole="button"
-            >
-              <AppText style={[styles.secondaryButtonText, { color: theme.muted }]}>
-                {t("verification.logout", "Abmelden")}
-              </AppText>
-            </TouchableOpacity>
-          )}
+          <AppButton
+            title={t("verification.confirmed", "Bestätigt – zum Login")}
+            variant="outline"
+            onPress={() => router.replace("/auth/login")}
+          />
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={styles.secondaryButton}
+            onPress={() => router.replace("/auth/register")}
+            accessibilityRole="button"
+          >
+            <AppText style={[styles.secondaryButtonText, { color: theme.muted }]}>
+              {t("verification.otherEmail", "Andere E-Mail-Adresse verwenden")}
+            </AppText>
+          </TouchableOpacity>
         </View>
       </View>
     </ScreenWrapper>

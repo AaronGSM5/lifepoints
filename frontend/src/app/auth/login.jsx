@@ -4,8 +4,7 @@ import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
 
 import { router } from "expo-router";
 
-import { useSyncUser } from "@/api/auth/useSync";
-import { account } from "@/api/client/appwrite";
+import { authClient, authErrorKey } from "@/api/client/authClient";
 import AuthFooter from "@/components/auth/AuthFooter";
 import AuthHeader from "@/components/auth/AuthHeader";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
@@ -30,38 +29,34 @@ export default function LoginScreen() {
     [emailInput, passwordInput, isLoading]
   );
 
-  // Appwrite Login Logic
-
-  const syncUserMutation = useSyncUser();
-
+  // Login über better-auth (eigenes Backend)
   const handleLogin = useCallback(async () => {
     if (!emailInput || !passwordInput) return;
 
     setIsLoading(true);
     try {
-      await account.createEmailPasswordSession(emailInput, passwordInput);
+      const email = emailInput.trim();
+      const { error } = await authClient.signIn.email({ email, password: passwordInput });
 
-      syncUserMutation.mutate(null, {
-        onSuccess: (user) => {
-          console.log("Logged in and synced! Lifepoints:", user.totalLifepoints);
+      if (error) {
+        // Noch nicht bestätigt: better-auth verlangt erst den Link aus der Mail
+        if (error.code === "EMAIL_NOT_VERIFIED") {
+          router.push({ pathname: "/auth/email-verification", params: { email } });
+          return;
         }
-      });
+        Alert.alert(t("Login failed"), t(authErrorKey(error)));
+        return;
+      }
 
       useStore.getState().login();
       router.replace("/home");
     } catch (error) {
-      if (error.message.includes("Creation of a session is prohibited when a session is active")) {
-        console.log("Session war schon aktiv, syncen wir einfach...");
-        useStore.getState().login();
-        router.push("/home");
-      } else {
-        console.error("Login fehlgeschlagen:", error.message);
-        Alert.alert("Login fehlgeschlagen:", error.message);
-      }
+      console.error("Login fehlgeschlagen:", error);
+      Alert.alert(t("Login failed"), t("Something went wrong. Please try again."));
     } finally {
       setIsLoading(false);
     }
-  }, [emailInput, passwordInput, syncUserMutation]);
+  }, [emailInput, passwordInput, t]);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -106,6 +101,7 @@ export default function LoginScreen() {
               variant="ghost"
               size="sm"
               textStyle={{ color: MyTheme.primaryAccentText }}
+              onPress={() => router.push({ pathname: "/auth/forgot-password", params: { email: emailInput.trim() } })}
             />
           </BaseCard>
           <AuthFooter text={t("Don't have an account?")} linkText={t("Register")} href="/auth/register" />

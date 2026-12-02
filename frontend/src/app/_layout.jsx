@@ -9,7 +9,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 
-import { account } from "@/api/client/appwrite";
+import { authClient } from "@/api/client/authClient";
 import { ErrorFallback } from "@/components/ErrorFallback";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
@@ -117,12 +117,17 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
+    // Gespeicherte better-auth-Session prüfen (Konten liegen im eigenen Backend)
     const checkSession = async () => {
       try {
-        await account.get();
-        useStore.getState().login();
+        const { data } = await authClient.getSession();
+        if (data?.user?.emailVerified) {
+          useStore.getState().login();
+        } else {
+          useStore.getState().logout();
+        }
       } catch {
-        useStore.getState().logout();
+        // Backend nicht erreichbar: letzten bekannten Login-Status behalten
       }
     };
 

@@ -1,22 +1,26 @@
-import { account } from "@/api/client/appwrite";
+import useStore from "@/store/useStore";
 
-// Expo bettet nur EXPO_PUBLIC_*-Variablen in die App ein
-const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:6767/api/v1";
+import { authCredentials, authHeaders } from "./authClient";
+import { API_URL } from "./config";
 
 export async function apiRequest(endpoint, options = {}) {
   try {
-    const { jwt } = await account.createJWT();
-
     const headers = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${jwt}`,
+      ...authHeaders(),
       ...options.headers
     };
 
-    const response = await fetch(`${BACKEND_URL}${endpoint}`, {
+    const response = await fetch(`${API_URL}${endpoint}`, {
       ...options,
-      headers
+      headers,
+      credentials: authCredentials
     });
+
+    // Session abgelaufen oder ungültig: zurück zum Login
+    if (response.status === 401) {
+      useStore.getState().logout();
+    }
 
     const responseText = await response.text();
 

@@ -24,12 +24,12 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 - `npm test`: Jest (`jest-expo` preset); `npm run test:coverage`
 - Single test: `npx jest src/store/slices/createQuestSlice.test.js` or `npx jest -t "test name"`
 - `npx eslint .`: lint
-- Env: copy `.env.example` → `.env` (`EXPO_PUBLIC_APPWRITE_*`). The backend URL comes from `EXPO_PUBLIC_API_URL` and falls back to `http://localhost:6767/api/v1`.
+- Env: optional `.env` (see `.env.example`). The backend URL comes from `EXPO_PUBLIC_API_URL` and falls back to `http://localhost:6767/api/v1`; better-auth uses the same host under `/api/auth`.
 
 ## Architecture
 
 ### Backend architecture (see `backend/README.md`)
-Modular monolith, one image, three processes: api, worker (pg-boss jobs), migrate. Auth is **better-auth** (accounts in our Postgres, `/api/auth/*`, Expo plugin, email verification required); the frontend still uses Appwrite and has to be migrated to the better-auth client. App routes live under `/api/v1` and require a verified session (`request.user`).
+Modular monolith, one image, three processes: api, worker (pg-boss jobs), migrate. Auth is **better-auth** (accounts in our Postgres, `/api/auth/*`, Expo plugin, email verification required); the app uses the better-auth client (no external auth provider). App routes live under `/api/v1` and require a verified session (`request.user`).
 - `src/modules/<module>/`: `schema.ts` (the module's own Drizzle tables), logic files, `routes.ts`, `index.ts` (default-exported public API object). Modules call each other only through `index.ts` (`import Points from "../points/index.js"`); foreign tables are imported only for FK references. Keep the dependency graph acyclic.
 - Functional style, no classes (ESLint enforces it). Pure core (points formula, level, streak, quests, run rules) with unit tests; effectful functions take `db`/`tx`, the outbox executor `sql`, `now` and `storage` as parameters. `src/main/compose.ts` wires dependencies.
 - Expected errors are `Result` values (`lib/result.ts`); use `withResultTransaction` so `{ ok: false }` rolls back, and `sendError` (`http/errors.ts`) maps codes to HTTP status.
@@ -38,7 +38,8 @@ Modular monolith, one image, three processes: api, worker (pg-boss jobs), migrat
 - UUIDv7 primary keys, `timestamptz`, snake_case columns via Drizzle `casing`, cursor pagination over the id (`limit + 1`, `lib/pagination.ts`). Relative imports with `.js` extensions (nodenext), no path alias.
 
 ### Frontend data layers
-- **Server state**: TanStack Query, under `src/api/<domain>/`. Each domain has a `*Options.js` with query keys and `queryOptions` factories, plus `use*.js` hooks for queries and mutations that invalidate keys on success. All HTTP goes through `apiRequest(endpoint, options)` in `src/api/client/api.js`.
+- **Auth**: `src/api/client/authClient.js` (better-auth client with the Expo plugin; the session cookie lives in `expo-secure-store` on native, as a browser cookie on web). Screens call `authClient.signIn/signUp/signOut/...` directly and map error codes with `authErrorKey`. Email links (verification, password reset) open the app via `appLink(path)`. Tests use the manual mock in `src/api/client/__mocks__/authClient.js`, enabled globally in `jest.setup.js`.
+- **Server state**: TanStack Query, under `src/api/<domain>/`. Each domain has a `*Options.js` with query keys and `queryOptions` factories, plus `use*.js` hooks for queries and mutations that invalidate keys on success. All HTTP goes through `apiRequest(endpoint, options)` in `src/api/client/api.js`, which attaches the better-auth session and logs out on 401.
 - **Client state**: a single Zustand store, `src/store/useStore.js`, composed from slices in `src/store/slices/` (UI, Data, Profile, Quest, Feed) and persisted to AsyncStorage. Only the keys listed in `partialize` are persisted, so add new keys there if they must survive restarts. Slices call each other through `get()` (for example, quest progress calls `addLp`).
 - MVP scope (see `MVP-SCOPE.md`): this branch has no feature flags. Features outside the MVP were removed from the code, not hidden; do not re-add them here (they live on `develop`).
 - Much of the UI still runs on mock and static data from `src/mocks/` and `src/constants/` (catalogs for tasks, quests, progression). Game logic (XP, tasks) is in `src/utils/*Helpers.js`.
@@ -48,7 +49,7 @@ Modular monolith, one image, three processes: api, worker (pg-boss jobs), migrat
 - Theming: `useAppTheme()` plus `src/constants/Colors.js`, `Spacing.js`, `Typography.js`. Reusable primitives (`AppText`, `AppButton`, `BaseCard`, and others) are in `src/components/ui/`.
 
 ### Testing
-Tests live next to their source (`*.test.js[x]`) or in `__tests__/`. `jest.globalSetup.js` pins `TZ=Europe/Berlin` so date tests behave the same on every machine; expected times in tests are Berlin local time. `jest.setup.js` sets the Appwrite env vars and auto-mocks AsyncStorage, safe-area-context, react-i18next and expo-router (manual mocks are in `__mocks__/`). Slice tests build an isolated store with `createStore` from `zustand/vanilla` and spread the slice into it, stubbing cross-slice functions such as `addLp` with `jest.fn()`.
+Tests live next to their source (`*.test.js[x]`) or in `__tests__/`. `jest.globalSetup.js` pins `TZ=Europe/Berlin` so date tests behave the same on every machine; expected times in tests are Berlin local time. `jest.setup.js` mocks the better-auth client and auto-mocks AsyncStorage, safe-area-context, react-i18next and expo-router (manual mocks are in `__mocks__/`). Slice tests build an isolated store with `createStore` from `zustand/vanilla` and spread the slice into it, stubbing cross-slice functions such as `addLp` with `jest.fn()`.
 
 Tests für Screens aus src/app/ liegen in frontend/__tests__/<bereich>/ (z. B. frontend/__tests__/community/), nie in src/app/. expo-router liest jede .js/.jsx-Datei in src/app/ als Route ein, auch Testdateien. Tests für Komponenten, Hooks, Slices und Utils liegen weiterhin direkt neben ihrer Quelldatei.
 

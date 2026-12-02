@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, Switch, View } from "react-native";
 
+import { router } from "expo-router";
+
+import { authClient, authErrorKey } from "@/api/client/authClient";
 import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import SettingsSection from "@/components/settings/SettingsSection";
@@ -12,18 +15,8 @@ import ScreenTitle from "@/components/ui/ScreenTitle";
 import Separator from "@/components/ui/Separator";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import useStore from "@/store/useStore";
 import { addOpacity } from "@/utils/colorHelpers";
-
-const handlePasswordChange = () => {
-  Alert.alert("Erfolg", "Dein Passwort wurde erfolgreich aktualisiert.");
-};
-
-const handleDeleteAccount = () => {
-  Alert.alert("Konto löschen", "Bist du sicher? Alle deine LifePoints gehen unwiderruflich verloren.", [
-    { text: "Abbrechen", style: "cancel" },
-    { text: "Löschen", style: "destructive", onPress: () => console.log("Delete") }
-  ]);
-};
 
 export default function SecurityScreen() {
   const MyTheme = useAppTheme();
@@ -37,6 +30,49 @@ export default function SecurityScreen() {
     new: "",
     confirm: ""
   });
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Passwort ändern über better-auth; andere Geräte werden dabei abgemeldet
+  const handlePasswordChange = useCallback(async () => {
+    setIsSaving(true);
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword: passwords.current,
+        newPassword: passwords.new,
+        revokeOtherSessions: true
+      });
+      if (error) {
+        Alert.alert(t("Error"), t(`auth:${authErrorKey(error)}`));
+        return;
+      }
+      setPasswords({ current: "", new: "", confirm: "" });
+      Alert.alert("Erfolg", "Dein Passwort wurde erfolgreich aktualisiert.");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [passwords, t]);
+
+  const deleteAccount = useCallback(async () => {
+    const { error } = await authClient.deleteUser({ password: passwords.current });
+    if (error) {
+      Alert.alert(t("Error"), t(`auth:${authErrorKey(error)}`));
+      return;
+    }
+    useStore.getState().logout();
+    router.replace("/auth/login");
+  }, [passwords, t]);
+
+  // Zur Sicherheit verlangt better-auth beim Löschen das aktuelle Passwort
+  const handleDeleteAccount = useCallback(() => {
+    if (!passwords.current) {
+      Alert.alert("Konto löschen", "Bitte gib oben dein aktuelles Passwort ein, um dein Konto zu löschen.");
+      return;
+    }
+    Alert.alert("Konto löschen", "Bist du sicher? Alle deine LifePoints gehen unwiderruflich verloren.", [
+      { text: "Abbrechen", style: "cancel" },
+      { text: "Löschen", style: "destructive", onPress: deleteAccount }
+    ]);
+  }, [passwords, deleteAccount]);
 
   return (
     <ScreenWrapper variant="stack">
@@ -69,7 +105,8 @@ export default function SecurityScreen() {
           title={t("Update Password")}
           onPress={handlePasswordChange}
           style={{ marginTop: Spacing.lg }}
-          disabled={!passwords.new || passwords.new !== passwords.confirm}
+          disabled={!passwords.current || !passwords.new || passwords.new !== passwords.confirm || isSaving}
+          loading={isSaving}
           variant={"outline"}
         />
       </SettingsSection>

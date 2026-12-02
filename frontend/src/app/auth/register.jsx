@@ -1,13 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
-import { ID } from "react-native-appwrite";
+import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useRouter } from "expo-router";
 
-import { useSyncUser } from "@/api/auth/useSync";
-import { account } from "@/api/client/appwrite";
+import { appLink, authClient, authErrorKey } from "@/api/client/authClient";
 import AuthFooter from "@/components/auth/AuthFooter";
 import AuthHeader from "@/components/auth/AuthHeader";
 import PasswordInput from "@/components/auth/PasswordInput";
@@ -31,33 +29,38 @@ export default function RegisterScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordValid, setIsPasswordValid] = useState(false);
 
-  const syncUserMutation = useSyncUser();
-
+  // Registrierung über better-auth; danach muss die E-Mail bestätigt werden (Link in der Mail)
   const handleRegister = useCallback(async () => {
     try {
       setIsLoading(true);
+      const email = emailInput.trim();
+      const username = nameInput.trim();
 
-      await account.create(ID.unique(), emailInput, passwordInput, nameInput);
-
-      await account.createEmailPasswordSession(emailInput, passwordInput);
-
-      syncUserMutation.mutate(null, {
-        onSuccess: (user) => {
-          console.log("Registered and synced! Lifepoints:", user.totalLifepoints);
-        }
+      const { error } = await authClient.signUp.email({
+        email,
+        password: passwordInput,
+        name: username,
+        username,
+        // Nach dem Klick auf den Bestätigungslink zurück in die App zum Login
+        callbackURL: appLink("/auth/login")
       });
 
-      router.replace("/auth/email-verification");
+      if (error) {
+        Alert.alert(t("Registration failed"), t(authErrorKey(error)));
+        return;
+      }
+
+      router.replace({ pathname: "/auth/email-verification", params: { email } });
     } catch (error) {
       console.error("register error ", error);
+      Alert.alert(t("Registration failed"), t("Something went wrong. Please try again."));
     } finally {
       setIsLoading(false);
     }
-  }, [emailInput, nameInput, passwordInput, router, syncUserMutation]);
+  }, [emailInput, nameInput, passwordInput, router, t]);
 
-  const isNameValid = useCallback(() => {
-    return true;
-  }, []);
+  // Wie im Backend: 3–30 Zeichen, Buchstaben, Zahlen, Punkt und Unterstrich
+  const isNameValid = useCallback((name) => /^[a-zA-Z0-9_.]{3,30}$/.test(name.trim()), []);
 
   const isEmailValid = useCallback((email) => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -96,7 +99,7 @@ export default function RegisterScreen() {
               placeholder={t("Username")}
               bottomMargin={false}
               isValid={isNameValidFlag && nameInput.length > 0}
-              error={!isNameValidFlag && nameInput.length > 0 ? "Username is too short" : null}
+              error={!isNameValidFlag && nameInput.length > 0 ? t("3–30 characters: letters, numbers, dot and underscore") : null}
             />
             <AppInput
               value={emailInput}

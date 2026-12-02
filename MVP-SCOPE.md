@@ -10,7 +10,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 
 | Bereich | Umfang im MVP |
 |---|---|
-| Einstieg | Onboarding-Slides → Login/Registrierung (Appwrite) → E-Mail-Verifikation. |
+| Einstieg | Onboarding-Slides → Login/Registrierung (better-auth im eigenen Backend) → E-Mail-Verifikation, Passwort vergessen. |
 | Tasks › Today | Getrackte Tasks aus dem Store (API- und Katalog-Tasks), „Erledigt“ → Erfolgsscreen |
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
@@ -54,10 +54,10 @@ Die früher hier gelisteten Lücken sind abgedeckt:
 | Konto löschen | better-auth `deleteUser` (Kaskade über alle Daten, Dateien räumt der worker auf) |
 | Offline-Fähigkeit | WatermelonDB-Sync: `GET /sync/pull`, `POST /sync/push` |
 
-Nächster Schritt in der App: Appwrite durch den better-auth-Expo-Client ersetzen und die Hooks auf die neuen Endpunkte umstellen.
+Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt). Nächster Schritt: die Hooks auf die neuen Endpunkte umstellen.
 
 ## Bekannte Restpunkte
 
-- Die App spricht noch Appwrite und die alten Endpunkte an; bis zur Umstellung auf das neue Backend sind Login und Catalog ohne `.env` (Appwrite) nicht nutzbar. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
+- Einige Hooks sprechen noch die alten Endpunkte an. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).
