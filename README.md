@@ -52,21 +52,13 @@ curl -X POST http://localhost:6767/api/auth/sign-up/email \
 
 ### 2. E-Mail bestätigen
 
-**Normaler Weg über Mailpit:**
+Über Mailpit:
 
 1. http://localhost:8025 öffnen und die Mail „Bestätige deine E-Mail-Adresse“ öffnen.
 2. Auf den Link klicken. Das Backend bestätigt die Adresse und leitet zurück zur App.
 3. In der App auf **Bestätigt – zum Login** tippen und anmelden.
 
 Auf einem echten Handy funktioniert der Link nur, wenn `BETTER_AUTH_URL` in `backend/.env` auf die LAN-IP des Rechners zeigt (sonst zeigt er auf `localhost`). Kein Link angekommen? Im Screen „E-Mail bestätigen“ auf **E-Mail erneut senden** tippen.
-
-**Bestätigung überspringen** (nur Development):
-
-```bash
-docker compose -f docker-compose.dev.yml run --rm api npm run dev:verify-user -- test@lifepoints.local
-```
-
-Das markiert die E-Mail-Adresse direkt in der Datenbank als bestätigt; danach ist der Login sofort möglich. Das Skript bricht ab, wenn `NODE_ENV=production` gesetzt ist. Nach einem `git pull` einmal mit `--build` starten, damit das Skript im Image ist.
 
 ### 3. Anmelden
 
