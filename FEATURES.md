@@ -9,3 +9,7 @@
 # Anti-Features:
 
 - Workaround company firewall: läuft über .env für expo und npm um zertifikat verification zu umgehen, kann so gemerged werden, weil das weiterhin zum testen benötigt wird.
+
+# Needed Changes before merge:
+
+- Some tests fail
