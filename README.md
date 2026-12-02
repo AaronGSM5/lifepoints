@@ -24,5 +24,5 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 - **Echtes Handy (Expo Go):** In `.env` die LAN-IP des Rechners für `EXPO_PUBLIC_API_URL` und `REACT_NATIVE_PACKAGER_HOSTNAME` eintragen, in `backend/.env` für `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT` und `MEDIA_PUBLIC_URL`. Dann `exp://<LAN-IP>:8081` in Expo Go öffnen.
 - **Expo-Tasten** (z. B. `r` für Reload): `docker attach lifepoints-dev-app-1`, verlassen mit `Ctrl+P Ctrl+Q`.
 - **Nach Änderungen an `frontend/package.json`:** `docker compose -f docker-compose.dev.yml up --build -V app`.
-- **Firmennetz mit SSL-Inspektion:** Bricht `npm ci` beim Bauen ab (z. B. „Exit handler never called!“ oder Zertifikatsfehler), in `.env` und `backend/.env` `NPM_CONFIG_STRICT_SSL=false` setzen und neu bauen. Das schaltet die Zertifikatsprüfung von npm ab, also nur dort verwenden.
+- **Firmennetz mit SSL-Inspektion:** Bricht `npm ci` beim Bauen ab (z. B. „Exit handler never called!“ oder Zertifikatsfehler), in `.env` und `backend/.env` `NPM_CONFIG_STRICT_SSL=false` setzen und neu bauen. Meldet die App danach zur Laufzeit `TypeError: fetch failed`, zusätzlich in `.env` `NODE_TLS_REJECT_UNAUTHORIZED=0` setzen. Beides schaltet die Zertifikatsprüfung ab, also nur dort verwenden.
 - Nur das Backend ohne App: weiterhin `docker compose up` in `backend/` (siehe `backend/README.md`).
