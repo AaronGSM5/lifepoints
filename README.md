@@ -13,12 +13,12 @@ docker compose -f docker-compose.dev.yml run --rm api npm run seed   # Task-Kata
 
 Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*`.
 
-| Dienst | Adresse |
-|---|---|
-| App (Expo/Metro, Web) | http://localhost:8081 |
-| API | http://localhost:6767 (OpenAPI: `/docs`) |
-| Mailpit (Bestätigungs- und Passwort-Mails) | http://localhost:8025 |
-| Speicher-Konsole (RustFS) | http://localhost:9001 |
+| Dienst                                     | Adresse                                  |
+| ------------------------------------------ | ---------------------------------------- |
+| App (Expo/Metro, Web)                      | http://localhost:8081                    |
+| API                                        | http://localhost:6767 (OpenAPI: `/docs`) |
+| Mailpit (Bestätigungs- und Passwort-Mails) | http://localhost:8025                    |
+| Speicher-Konsole (RustFS)                  | http://localhost:9001                    |
 
 - **Echtes Handy (Expo Go):** In `.env` die LAN-IP des Rechners für `EXPO_PUBLIC_API_URL` und `REACT_NATIVE_PACKAGER_HOSTNAME` eintragen, in `backend/.env` für `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT` und `MEDIA_PUBLIC_URL`. Dann `exp://<LAN-IP>:8081` in Expo Go öffnen.
 - **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter), siehe [Benutzer registrieren](#benutzer-registrieren-development).
