@@ -1,0 +1,75 @@
+# ╔══════════════════════════════════════════════════════════════════╗
+# ║  NUR FÜR DIE LOKALE ENTWICKLUNG – NICHT IN PRODUKTION VERWENDEN  ║
+# ╚══════════════════════════════════════════════════════════════════╝
+#
+# Startet Backend (backend/docker-compose.yml) und die Expo-App gemeinsam
+# im Netzwerk "lifepoints-dev". Alle Container heißen lifepoints-dev-*.
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#
+# Nach Änderungen an frontend/package.json die node_modules neu anlegen:
+#   docker compose -f docker-compose.dev.yml up --build -V app
+#
+# Werte für die App (z. B. LAN-IP für ein echtes Gerät) stehen in .env (siehe .env.example),
+# Werte für das Backend in backend/.env (siehe backend/.env.example).
+
+name: lifepoints-dev
+
+include:
+  - backend/docker-compose.yml
+
+x-dev-labels: &dev-labels
+  com.lifepoints.environment: development
+
+services:
+  # Gibt beim Start einen deutlichen Hinweis aus, dass dies keine Produktionsumgebung ist
+  dev-notice:
+    image: busybox:1.37
+    labels: *dev-labels
+    command:
+      - sh
+      - -c
+      - |
+        echo ""
+        echo "  ##############################################################"
+        echo "  ##  LIFEPOINTS DEVELOPMENT-UMGEBUNG - NICHT FUER PRODUKTION"
+        echo "  ##  Unsichere Standard-Secrets, Testdaten, Mailpit statt SMTP"
+        echo "  ##############################################################"
+        echo "  App (Metro/Web): http://localhost:8081"
+        echo "  API:             http://localhost:6767  (Docs: /docs)"
+        echo "  Mails:           http://localhost:8025"
+        echo "  Speicher:        http://localhost:9001"
+        echo ""
+
+  # Expo-Dev-Server (Metro) mit Hot Reload; der Quellcode wird eingebunden
+  app:
+    build:
+      context: ./frontend
+    image: lifepoints-app:dev
+    labels: *dev-labels
+    environment:
+      NODE_ENV: development
+      # Die App läuft im Browser, Simulator oder auf dem Handy, nicht im Container.
+      # Die API-URL muss deshalb vom Gerät aus erreichbar sein (localhost bzw. LAN-IP), nicht "api".
+      EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:6767/api/v1}
+      # Adresse, unter der Expo Go den Dev-Server erreicht (für ein echtes Gerät: LAN-IP des Rechners)
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-127.0.0.1}
+      EXPO_NO_TELEMETRY: "1"
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./frontend:/app
+      # node_modules aus dem Image verwenden, nicht die des Host-Rechners
+      - /app/node_modules
+    # Interaktive Expo-Tasten über `docker attach lifepoints-dev-app-1`
+    stdin_open: true
+    tty: true
+    depends_on:
+      dev-notice:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+
+networks:
+  default:
+    name: lifepoints-dev

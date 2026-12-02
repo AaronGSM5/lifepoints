@@ -1,6 +1,7 @@
 import { account } from "@/api/client/appwrite";
 
-const BACKEND_URL = process.env.API_URL || "http://localhost:6767/api/v1";
+// Expo bettet nur EXPO_PUBLIC_*-Variablen in die App ein
+const BACKEND_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:6767/api/v1";
 
 export async function apiRequest(endpoint, options = {}) {
   try {

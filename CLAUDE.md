@@ -8,6 +8,11 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 
 ## Commands
 
+### Development stack (repo root, development only)
+- `docker compose -f docker-compose.dev.yml up --build`: backend (includes `backend/docker-compose.yml`) plus the Expo dev server (`app`, :8081) in one network `lifepoints-dev`; all containers are named `lifepoints-dev-*` and print a development-only notice on start. App values (LAN IP for a real device) go in the root `.env` (see `.env.example`), backend values in `backend/.env`.
+- After changing `frontend/package.json`: `docker compose -f docker-compose.dev.yml up --build -V app` (renews the anonymous `node_modules` volume).
+- Never use this setup for production.
+
 ### Backend (`backend/`): Fastify 5 + PostgreSQL 17 + Drizzle + better-auth + pg-boss, TypeScript (ESM)
 - `docker compose up`: postgres, migrate (exits), RustFS (S3), storage-init, api on :6767, worker, Mailpit (:8025). Then `docker compose run --rm api npm run seed` loads `seed/tasks.json`.
 - `npm run dev:api` / `npm run dev:worker`: tsx watch (needs `DATABASE_URL` etc., see `src/config/env.ts`)
@@ -19,7 +24,7 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 - `npm test`: Jest (`jest-expo` preset); `npm run test:coverage`
 - Single test: `npx jest src/store/slices/createQuestSlice.test.js` or `npx jest -t "test name"`
 - `npx eslint .`: lint
-- Env: copy `.env.example` → `.env` (`EXPO_PUBLIC_APPWRITE_*`). The backend URL comes from `API_URL` and falls back to `http://localhost:6767/api/v1`.
+- Env: copy `.env.example` → `.env` (`EXPO_PUBLIC_APPWRITE_*`). The backend URL comes from `EXPO_PUBLIC_API_URL` and falls back to `http://localhost:6767/api/v1`.
 
 ## Architecture
 
