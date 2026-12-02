@@ -36,19 +36,7 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-localization",
-      [
-        "expo-dynamic-app-icon",
-        {
-          "default_icon": {
-            "image": "./public/assets/appIcons/icon.png"
-          },
-          "dark": {
-            "image": "./public/assets/appIcons/icon-dark.png"
-          }
-        }
-      ],
-      "expo-video"
+      "expo-localization"
     ]
   }
 }

@@ -59,6 +59,5 @@ Nächster Schritt in der App: Appwrite durch den better-auth-Expo-Client ersetze
 ## Bekannte Restpunkte
 
 - Die App spricht noch Appwrite und die alten Endpunkte an; bis zur Umstellung auf das neue Backend sind Login und Catalog ohne `.env` (Appwrite) nicht nutzbar. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
-- Nach dem Entfernen ungenutzte npm-Pakete sind noch in `frontend/package.json` (`expo-notifications`, `expo-video`, `expo-dynamic-app-icon`, `react-native-reanimated-carousel`; die letzten beiden zusätzlich als Plugin bzw. Abhängigkeit in `app.json`). Entfernen mit `npm uninstall …`, sobald das Lockfile neu erzeugt werden kann.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).
