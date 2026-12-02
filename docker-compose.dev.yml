@@ -45,6 +45,9 @@ services:
   app:
     build:
       context: ./frontend
+      args:
+        # Hinter einer Firmen-Firewall mit SSL-Inspektion in .env auf false setzen (unsicher)
+        NPM_CONFIG_STRICT_SSL: ${NPM_CONFIG_STRICT_SSL:-true}
     image: lifepoints-app:dev
     labels: *dev-labels
     environment:

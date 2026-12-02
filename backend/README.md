@@ -6,10 +6,7 @@ Anmelden → Task tracken → abhaken → LP/XP/Level → teilen & Freunden folg
 
 ## Schnellstart
 
-```bash
-# Unsafe (behind company firewall)
-docker compose build --build-arg NPM_CONFIG_STRICT_SSL=false api
-```
+Hinter einer Firmen-Firewall mit SSL-Inspektion (unsicher): `NPM_CONFIG_STRICT_SSL=false` in `.env` setzen, dann `docker compose up --build`.
 
 ```bash
 cd backend

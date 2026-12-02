@@ -1,11 +1,11 @@
 # Lokale Entwicklung: `docker compose up` startet die komplette Umgebung.
 # Werte lassen sich über eine .env-Datei überschreiben (siehe .env.example), z. B. die LAN-IP für ein echtes Gerät.
 
+# Alle Backend-Dienste nutzen dasselbe Image; gebaut wird es nur einmal (über "api"),
+# damit npm ci nicht mehrfach parallel läuft.
 x-backend: &backend
-  build:
-    context: .
-    target: dev
   image: lifepoints-backend:dev
+  pull_policy: never
   environment: &backend-env
     NODE_ENV: development
     LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -86,6 +86,12 @@ services:
 
   api:
     <<: *backend
+    build:
+      context: .
+      target: dev
+      args:
+        # Hinter einer Firmen-Firewall mit SSL-Inspektion in .env auf false setzen (unsicher)
+        NPM_CONFIG_STRICT_SSL: ${NPM_CONFIG_STRICT_SSL:-true}
     command: ["npm", "run", "dev:api"]
     ports:
       - "6767:6767"
