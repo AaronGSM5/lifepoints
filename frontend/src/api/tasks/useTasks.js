@@ -1,7 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query";
 
-import { createTasksQueryOptions } from "./tasksOptions"
+import { createTasksQueryOptions } from "./tasksOptions";
 
-export const useTasks = () => {
-  return useQuery(createTasksQueryOptions())
-}
+export const useTasks = () => useQuery(createTasksQueryOptions());

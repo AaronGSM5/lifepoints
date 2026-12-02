@@ -10,11 +10,14 @@ import TaskItem from "@/components/tasks/TaskItem";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useTaskActions } from "@/hooks/useTaskActions";
 import useStore from "@/store/useStore";
 import { triggerHaptic } from "@/utils/haptics";
 import { capitalize } from "@/utils/textHelpers";
 
 import EmptyView from "../ui/EmptyView";
+
+const EMPTY_TASKS = [];
 
 const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
   const MyTheme = useAppTheme();
@@ -22,16 +25,14 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
   const router = useRouter();
   const { t } = useTranslation(["tasks", "common"]);
   const showInstaTrackingModal = useStore((state) => state.showInstaTrackingModal);
-  const trackTask = useStore((state) => state.trackTask);
-  const completeTask = useStore((state) => state.completeTask);
+  const { trackTask, completeTask } = useTaskActions();
   const { data, isLoading, isError, refetch } = useTasks();
+  const tasks = data ?? EMPTY_TASKS;
 
   const listData = useMemo(() => {
     if (isError) {
       return [{ id: "error_state", type: "error_state" }];
     }
-
-    const tasks = data?.data || [];
 
     if (!isLoading && !tasks.length) {
       return [{ id: "empty_state", type: "empty_state" }];
@@ -62,19 +63,18 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
       .filter((cat) => cat.data.length > 0);
 
     return groupedCategories;
-  }, [data?.data, isError, isLoading]);
+  }, [tasks, isError, isLoading]);
 
   const renderHorizontalTaskItem = useCallback(
     ({ item }) => (
       <View style={styles.horizontalTaskContainer}>
         <TaskItem
-          id={item._id}
+          id={item.id}
           isLoading={isLoading}
           title={item.title}
           description={item.description}
           lp={item.lifepoints}
           progress={item.progress}
-          status={item.limit}
           icon={item.icon}
           requiresInput={item.requiresInput}
           onTrack={() => trackTask(item)}
@@ -91,7 +91,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
               });
             }
           }}
-          onNavigate={() => router.push(`/task/${item._id}`)}
+          onNavigate={() => router.push(`/task/${item.id}`)}
         />
       </View>
     ),
@@ -138,7 +138,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 data={item.data}
-                keyExtractor={(taskItem) => taskItem?._id.toString()}
+                keyExtractor={(taskItem) => String(taskItem?.id)}
                 renderItem={renderHorizontalTaskItem}
                 contentContainerStyle={styles.horizontalListPadding}
                 snapToInterval={280 + Spacing.md}

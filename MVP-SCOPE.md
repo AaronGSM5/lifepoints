@@ -37,7 +37,7 @@ Entfernt, weil sie nicht zum Core Loop gehören (vollständig auf `develop` vorh
 - QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
-- Profil und Journal nutzen `useProfileView`: Fortschritt aus dem Store, Stammdaten aus `/pages/user`, falls das Backend erreichbar ist. „Profil bearbeiten“ speichert lokal und synchronisiert best effort.
+- Profil und Journal nutzen `useProfileView`: Fortschritt aus dem Store, Stammdaten aus `GET /me`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
 
 ## Backend für den MVP (Branch `mvp-backend`)
 
@@ -54,10 +54,19 @@ Die früher hier gelisteten Lücken sind abgedeckt:
 | Konto löschen | better-auth `deleteUser` (Kaskade über alle Daten, Dateien räumt der worker auf) |
 | Offline-Fähigkeit | WatermelonDB-Sync: `GET /sync/pull`, `POST /sync/push` |
 
-Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt). Nächster Schritt: die Hooks auf die neuen Endpunkte umstellen.
+Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt) und ruft nur Endpunkte auf, die das Backend hat:
+
+| App | Endpunkt |
+|---|---|
+| Catalog, Task-Detail | `GET /tasks`, `GET /tasks/:id` |
+| Tracken, Abschließen, Insta-Track (`hooks/useTaskActions.js`) | `POST /runs`, `POST /runs/:id/complete`, `POST /runs` mit `complete: true` |
+| Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
+
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Quests, Journal (`GET /runs`), Avatar-Upload (`POST /media/uploads`).
 
 ## Bekannte Restpunkte
 
-- Einige Hooks sprechen noch die alten Endpunkte an. Freunde-Vorschläge und Feed basieren bis zum Backend auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`).
+- Freunde-Vorschläge und Feed basieren noch auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`), obwohl die Endpunkte existieren.
+- LP, XP und Quests rechnet die App beim Abschluss weiterhin lokal; das Backend vergibt parallel seine eigenen Punkte (`GET /me` zeigt diese). Tasks aus dem lokalen Katalog (ohne UUID) werden nicht ans Backend geschickt.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).

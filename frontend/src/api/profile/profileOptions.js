@@ -1,18 +1,15 @@
-import { queryOptions } from "@tanstack/react-query"
+import { queryOptions } from "@tanstack/react-query";
 
-import { mapUserProfileData } from "./profileMappers"
-import { apiRequest } from "../client/api"
+import { apiRequest } from "../client/api";
+import { mapMe } from "./profileMappers";
 
 export const profileKeys = {
   me: ["profile", "me"]
-}
+};
 
-export const createProfileQueryOptions = () => {
-  return queryOptions({
+// GET /me: eigenes Profil mit Fortschritt
+export const createProfileQueryOptions = () =>
+  queryOptions({
     queryKey: profileKeys.me,
-    queryFn: async () => {
-      const data = await apiRequest("/pages/user")
-      return mapUserProfileData(data)
-    }
-  })
-}
+    queryFn: async () => mapMe(await apiRequest("/me"))
+  });

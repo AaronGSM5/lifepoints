@@ -11,6 +11,7 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { tasksCatalog } from "@/constants/TasksCatalog";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useTaskActions } from "@/hooks/useTaskActions";
 import { useTasks } from "@/hooks/useTasks";
 import useStore from "@/store/useStore";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -24,7 +25,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation(["tasks"]);
-  const completeTask = useStore((state) => state.completeTask);
+  const { completeTask } = useTaskActions();
   const activeTaskIds = useStore((state) => state.activeTaskIds);
   const trackedTasks = useStore((state) => state.trackedTasks);
   const { isRefreshing, refreshTasks } = useTasks();

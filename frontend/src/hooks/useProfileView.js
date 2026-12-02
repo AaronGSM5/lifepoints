@@ -4,8 +4,8 @@ import { useMyProfile } from "@/api/profile/useMyProfile";
 import useStore from "@/store/useStore";
 import { getRequiredXpForNextLevel } from "@/utils/xpHelpers";
 
-// MVP: Fortschritt (Level, XP, Journal) entsteht lokal im Store, solange Task-Abschlüsse nicht
-// ans Backend synchronisiert werden. Stammdaten (Name, Avatar, …) kommen aus /pages/user, falls erreichbar.
+// Stammdaten (Name, Benutzername, Bio, Avatar) kommen aus GET /me.
+// Fortschritt (Level, XP) und Journal zeigt die App aus dem Store, der bei jedem Abschluss sofort aktualisiert wird.
 export const mapActivityToJournalEntry = (activity) => ({
   id: activity.id,
   title: activity.title,
@@ -22,9 +22,8 @@ export const useProfileView = () => {
   const profileData = useMemo(() => {
     const base = apiProfile || {};
     const level = localProfile?.level || base.level || 1;
-    // Lokal bearbeitete Stammdaten haben Vorrang, bis /profile/update im Backend existiert
-    const preferLocal = Boolean(localProfile?.hasLocalProfileEdits);
-    const pick = (key) => (preferLocal ? localProfile?.[key] || base[key] : base[key] || localProfile?.[key]);
+    // Backend zuerst; ohne Verbindung die zuletzt lokal bekannten Werte
+    const pick = (key) => base[key] || localProfile?.[key];
 
     return {
       ...base,

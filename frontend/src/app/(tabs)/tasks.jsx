@@ -8,6 +8,7 @@ import SegmentedTabScreen from "@/components/layout/SegmentedTabScreen";
 import CatalogTab from "@/components/tasks/CatalogTab";
 import QuestModal from "@/components/tasks/QuestModal";
 import TodayTab from "@/components/tasks/TodayTab";
+import { useTaskActions } from "@/hooks/useTaskActions";
 import { useTasks } from "@/hooks/useTasks";
 import useStore from "@/store/useStore";
 
@@ -24,7 +25,7 @@ const TasksScreen = () => {
   const [instaTrackingModalVisible, setInstaTrackingModalVisible] = useState(false);
   const scrollY = useMemo(() => new Animated.Value(0), []);
   const disableInstaTrackingModal = useStore((state) => state.disableInstaTrackingModal);
-  const completeTask = useStore((state) => state.completeTask);
+  const { completeTask } = useTaskActions();
   const { quests } = useTasks();
 
   const handleInstaTrackingConfirm = useCallback(

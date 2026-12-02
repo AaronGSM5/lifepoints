@@ -4,8 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useStartTaskActivity } from "@/api/tasks/useStartTaskActivity";
-import { useTasks } from "@/api/tasks/useTasks";
+import { useTask } from "@/api/tasks/useTask";
 import { Icon } from "@/components/icons/Icon";
 import DetailScreen from "@/components/layout/DetailScreen";
 import AppBadge from "@/components/ui/AppBadge";
@@ -17,6 +16,7 @@ import LpPoints from "@/components/ui/LpPoints";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useTaskActions } from "@/hooks/useTaskActions";
 import useStore from "@/store/useStore";
 import { formatHistoryDate } from "@/utils/dateHelpers";
 import { triggerHaptic } from "@/utils/haptics";
@@ -28,22 +28,16 @@ export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const activities = useStore((state) => state.activities);
-  const trackTask = useStore((state) => state.trackTask);
-  const completeTask = useStore((state) => state.completeTask);
-  const { data: tasks, isLoading } = useTasks();
-  const { mutate: startTask } = useStartTaskActivity();
-  const task = useMemo(() => {
-    if (!tasks?.data) return null;
-    return tasks?.data.find((t) => String(t._id) === String(id));
-  }, [tasks?.data, id]);
+  const { trackTask, completeTask } = useTaskActions();
+  // GET /tasks/:id (nur für Backend-Tasks mit UUID; sonst "nicht gefunden")
+  const { data: task, isLoading } = useTask(id);
 
   const handleTrack = useCallback(() => {
     if (!task) return;
     trackTask(task);
-    startTask(task._id);
     triggerHaptic("success");
     router.back();
-  }, [task, trackTask, startTask, router]);
+  }, [task, trackTask, router]);
 
   const handleComplete = useCallback(() => {
     if (!task) return;

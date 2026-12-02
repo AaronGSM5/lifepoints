@@ -19,6 +19,12 @@ jest.mock("@/store/useStore", () => {
   };
 });
 
+// Backend-Durchläufe: Katalog-Tasks im Test haben keine UUID, daher kein Aufruf
+jest.mock("@/api/runs/useRunMutations", () => ({
+  useStartRun: () => ({ mutate: jest.fn() }),
+  useCompleteRun: () => ({ mutate: jest.fn() })
+}));
+
 jest.mock("@/hooks/useTasks", () => ({
   useTasks: () => ({ isLoading: false, isRefreshing: false, refreshTasks: jest.fn() })
 }));

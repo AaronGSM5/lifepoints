@@ -140,5 +140,18 @@ describe("createDataSlice", () => {
 
       expect(store.getState().trackedTasks).toEqual({});
     });
+
+    it("should remember the backend run of a tracked task", () => {
+      store.getState().trackTask(apiTask);
+      store.getState().setTaskRunId(apiTask._id, "run-1");
+
+      expect(store.getState().trackedTasks[apiTask._id].runId).toBe("run-1");
+    });
+
+    it("should ignore run ids for tasks that are not tracked", () => {
+      store.getState().setTaskRunId("unknown", "run-1");
+
+      expect(store.getState().trackedTasks).toEqual({});
+    });
   });
 });

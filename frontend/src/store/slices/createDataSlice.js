@@ -61,6 +61,13 @@ export const createDataSlice = (set, get) => ({
     return task;
   },
 
+  // Merkt sich den Durchlauf im Backend (POST /runs), damit der Abschluss ihn beenden kann
+  setTaskRunId: (taskId, runId) => set((state) => {
+    const snapshot = state.trackedTasks?.[String(taskId)];
+    if (!snapshot) return state;
+    return { trackedTasks: { ...state.trackedTasks, [String(taskId)]: { ...snapshot, runId } } };
+  }),
+
   cancelTask: (taskId) => set((state) => {
     const { [String(taskId)]: _removed, ...remainingTracked } = state.trackedTasks || {};
     return {

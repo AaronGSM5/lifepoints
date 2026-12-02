@@ -1,20 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { profileKeys } from "./profileOptions";
 import { apiRequest } from "../client/api";
+import { mapMe, toUpdateMeBody } from "./profileMappers";
+import { profileKeys } from "./profileOptions";
 
+// PATCH /me: Name, Benutzername und Bio
 export const useUpdateProfile = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (updatedData) => {
-      return await apiRequest("/profile/update", {
-        method: "PATCH",
-        body: JSON.stringify(updatedData)
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: profileKeys.me });
+    mutationFn: async (formData) =>
+      mapMe(await apiRequest("/me", { method: "PATCH", body: JSON.stringify(toUpdateMeBody(formData)) })),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(profileKeys.me, profile);
     }
   });
 };

@@ -1,17 +1,27 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiRequest } from "../client/api";
+import { isServerId, mapTask } from "./tasksMappers";
 
 export const tasksKeys = {
-  all: ["tasks"]
-}
+  all: ["tasks"],
+  detail: (id) => ["tasks", "detail", String(id)]
+};
 
-export const createTasksQueryOptions = () => {
-  return queryOptions({
+// GET /tasks (Katalog, max. 200 Einträge)
+export const createTasksQueryOptions = () =>
+  queryOptions({
     queryKey: tasksKeys.all,
     queryFn: async () => {
-      const data = await apiRequest("/tasks")
-      return data || []
+      const page = await apiRequest("/tasks?limit=200");
+      return (page?.data || []).map(mapTask);
     }
-  })
-}
+  });
+
+// GET /tasks/:id
+export const createTaskQueryOptions = (id) =>
+  queryOptions({
+    queryKey: tasksKeys.detail(id),
+    queryFn: async () => mapTask(await apiRequest(`/tasks/${id}`)),
+    enabled: isServerId(id)
+  });

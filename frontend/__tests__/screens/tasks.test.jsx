@@ -25,6 +25,10 @@ jest.mock("@/store/useStore", () => {
   };
 });
 
+jest.mock("@/hooks/useTaskActions", () => ({
+  useTaskActions: () => ({ completeTask: mockCompleteTask, trackTask: jest.fn() })
+}));
+
 jest.mock("@/hooks/useTasks", () => ({
   useTasks: () => ({ quests: [{ id: "q1", name: "Mock Quest" }] })
 }));

@@ -105,5 +105,9 @@
   "Failed to save profile.": "Profil konnte nicht gespeichert werden.",
   "Cache Cleared": "Cache geleert",
   "Temporary files have been removed.": "Temporäre Dateien wurden entfernt.",
-  "Color Theme": "Farbthema"
+  "Color Theme": "Farbthema",
+  "This username is already taken.": "Dieser Benutzername ist schon vergeben.",
+  "Username: 3–30 characters, letters, numbers, dot and underscore.": "Benutzername: 3–30 Zeichen, Buchstaben, Zahlen, Punkt und Unterstrich.",
+  "Name or bio contains content that is not allowed.": "Name oder Bio enthält unzulässige Inhalte.",
+  "Profile could not be saved.": "Profil konnte nicht gespeichert werden."
 }

@@ -3,6 +3,20 @@ import useStore from "@/store/useStore";
 import { authCredentials, authHeaders } from "./authClient";
 import { API_URL } from "./config";
 
+// Fehler mit HTTP-Status und Fehlercode des Backends (z. B. "username_taken", "task_already_active")
+const createApiError = (status, responseText) => {
+  let code;
+  try {
+    code = JSON.parse(responseText)?.error;
+  } catch {
+    code = undefined;
+  }
+  const error = new Error(`API error: ${status}${code ? ` (${code})` : ""}`);
+  error.status = status;
+  error.code = code;
+  return error;
+};
+
 export async function apiRequest(endpoint, options = {}) {
   try {
     const headers = {
@@ -26,8 +40,11 @@ export async function apiRequest(endpoint, options = {}) {
 
     if (!response.ok) {
       console.error("API Fehler-Antwort:", responseText);
-      throw new Error(`API error: ${response.status}`);
+      throw createApiError(response.status, responseText);
     }
+
+    // 204 No Content
+    if (!responseText) return null;
 
     try {
       return JSON.parse(responseText);

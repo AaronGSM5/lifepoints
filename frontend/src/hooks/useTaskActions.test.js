@@ -1,0 +1,83 @@
+import { act, renderHook } from "@testing-library/react-native";
+
+import { useTaskActions } from "@/hooks/useTaskActions";
+import useStore from "@/store/useStore";
+
+const mockStartRun = jest.fn();
+const mockCompleteRun = jest.fn();
+
+jest.mock("@/api/runs/useRunMutations", () => ({
+  useStartRun: () => ({ mutate: mockStartRun }),
+  useCompleteRun: () => ({ mutate: mockCompleteRun })
+}));
+
+jest.mock("@/store/useStore", () => {
+  const { create } = require("zustand");
+  const { createDataSlice } = require("@/store/slices/createDataSlice");
+
+  return {
+    __esModule: true,
+    default: create((set, get) => ({
+      ...createDataSlice(set, get),
+      addLp: jest.fn(),
+      addExperience: jest.fn(),
+      notifyQuestSystem: jest.fn()
+    }))
+  };
+});
+
+const serverTask = { id: "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e", title: "Bed Boost", category: ["home"], lifepoints: 10 };
+
+describe("useTaskActions", () => {
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await act(() => useStore.setState({ activeTaskIds: [], trackedTasks: {}, completedTaskIds: [], activities: [] }));
+  });
+
+  it("starts a run for backend tasks and remembers its id", async () => {
+    mockStartRun.mockImplementation((_vars, { onSuccess }) => onSuccess({ run: { id: "run-1" } }));
+    const { result } = await renderHook(() => useTaskActions());
+
+    await act(() => result.current.trackTask(serverTask));
+
+    expect(mockStartRun).toHaveBeenCalledWith({ taskId: serverTask.id }, expect.any(Object));
+    expect(useStore.getState().trackedTasks[serverTask.id].runId).toBe("run-1");
+  });
+
+  it("completes the started run", async () => {
+    mockStartRun.mockImplementation((_vars, { onSuccess }) => onSuccess({ run: { id: "run-1" } }));
+    const { result } = await renderHook(() => useTaskActions());
+    await act(() => result.current.trackTask(serverTask));
+
+    let completed;
+    await act(() => {
+      completed = result.current.completeTask(serverTask.id);
+    });
+
+    expect(completed.title).toBe("Bed Boost");
+    expect(mockCompleteRun).toHaveBeenCalledWith({ runId: "run-1" }, expect.any(Object));
+  });
+
+  it("creates a completed run for insta-tracked backend tasks", async () => {
+    const { result } = await renderHook(() => useTaskActions());
+
+    await act(() => {
+      result.current.completeTask(serverTask);
+    });
+
+    expect(mockStartRun).toHaveBeenCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
+    expect(mockCompleteRun).not.toHaveBeenCalled();
+  });
+
+  it("does not call the backend for local catalog tasks", async () => {
+    const { result } = await renderHook(() => useTaskActions());
+
+    await act(() => result.current.trackTask(1));
+    await act(() => {
+      result.current.completeTask(1);
+    });
+
+    expect(mockStartRun).not.toHaveBeenCalled();
+    expect(mockCompleteRun).not.toHaveBeenCalled();
+  });
+});

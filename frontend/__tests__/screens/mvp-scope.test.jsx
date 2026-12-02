@@ -20,6 +20,9 @@ jest.mock("@/store/useStore", () => {
 });
 
 jest.mock("@/hooks/useTasks", () => ({ useTasks: () => ({ quests: { today: [], week: [] } }) }));
+jest.mock("@/hooks/useTaskActions", () => ({
+  useTaskActions: () => ({ completeTask: jest.fn(), trackTask: jest.fn() })
+}));
 jest.mock("@/hooks/useToolbarPadding", () => ({ useToolbarPadding: () => 50 }));
 
 jest.mock("@/components/tasks/NavigationRow", () => {

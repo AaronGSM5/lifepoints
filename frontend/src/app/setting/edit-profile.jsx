@@ -21,6 +21,13 @@ import { useProfileView } from "@/hooks/useProfileView";
 import useStore from "@/store/useStore";
 import { triggerHaptic } from "@/utils/haptics";
 
+// Fehlercodes von PATCH /me → Übersetzungsschlüssel (Namespace settings)
+const PROFILE_ERRORS = {
+  username_taken: "This username is already taken.",
+  invalid_username: "Username: 3–30 characters, letters, numbers, dot and underscore.",
+  content_flagged: "Name or bio contains content that is not allowed."
+};
+
 export default function EditProfileScreen() {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
@@ -50,17 +57,19 @@ export default function EditProfileScreen() {
 
   const hasChanges = useMemo(() => JSON.stringify(formData) !== JSON.stringify(initialData), [formData, initialData]);
 
-  // MVP: lokal speichern (sofort sichtbar), Backend-Sync best effort
+  // PATCH /me: Name, Benutzername und Bio; das Profilbild bleibt vorerst nur lokal
   const handleSave = useCallback(() => {
     triggerHaptic();
-    updateLocalStore({ ...formData, hasLocalProfileEdits: true });
     updateProfile(formData, {
+      onSuccess: () => {
+        updateLocalStore(formData);
+        router.back();
+      },
       onError: (err) => {
-        console.warn("Profil konnte nicht mit dem Backend synchronisiert werden:", err?.message);
+        Alert.alert(t("Error"), t(PROFILE_ERRORS[err?.code] || "Profile could not be saved."));
       }
     });
-    router.back();
-  }, [formData, router, updateProfile, updateLocalStore]);
+  }, [formData, router, updateProfile, updateLocalStore, t]);
 
   const handleChangeAvatar = useCallback(async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
