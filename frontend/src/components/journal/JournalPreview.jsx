@@ -4,14 +4,15 @@ import { StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
 
+import AppText from "@/components/ui/AppText";
+import EmptyView from "@/components/ui/EmptyView";
+import HistoryCard from "@/components/ui/HistoryCard";
+import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { formatTimeOrDate } from "@/utils/dateHelpers";
 
 import JournalPreviewSkeleton from "./JournalPreviewSkeleton";
-import AppText from "../ui/AppText";
-import HistoryCard from "../ui/HistoryCard";
-import SectionHeader from "../ui/SectionHeader";
 
 const JournalPreview = ({ activities, isLoading, style }) => {
   const MyTheme = useAppTheme();
@@ -19,12 +20,10 @@ const JournalPreview = ({ activities, isLoading, style }) => {
   const { t } = useTranslation("profile");
 
   const previewData = activities?.slice(0, 3) || [];
-
-  if (!isLoading && !previewData.length) return null;
-
-  const renderData = isLoading && !previewData.length ? [1, 2, 3] : previewData;
+  const hasEntries = previewData.length > 0;
 
   if (isLoading) {
+    const renderData = hasEntries ? previewData : [1, 2, 3];
     return (
       <View style={style}>
         <JournalPreviewSkeleton renderData={renderData} styles={styles} />
@@ -37,24 +36,35 @@ const JournalPreview = ({ activities, isLoading, style }) => {
       <SectionHeader
         title={t("My Impact Journal")}
         icon={"journal"}
-        rightLabel={t("More")}
+        rightLabel={hasEntries ? t("More") : undefined}
         rightLabelColor={MyTheme.primaryAccent}
-        onRightPress={() => router.push("/journal")}
-        isLoading={isLoading}
+        onRightPress={hasEntries ? () => router.push("/journal") : undefined}
       />
-      <View style={styles.container}>
-        {previewData?.map((item, i) => (
-          <HistoryCard
-            key={item.id || i}
-            title={item.title}
-            time={formatTimeOrDate(item.time)}
-            points={item.points}
-            type={item.type}
-            pointsSuffix="LP"
-            iconNode={<AppText>✨</AppText>}
-          />
-        ))}
-      </View>
+      {hasEntries ? (
+        <View style={styles.container}>
+          {previewData.map((item, i) => (
+            <HistoryCard
+              key={item.id || i}
+              title={item.title}
+              time={formatTimeOrDate(item.time)}
+              points={item.points}
+              type={item.type}
+              pointsSuffix="LP"
+              iconNode={<AppText>✨</AppText>}
+            />
+          ))}
+        </View>
+      ) : (
+        <EmptyView
+          icon="calendar"
+          iconColor={MyTheme.primaryAccent}
+          iconSize={24}
+          title={t("Your journal is still empty")}
+          description={t("Complete your first task to fill this section.")}
+          actionTitle={t("Browse tasks")}
+          onAction={() => router.push("/tasks")}
+        />
+      )}
     </View>
   );
 };
@@ -64,6 +74,7 @@ const getStyles = (theme) =>
     container: {
       gap: Spacing.sm
     },
+    // Die folgenden Styles nutzt JournalPreviewSkeleton
     activityItem: {
       flexDirection: "row",
       alignItems: "center",

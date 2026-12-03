@@ -6,6 +6,7 @@ import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { addOpacity } from "@/utils/colorHelpers";
 
 const EmptyView = memo(
   ({
@@ -29,7 +30,8 @@ const EmptyView = memo(
           <View
             style={[
               styles.iconCircle,
-              iconBgColor && { backgroundColor: iconBgColor },
+              // Ohne expliziten Hintergrund wird der Kreis aus der Icon-Farbe getönt
+              (iconBgColor || iconColor) && { backgroundColor: iconBgColor || addOpacity(iconColor, 0.16) },
               iconSize !== 32 && { width: iconSize * 2, height: iconSize * 2 }
             ]}
           >
