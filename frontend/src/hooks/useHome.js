@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useFocusEffect } from "expo-router";
+
 import { mockFeedItems } from "@/mocks/FeedData";
 import useStore from "@/store/useStore";
 
 export const useHome = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // Bezugszeitpunkt für "vor X Minuten": wird nur beim Fokus und beim Aktualisieren neu gesetzt
+  const [now, setNow] = useState(Date.now);
+
+  useFocusEffect(
+    useCallback(() => {
+      setNow(Date.now());
+    }, [])
+  );
 
   const feedItems = useStore((state) => state.feedItems);
   const setFeedItems = useStore((state) => state.setFeedItems);
@@ -23,6 +33,7 @@ export const useHome = () => {
     setIsRefreshing(true);
     setTimeout(() => {
       setFeedItems(mockFeedItems);
+      setNow(Date.now());
       setIsRefreshing(false);
     }, 1000);
   }, [setFeedItems]);
@@ -37,6 +48,7 @@ export const useHome = () => {
     feedItems: visibleFeedItems,
     isLoading,
     isRefreshing,
+    now,
     refreshHomeData
   };
 };

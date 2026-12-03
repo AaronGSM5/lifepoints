@@ -1,4 +1,4 @@
-import { formatHistoryDate, formatTimeOrDate, getDateLabel, groupDataByDate, isSameDay } from "./dateHelpers";
+import { formatHistoryDate, formatTimeAgo, formatTimeOrDate, getDateLabel, groupDataByDate, isSameDay } from "./dateHelpers";
 
 describe("formatTimeOrDate", () => {
   it("should return an empty string if no isoString is provided", () => {
@@ -148,3 +148,46 @@ describe("formatHistoryDate", () => {
     expect(formatHistoryDate("2026-08-14T09:00:00.000Z", "de-DE")).toBe("14.8.2026 • 11:00");
   });
 })
+
+describe("formatTimeAgo", () => {
+  const mockT = (key, options) => (options ? `${key}|${options.count}` : key);
+  const now = new Date("2026-06-15T12:00:00.000Z").getTime();
+  const ago = (ms) => new Date(now - ms).toISOString();
+  const SEC = 1000;
+  const MIN = 60 * SEC;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+
+  it("returns an empty string for missing or invalid input", () => {
+    expect(formatTimeAgo(null, mockT, now)).toBe("");
+    expect(formatTimeAgo("", mockT, now)).toBe("");
+    expect(formatTimeAgo("not-a-date", mockT, now)).toBe("");
+  });
+
+  it("returns 'Just now' below one minute and for future dates", () => {
+    expect(formatTimeAgo(ago(0), mockT, now)).toBe("Just now");
+    expect(formatTimeAgo(ago(59 * SEC), mockT, now)).toBe("Just now");
+    expect(formatTimeAgo(ago(-5 * MIN), mockT, now)).toBe("Just now");
+  });
+
+  it("returns minutes below one hour", () => {
+    expect(formatTimeAgo(ago(MIN), mockT, now)).toBe("{{count}} minutes ago|1");
+    expect(formatTimeAgo(ago(59 * MIN + 59 * SEC), mockT, now)).toBe("{{count}} minutes ago|59");
+  });
+
+  it("returns hours below one day", () => {
+    expect(formatTimeAgo(ago(HOUR), mockT, now)).toBe("{{count}} hours ago|1");
+    expect(formatTimeAgo(ago(23 * HOUR + 59 * MIN), mockT, now)).toBe("{{count}} hours ago|23");
+  });
+
+  it("returns days below one week", () => {
+    expect(formatTimeAgo(ago(DAY), mockT, now)).toBe("{{count}} days ago|1");
+    expect(formatTimeAgo(ago(6 * DAY + 23 * HOUR), mockT, now)).toBe("{{count}} days ago|6");
+  });
+
+  it("returns a formatted date from one week on", () => {
+    const result = formatTimeAgo(ago(7 * DAY), mockT, now, "de-DE");
+    expect(result).toMatch(/8\./);
+    expect(result).not.toContain("ago");
+  });
+});

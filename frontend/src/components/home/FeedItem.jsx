@@ -27,6 +27,8 @@ const FeedItem = memo(
     taskName,
     taskId,
     taskPoints,
+    createdAt,
+    now,
     isLoading
   }) => {
     const MyTheme = useAppTheme();
@@ -84,6 +86,8 @@ const FeedItem = memo(
           <FeedItemFooter
             username={username}
             description={description}
+            createdAt={createdAt}
+            now={now}
             onPress={navigateToProfile}
           />
         </View>

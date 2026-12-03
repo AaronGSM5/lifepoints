@@ -13,7 +13,7 @@ import useStore from "@/store/useStore";
 const SKELETON_ITEMS = [1, 2, 3];
 
 export default function HomeScreen() {
-  const { feedItems, isLoading, isRefreshing, refreshHomeData } = useHome();
+  const { feedItems, isLoading, isRefreshing, now, refreshHomeData } = useHome();
   const [displayedItems, setDisplayedItems] = useState([]);
   const scrollY = useMemo(() => new Animated.Value(0), []);
   const showLevelUpModal = useStore((state) => state.showLevelUpModal);
@@ -31,7 +31,10 @@ export default function HomeScreen() {
     []
   );
 
-  const renderItem = useCallback(({ item }) => <FeedItem {...item} isLoading={isLoading} />, [isLoading]);
+  const renderItem = useCallback(
+    ({ item }) => <FeedItem {...item} now={now} isLoading={isLoading} />,
+    [isLoading, now]
+  );
 
   const renderFooter = useCallback(() => <View style={styles.emptyFooter} />, []);
 
@@ -46,6 +49,7 @@ export default function HomeScreen() {
         onRefresh={refreshHomeData}
         refreshing={isRefreshing}
         renderItem={renderItem}
+        extraData={now}
       />
       <LevelUpModal visible={showLevelUpModal} level={level} onTransitionEnd={() => setShowLevelUpModal(false)} />
     </ScreenWrapper>
