@@ -3,8 +3,10 @@ import { useCallback } from "react";
 import { Tabs } from "expo-router";
 
 import Navbar from "@/components/layout/Navbar.jsx";
+import { useSyncProfile } from "@/hooks/useSyncProfile";
 
 export default function TabsLayout() {
+  useSyncProfile();
   const renderTabBar = useCallback((props) => <Navbar {...props} />, []);
 
   return (

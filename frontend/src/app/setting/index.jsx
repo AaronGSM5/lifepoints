@@ -2,9 +2,11 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 
 import { authClient } from "@/api/client/authClient";
+import { profileKeys } from "@/api/profile/profileOptions";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import SettingsRow from "@/components/settings/SettingsRow";
 import AppText from "@/components/ui/AppText";
@@ -17,6 +19,8 @@ import useStore from "@/store/useStore";
 export default function SettingsScreen() {
   const { t } = useTranslation("settings");
   const logout = useStore((state) => state.logout);
+  const clearProfileIdentity = useStore((state) => state.clearProfileIdentity);
+  const queryClient = useQueryClient();
   const router = useRouter();
 
   const handleLogout = useCallback(async () => {
@@ -25,10 +29,13 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn("Logout Fehler: ", error.message);
     } finally {
+      // Profil des alten Kontos verwerfen, damit die nächste Session GET /me frisch lädt
+      queryClient.removeQueries({ queryKey: profileKeys.me });
+      clearProfileIdentity();
       logout();
       router.replace("/auth/login");
     }
-  }, [logout, router]);
+  }, [clearProfileIdentity, logout, queryClient, router]);
 
   const executeAction = useCallback(
     (actionName) => {

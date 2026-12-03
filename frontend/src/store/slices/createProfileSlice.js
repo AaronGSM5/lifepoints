@@ -193,6 +193,17 @@ export const createProfileSlice = (set, get) => ({
     }
   })),
 
+  // Beim Logout: nur Stammdaten des Kontos verwerfen, lokaler Fortschritt bleibt
+  clearProfileIdentity: () => set((state) => ({
+    profile: {
+      ...state.profile,
+      name: initialUserState.name,
+      username: initialUserState.username,
+      description: initialUserState.description,
+      avatar: initialUserState.avatar
+    }
+  })),
+
   resetProfile: () => {
     const { updateProfile } = get()
     updateProfile(initialUserState)
