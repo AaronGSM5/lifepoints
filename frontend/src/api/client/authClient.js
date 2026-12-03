@@ -43,6 +43,8 @@ export const authErrorKey = (error) => {
   switch (error?.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
       return "Invalid email or password.";
+    case "INVALID_EMAIL":
+      return "Please enter a valid email address.";
     case "EMAIL_NOT_VERIFIED":
       return "Please confirm your email address first.";
     case "USER_ALREADY_EXISTS":
