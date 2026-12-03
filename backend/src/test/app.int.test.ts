@@ -55,6 +55,26 @@ describe("auth", () => {
     // Ohne Angabe wird ein Benutzername vergeben
     expect(row!.username).toMatch(/^neu\d+$/);
   });
+
+  it("meldet eine bereits registrierte E-Mail und verschickt keine zweite Mail", async () => {
+    const email = `doppelt-${Date.now()}@example.com`;
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767" };
+    const signUp = (address: string) =>
+      t.app.inject({
+        method: "POST",
+        url: "/api/auth/sign-up/email",
+        headers,
+        payload: { name: "Doppelt", email: address, password: "sehr-geheim-123" }
+      });
+    expect((await signUp(email)).statusCode).toBe(200);
+
+    // Auch mit anderer Groß-/Kleinschreibung
+    const second = await signUp(email.toUpperCase());
+    expect(second.statusCode).toBe(422);
+    expect(second.json()).toMatchObject({ code: "USER_ALREADY_EXISTS" });
+    const mails = t.sent.filter((j) => j.name === "email.send" && (j.data as { to: string }).to === email);
+    expect(mails).toHaveLength(1);
+  });
 });
 
 describe("runs, punkte und level", () => {

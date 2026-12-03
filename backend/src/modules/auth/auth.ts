@@ -1,6 +1,7 @@
 import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { username } from "better-auth/plugins";
 
 import type { Env } from "../../config/env.js";
@@ -46,6 +47,22 @@ export const createAuth = (deps: AuthDeps) => {
     // better-auths eigener Endpunkt würde beliebige Bild-URLs ungeprüft übernehmen.
     disabledPaths: ["/update-user"],
     rateLimit: { enabled: env.NODE_ENV !== "test", window: 60, max: 100 },
+    hooks: {
+      // Bereits registrierte E-Mail klar melden. better-auth antwortet sonst (wegen requireEmailVerification)
+      // still mit Erfolg, um nicht zu verraten, welche Adressen existieren; der User wartet dann vergeblich
+      // auf eine Bestätigungsmail. Bewusste Entscheidung: die Registrierung verrät das, der Login bleibt neutral.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") return;
+        const email: unknown = ctx.body?.email;
+        if (typeof email !== "string") return;
+        if (await ctx.context.internalAdapter.findUserByEmail(email.toLowerCase())) {
+          throw APIError.from("UNPROCESSABLE_ENTITY", {
+            code: "USER_ALREADY_EXISTS",
+            message: "User already exists."
+          });
+        }
+      })
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
