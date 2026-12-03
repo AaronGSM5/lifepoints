@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
 import FeedItem from "@/components/home/FeedItem";
+import HomeGreeting from "@/components/home/HomeGreeting";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import LevelUpModal from "@/components/LevelUpModal";
-import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useHome } from "@/hooks/useHome";
 import useStore from "@/store/useStore";
@@ -26,10 +26,7 @@ export default function HomeScreen() {
     }
   }, [feedItems]);
 
-  const renderHeader = useMemo(
-    () => <SectionHeader title={"Feed"} style={[styles.paddedContent, styles.feedHeaderOffset]} />,
-    []
-  );
+  const renderHeader = useMemo(() => <HomeGreeting />, []);
 
   const renderItem = useCallback(
     ({ item }) => <FeedItem {...item} now={now} isLoading={isLoading} />,
@@ -57,13 +54,6 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  paddedContent: {
-    paddingHorizontal: Spacing.md
-  },
-  // Abstand zur Toolbar
-  feedHeaderOffset: {
-    marginTop: Spacing.md
-  },
   emptyFooter: {
     height: Spacing.xl
   }

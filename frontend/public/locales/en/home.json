@@ -40,5 +40,11 @@
   "Not interested": "Not interested",
   "Report post": "Report post",
   "Block user": "Block user",
-  "Coming Soon": "Coming Soon"
+  "Coming Soon": "Coming Soon",
+  "Hello, {{name}}": "Hey, {{name}}",
+  "Hello!": "Hey there!",
+  "greeting_line_1": "See what good your friends have done today.",
+  "greeting_line_2": "Every good deed counts, even the small ones.",
+  "greeting_line_3": "Great to see you. Get inspired!",
+  "greeting_line_4": "Small deeds, big impact. See for yourself."
 }

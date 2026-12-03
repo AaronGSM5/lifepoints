@@ -33,10 +33,10 @@ jest.mock("@/components/layout/AnimatedScreenList", () => {
   };
 });
 
-jest.mock("@/components/ui/SectionHeader", () => {
-  const { Text } = require("react-native");
-  return function SectionHeader({ title }) {
-    return <Text testID="section-header">{title}</Text>;
+jest.mock("@/components/home/HomeGreeting", () => {
+  const { View } = require("react-native");
+  return function HomeGreeting() {
+    return <View testID="home-greeting" />;
   };
 });
 
@@ -86,6 +86,15 @@ describe("HomeScreen", () => {
     await render(<HomeScreen />);
 
     expect(screen.getByTestId("animated-screen-list")).toBeTruthy();
+  });
+
+  it("should render the greeting above the feed", async () => {
+    setMockHomeData();
+
+    await render(<HomeScreen />);
+
+    expect(screen.getByTestId("home-greeting")).toBeTruthy();
+    expect(screen.queryByText("Feed")).toBeNull();
   });
 
   it("should render the feed items correctly when data is loaded", async () => {

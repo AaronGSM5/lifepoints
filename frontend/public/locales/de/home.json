@@ -40,5 +40,11 @@
   "Not interested": "Interessiert mich nicht",
   "Report post": "Beitrag melden",
   "Block user": "Nutzer blockieren",
-  "Coming Soon": "Demnächst"
+  "Coming Soon": "Demnächst",
+  "Hello, {{name}}": "Hey, {{name}}",
+  "Hello!": "Hey!",
+  "greeting_line_1": "Schau, was deine Freunde heute Gutes getan haben.",
+  "greeting_line_2": "Jede gute Tat zählt, auch die kleine.",
+  "greeting_line_3": "Schön, dass du da bist. Lass dich inspirieren!",
+  "greeting_line_4": "Kleine Taten, große Wirkung. Sieh selbst."
 }
