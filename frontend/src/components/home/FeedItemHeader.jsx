@@ -12,7 +12,7 @@ import LpPoints from "../ui/LpPoints";
 import StatusBadge from "../ui/StatusBadge";
 
 const FeedItemHeader = memo(
-  ({ id, username, avatar, badge, taskName, taskPoints, onPress, onTaskPress }) => {
+  ({ id, username, avatar, avatarName, badge, taskName, taskPoints, onPress, onTaskPress }) => {
     const MyTheme = useAppTheme();
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
     return (
@@ -21,7 +21,7 @@ const FeedItemHeader = memo(
           <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
             <View style={styles.headerUser}>
               <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
-                <Avatar source={avatar} />
+                <Avatar source={avatar} name={avatarName} />
               </Animated.View>
               {badge ? (
                 <View style={styles.badge}>

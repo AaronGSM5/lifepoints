@@ -33,7 +33,9 @@ const FeedItem = memo(
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
 
     const myUsername = useStore((state) => state.profile?.username);
+    const myName = useStore((state) => state.profile?.name);
     const isOwner = useMemo(() => username === myUsername, [username, myUsername]);
+    const avatarName = isOwner ? myName || username : username;
     const { isLiked, likesCount, heartScale, heartOpacity, handleLike, handleShare, handleDoubleTap } = useFeedItem({ initialLikes: initialLikes, username: username, description: description });
 
     const navigateToProfile = useCallback(() => {
@@ -57,6 +59,7 @@ const FeedItem = memo(
             id={id}
             username={username}
             avatar={avatar}
+            avatarName={avatarName}
             badge={badge}
             taskName={taskName}
             taskPoints={taskPoints}

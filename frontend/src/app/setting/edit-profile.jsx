@@ -91,15 +91,12 @@ export default function EditProfileScreen() {
     }
   }, [formData, t]);
 
-  const avatarSource = useMemo(
-    () =>
-      formData.avatar
-        ? { uri: formData.avatar }
-        : profileData?.avatar
-          ? { uri: profileData?.avatar }
-          : require("@/../public/assets/icon-profile.png"),
-    [formData.avatar, profileData?.avatar]
-  );
+  // Ohne eigenes Bild zeigt Avatar die Initiale des Displaynamens
+  const avatarSource = useMemo(() => {
+    const uri = formData.avatar || profileData?.avatar;
+    return uri ? { uri } : null;
+  }, [formData.avatar, profileData?.avatar]);
+  const avatarName = formData.name || profileData?.name || profileData?.username;
 
   return (
     <ScreenWrapper variant="stack" scrollable={false}>
@@ -117,7 +114,7 @@ export default function EditProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("common:Change profile picture")}
             >
-              <Avatar source={avatarSource} size={"big"} style={styles.avatar} />
+              <Avatar source={avatarSource} name={avatarName} size={"big"} style={styles.avatar} />
               <View style={styles.editBadge}>
                 <Icon name="camera" size={18} color="#fff" />
               </View>

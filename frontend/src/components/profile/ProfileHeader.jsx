@@ -36,10 +36,8 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
   const league = getLeagueData(leagueName);
   const activeFrame = getFrameById(profile.activeFrame);
 
-  const avatarSource = useMemo(
-    () => (profile.avatar ? { uri: profile.avatar } : require("@/../public/assets/icon-profile.png")),
-    [profile.avatar]
-  );
+  // Ohne eigenes Bild zeigt Avatar die Initiale des Displaynamens
+  const avatarSource = useMemo(() => (profile.avatar ? { uri: profile.avatar } : null), [profile.avatar]);
 
   const transitionTag = sourceId ? `avatar-${profile.username}-${sourceId}` : `avatar-${profile.username}`;
 
@@ -71,7 +69,7 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
     <View style={styles.profileHeader}>
       <View style={styles.avatarContainer}>
         <AvatarWrapper {...wrapperProps} style={[styles.frameWrapper, frameStyles]}>
-          <Avatar source={avatarSource} size="big" />
+          <Avatar source={avatarSource} name={profile.name || profile.username} size="big" />
         </AvatarWrapper>
 
         {!isLoading && profile.level && (
