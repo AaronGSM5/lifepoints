@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useRouter } from "expo-router";
@@ -8,6 +8,7 @@ import { useRouter } from "expo-router";
 import { appLink, authClient, authErrorKey } from "@/api/client/authClient";
 import AuthFooter from "@/components/auth/AuthFooter";
 import AuthHeader from "@/components/auth/AuthHeader";
+import FormError from "@/components/auth/FormError";
 import PasswordInput from "@/components/auth/PasswordInput";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppButton from "@/components/ui/AppButton";
@@ -28,11 +29,53 @@ export default function RegisterScreen() {
   const [emailTouched, setEmailTouched] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordValid, setIsPasswordValid] = useState(false);
+  // Fehler vom Server: am betroffenen Feld (username/email) oder allgemein (field: null).
+  // Inline statt Alert, weil Alert.alert im Web nichts anzeigt.
+  const [submitError, setSubmitError] = useState(null);
+
+  // Ein Server-Fehler verschwindet, sobald das betroffene Feld (oder bei allgemeinen Fehlern irgendeines) geändert wird
+  const clearSubmitError = useCallback(
+    (field) => setSubmitError((current) => (current && (!current.field || current.field === field) ? null : current)),
+    []
+  );
+
+  const handleNameChange = useCallback(
+    (text) => {
+      setNameInput(text);
+      clearSubmitError("username");
+    },
+    [clearSubmitError]
+  );
+
+  const handleEmailChange = useCallback(
+    (text) => {
+      setEmailInput(text);
+      clearSubmitError("email");
+    },
+    [clearSubmitError]
+  );
+
+  const handlePasswordChange = useCallback(
+    (text) => {
+      setPasswordInput(text);
+      clearSubmitError("password");
+    },
+    [clearSubmitError]
+  );
+
+  const handleRepeatPasswordChange = useCallback(
+    (text) => {
+      setRepeatPasswordInput(text);
+      clearSubmitError("password");
+    },
+    [clearSubmitError]
+  );
 
   // Registrierung über better-auth; danach muss die E-Mail bestätigt werden (Link in der Mail)
   const handleRegister = useCallback(async () => {
     try {
       setIsLoading(true);
+      setSubmitError(null);
       const email = emailInput.trim();
       const username = nameInput.trim();
 
@@ -46,14 +89,20 @@ export default function RegisterScreen() {
       });
 
       if (error) {
-        Alert.alert(t("Registration failed"), t(authErrorKey(error)));
+        const code = error.code ?? "";
+        const field = code.startsWith("USERNAME_IS_ALREADY_TAKEN")
+          ? "username"
+          : code.startsWith("USER_ALREADY_EXISTS")
+            ? "email"
+            : null;
+        setSubmitError({ field, message: t(authErrorKey(error)) });
         return;
       }
 
       router.replace({ pathname: "/auth/email-verification", params: { email } });
     } catch (error) {
       console.error("register error ", error);
-      Alert.alert(t("Registration failed"), t("Something went wrong. Please try again."));
+      setSubmitError({ field: null, message: t("Something went wrong. Please try again.") });
     } finally {
       setIsLoading(false);
     }
@@ -66,6 +115,10 @@ export default function RegisterScreen() {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(email);
   }, []);
+
+  const usernameServerError = submitError?.field === "username" ? submitError.message : null;
+  const emailServerError = submitError?.field === "email" ? submitError.message : null;
+  const generalServerError = submitError && !submitError.field ? submitError.message : null;
 
   const isNameValidFlag = isNameValid(nameInput);
   const isEmailValidFlag = isEmailValid(emailInput);
@@ -95,28 +148,36 @@ export default function RegisterScreen() {
           >
             <AppInput
               value={nameInput}
-              onChangeText={setNameInput}
+              onChangeText={handleNameChange}
               placeholder={t("Username")}
               bottomMargin={false}
-              isValid={isNameValidFlag && nameInput.length > 0}
-              error={!isNameValidFlag && nameInput.length > 0 ? t("3–30 characters: letters, numbers, dot and underscore") : null}
+              isValid={!usernameServerError && isNameValidFlag && nameInput.length > 0}
+              error={
+                usernameServerError ??
+                (!isNameValidFlag && nameInput.length > 0 ? t("3–30 characters: letters, numbers, dot and underscore") : null)
+              }
             />
             <AppInput
               value={emailInput}
-              onChangeText={setEmailInput}
+              onChangeText={handleEmailChange}
               onFocus={() => setEmailTouched(false)}
               onBlur={() => setEmailTouched(true)}
               placeholder="E-Mail"
               bottomMargin={false}
               keyboardType="email-address"
               autoCapitalize="none"
-              isValid={emailTouched && isEmailValidFlag && emailInput.length > 0}
-              error={emailTouched && !isEmailValidFlag && emailInput.length > 0 ? "Invalid email address" : null}
+              isValid={!emailServerError && emailTouched && isEmailValidFlag && emailInput.length > 0}
+              error={
+                emailServerError ??
+                (emailTouched && !isEmailValidFlag && emailInput.length > 0
+                  ? t("Please enter a valid email address.")
+                  : null)
+              }
             />
             <PasswordInput
               variant="new"
               value={passwordInput}
-              onChangeText={setPasswordInput}
+              onChangeText={handlePasswordChange}
               onValidationChange={setIsPasswordValid}
               bottomMargin={false}
               showErrorMessage={false}
@@ -125,12 +186,14 @@ export default function RegisterScreen() {
             <PasswordInput
               variant="repeat"
               value={repeatPasswordInput}
-              onChangeText={setRepeatPasswordInput}
+              onChangeText={handleRepeatPasswordChange}
               compareTo={passwordInput}
               bottomMargin={false}
               isValid={passwordsMatch}
-              error={passwordsFilled && !passwordsMatch ? "Passwords do not match" : null}
+              error={passwordsFilled && !passwordsMatch ? t("The passwords don't match.") : null}
             />
+
+            <FormError message={generalServerError} />
 
             <AppButton title={t("Register")} onPress={handleRegister} disabled={isSubmitDisabled} loading={isLoading} />
           </BaseCard>

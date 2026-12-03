@@ -52,7 +52,7 @@ export const authErrorKey = (error) => {
       return "An account with this email already exists.";
     case "USERNAME_IS_ALREADY_TAKEN":
     case "USERNAME_IS_ALREADY_TAKEN_PLEASE_TRY_ANOTHER":
-      return "Username is already taken..";
+      return "Username is already taken.";
     case "INVALID_USERNAME":
     case "USERNAME_TOO_SHORT":
     case "USERNAME_TOO_LONG":
@@ -61,7 +61,11 @@ export const authErrorKey = (error) => {
       return "Wrong password.";
     case "PASSWORD_TOO_SHORT":
       return "min. length of 8 characters";
+    case "INVALID_TOKEN":
+      return "The link is invalid or has expired.";
     default:
+      // Rate Limit von better-auth: 429 ohne Fehlercode
+      if (error?.status === 429) return "Too many attempts. Please wait a moment and try again.";
       return "Something went wrong. Please try again.";
   }
 };
