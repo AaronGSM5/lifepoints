@@ -4,6 +4,7 @@ import Animated from "react-native-reanimated";
 
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { addOpacity } from "@/utils/colorHelpers";
 
 import { Icon } from "../icons/Icon";
 import AppText from "../ui/AppText";
@@ -81,11 +82,13 @@ const getStyles = (theme) =>
       alignItems: "center",
       gap: 12
     },
+    // Rahmen liegt außen am Avatar an; ohne feste Größe wird das 40px-Bild nicht von der Border beschnitten
     avatar: {
-      width: 40,
-      height: 40,
+      borderWidth: 1,
+      borderColor: addOpacity(theme.primaryAccent, 0.6),
       borderRadius: Spacing.borderRadius.full,
-      backgroundColor: theme.primaryAccent,
+      // gleiche Farbe wie der Rahmen, damit keine dunkle Haarlinie zwischen Rahmen und Bild entsteht
+      backgroundColor: addOpacity(theme.primaryAccent, 0.6),
       justifyContent: "center",
       alignItems: "center"
     },
