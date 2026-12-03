@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { forwardRef, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Animated, Easing, StyleSheet, View } from "react-native";
 import { TouchableOpacity } from "react-native";
@@ -15,7 +15,12 @@ import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+// Animated setzt immer collapsable={false}; react-native-svg schreibt das im Web als Attribut in <circle>
+// und React warnt ("non-boolean attribute collapsable"). Für SVG-Elemente ist es bedeutungslos, also verwerfen.
+const CircleWithoutCollapsable = forwardRef(({ collapsable: _collapsable, ...props }, ref) => <Circle ref={ref} {...props} />);
+CircleWithoutCollapsable.displayName = "CircleWithoutCollapsable";
+
+const AnimatedCircle = Animated.createAnimatedComponent(CircleWithoutCollapsable);
 
 // Nach der Registrierung bzw. bei Login mit unbestätigter E-Mail (E-Mail kommt als Parameter)
 const EmailVerification = () => {
