@@ -48,18 +48,38 @@ export const createAuth = (deps: AuthDeps) => {
     disabledPaths: ["/update-user"],
     rateLimit: { enabled: env.NODE_ENV !== "test", window: 60, max: 100 },
     hooks: {
-      // Bereits registrierte E-Mail klar melden. better-auth antwortet sonst (wegen requireEmailVerification)
+      // Registrierung: bereits registrierte E-Mail klar melden. better-auth antwortet sonst (wegen requireEmailVerification)
       // still mit Erfolg, um nicht zu verraten, welche Adressen existieren; der User wartet dann vergeblich
       // auf eine Bestätigungsmail. Bewusste Entscheidung: die Registrierung verrät das, der Login bleibt neutral.
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-up/email") return;
-        const email: unknown = ctx.body?.email;
-        if (typeof email !== "string") return;
-        if (await ctx.context.internalAdapter.findUserByEmail(email.toLowerCase())) {
-          throw APIError.from("UNPROCESSABLE_ENTITY", {
-            code: "USER_ALREADY_EXISTS",
-            message: "User already exists."
-          });
+        if (ctx.path === "/sign-up/email") {
+          const email: unknown = ctx.body?.email;
+          if (typeof email !== "string") return;
+          if (await ctx.context.internalAdapter.findUserByEmail(email.toLowerCase())) {
+            throw APIError.from("UNPROCESSABLE_ENTITY", {
+              code: "USER_ALREADY_EXISTS",
+              message: "User already exists."
+            });
+          }
+          return;
+        }
+
+        // Passwort-Reset: das bisherige Passwort darf nicht wieder gesetzt werden.
+        // Ungültige Tokens oder Eingaben prüft better-auth danach selbst.
+        if (ctx.path === "/reset-password") {
+          const newPassword: unknown = ctx.body?.newPassword;
+          const token: unknown = ctx.body?.token ?? ctx.query?.token;
+          if (typeof newPassword !== "string" || typeof token !== "string") return;
+          const verification = await ctx.context.internalAdapter.findVerificationValue(`reset-password:${token}`);
+          if (!verification || verification.expiresAt < new Date()) return;
+          const account = await ctx.context.internalAdapter.findCredentialAccount(verification.value);
+          if (!account?.password) return;
+          if (await ctx.context.password.verify({ hash: account.password, password: newPassword })) {
+            throw APIError.from("BAD_REQUEST", {
+              code: "PASSWORD_REUSED",
+              message: "The new password must differ from the current one."
+            });
+          }
         }
       })
     },

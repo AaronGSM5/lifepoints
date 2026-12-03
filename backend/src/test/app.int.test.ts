@@ -56,6 +56,32 @@ describe("auth", () => {
     expect(row!.username).toMatch(/^neu\d+$/);
   });
 
+  it("lehnt beim Passwort-Reset das bisherige Passwort ab", async () => {
+    const u = await signUp(t);
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767" };
+    const request = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/request-password-reset",
+      headers,
+      payload: { email: u.email, redirectTo: "http://localhost:8081/auth/reset-password" }
+    });
+    expect(request.statusCode).toBe(200);
+    // Die Bestätigungsmail der Registrierung geht an dieselbe Adresse, daher nach dem Reset-Link suchen
+    const token = t.sent
+      .filter((j) => j.name === "email.send" && (j.data as { to: string }).to === u.email)
+      .map((j) => (j.data as { text: string }).text.match(/reset-password\/([^?\s]+)/)?.[1])
+      .find(Boolean)!;
+    const reset = (newPassword: string) =>
+      t.app.inject({ method: "POST", url: "/api/auth/reset-password", headers, payload: { newPassword, token } });
+
+    const same = await reset("sehr-geheim-123");
+    expect(same.statusCode).toBe(400);
+    expect(same.json()).toMatchObject({ code: "PASSWORD_REUSED" });
+
+    // Der Link bleibt gültig, ein anderes Passwort klappt
+    expect((await reset("ganz-neues-passwort-456")).statusCode).toBe(200);
+  });
+
   it("meldet eine bereits registrierte E-Mail und verschickt keine zweite Mail", async () => {
     const email = `doppelt-${Date.now()}@example.com`;
     const headers = { "content-type": "application/json", origin: "http://localhost:6767" };

@@ -63,6 +63,8 @@ export const authErrorKey = (error) => {
       return "min. length of 8 characters";
     case "INVALID_TOKEN":
       return "The link is invalid or has expired.";
+    case "PASSWORD_REUSED":
+      return "Your new password must be different from your old one.";
     default:
       // Rate Limit von better-auth: 429 ohne Fehlercode
       if (error?.status === 429) return "Too many attempts. Please wait a moment and try again.";
