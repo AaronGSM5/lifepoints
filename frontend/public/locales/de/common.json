@@ -82,15 +82,6 @@
   "Routine": "Routine",
   "Task Complete!": "Aufgabe erledigt!",
   "Continue": "Weiter",
-  "verification": {
-    "title": "E-Mail bestätigen",
-    "subtitle": "Wir haben dir einen Bestätigungslink geschickt. Bitte schaue in deinem Postfach nach und klicke auf den Link, um deinen Account vollständig zu aktivieren.",
-    "successTitle": "Erfolgreich",
-    "successMessage": "Wir haben dir eine neue Bestätigungs-E-Mail gesendet.",
-    "errorTitle": "Fehler",
-    "errorMessage": "E-Mail konnte nicht gesendet werden. Bitte versuche es später noch einmal.",
-    "logout": "Abmelden"
-  },
   "Make the world a little better": "Mach die Welt etwas besser",
   "Small deeds, big impact. Collect points for every good gesture in everyday life.": "Kleine Taten, große Wirkung. Sammle Punkte für jede gute Geste im Alltag.",
   "With LifePoints": "Mit LifePoints",

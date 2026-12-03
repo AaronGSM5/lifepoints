@@ -82,15 +82,6 @@
   "Routine": "Routine",
   "Task Complete!": "Task Complete!",
   "Continue": "Continue",
-  "verification": {
-    "title": "Verify your email",
-    "subtitle": "We've sent you a verification link. Please check your inbox and click the link to fully activate your account.",
-    "successTitle": "Success",
-    "successMessage": "We've sent you a new verification email.",
-    "errorTitle": "Error",
-    "errorMessage": "The email could not be sent. Please try again later.",
-    "logout": "Log out"
-  },
   "Make the world a little better": "Make the world a little better",
   "Small deeds, big impact. Collect points for every good gesture in everyday life.": "Small deeds, big impact. Collect points for every good gesture in everyday life.",
   "With LifePoints": "With LifePoints",

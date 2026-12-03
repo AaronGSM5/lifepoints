@@ -89,7 +89,7 @@ export default function LoginScreen() {
             <AppInput
               value={emailInput}
               onChangeText={handleEmailChange}
-              placeholder="E-Mail"
+              placeholder={t("Email")}
               error={!!loginError}
               bottomMargin={false}
               keyboardType="email-address"
@@ -98,7 +98,7 @@ export default function LoginScreen() {
             <AppInput
               value={passwordInput}
               onChangeText={handlePasswordChange}
-              placeholder="Password"
+              placeholder={t("Password")}
               error={loginError}
               secureTextEntry={passwordIsShown}
               bottomMargin={false}
@@ -106,11 +106,7 @@ export default function LoginScreen() {
               onRightIconPress={() => setPasswordIsShown(!passwordIsShown)}
               rightIconLabel={passwordIsShown ? t("Show password") : t("Hide password")}
             />
-            <AppButton
-              title={isLoading ? "Logging in..." : "Log in"}
-              disabled={isLoginDisabled}
-              onPress={handleLogin}
-            />
+            <AppButton title={t("Log in")} disabled={isLoginDisabled} loading={isLoading} onPress={handleLogin} />
             <AppButton
               title={t("Forgot password?")}
               variant="ghost"
