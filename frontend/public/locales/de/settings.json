@@ -109,5 +109,10 @@
   "This username is already taken.": "Dieser Benutzername ist schon vergeben.",
   "Username: 3–30 characters, letters, numbers, dot and underscore.": "Benutzername: 3–30 Zeichen, Buchstaben, Zahlen, Punkt und Unterstrich.",
   "Name or bio contains content that is not allowed.": "Name oder Bio enthält unzulässige Inhalte.",
-  "Profile could not be saved.": "Profil konnte nicht gespeichert werden."
+  "Profile could not be saved.": "Profil konnte nicht gespeichert werden.",
+  "Your password has been updated.": "Dein Passwort wurde aktualisiert.",
+  "Please enter your current password above to delete your account.": "Bitte gib oben dein aktuelles Passwort ein, um dein Konto zu löschen.",
+  "Are you sure? All your LifePoints will be lost forever.": "Bist du sicher? Alle deine LifePoints gehen unwiderruflich verloren.",
+  "Cancel": "Abbrechen",
+  "Delete forever": "Endgültig löschen"
 }

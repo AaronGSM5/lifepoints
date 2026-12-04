@@ -20,6 +20,12 @@ export type AuthDeps = {
   readonly deleteFiles: (keys: readonly string[]) => Promise<void>;
 };
 
+const passwordReused = () =>
+  APIError.from("BAD_REQUEST", {
+    code: "PASSWORD_REUSED",
+    message: "The new password must differ from the current one."
+  });
+
 // better-auth übernimmt Passwort-Hashing, Sessions, E-Mail-Bestätigung, Passwort-Reset, OAuth und Rate Limits.
 // Die Konten liegen in unserer eigenen Postgres-Datenbank (Tabellen in ./schema.ts).
 export const createAuth = (deps: AuthDeps) => {
@@ -64,8 +70,19 @@ export const createAuth = (deps: AuthDeps) => {
           return;
         }
 
+        // Passwort ändern (eingeloggt, Einstellungen): das neue Passwort muss sich vom aktuellen unterscheiden.
+        // Ob das aktuelle Passwort stimmt, prüft better-auth danach selbst.
+        if (ctx.path === "/change-password") {
+          const { currentPassword, newPassword }: { currentPassword?: unknown; newPassword?: unknown } = ctx.body ?? {};
+          if (typeof currentPassword === "string" && currentPassword === newPassword) throw passwordReused();
+          return;
+        }
+
         // Passwort-Reset: das bisherige Passwort darf nicht wieder gesetzt werden.
         // Ungültige Tokens oder Eingaben prüft better-auth danach selbst.
+        // Achtung: Der Schlüssel `reset-password:<token>` ist ein internes Detail von better-auth (Stand 1.7.29,
+        // Version deshalb in package.json gepinnt). Ändert er sich, greift dieser Check nicht mehr; der
+        // Integrationstest „lehnt beim Passwort-Reset das bisherige Passwort ab“ schlägt dann fehl.
         if (ctx.path === "/reset-password") {
           const newPassword: unknown = ctx.body?.newPassword;
           const token: unknown = ctx.body?.token ?? ctx.query?.token;
@@ -75,10 +92,7 @@ export const createAuth = (deps: AuthDeps) => {
           const account = await ctx.context.internalAdapter.findCredentialAccount(verification.value);
           if (!account?.password) return;
           if (await ctx.context.password.verify({ hash: account.password, password: newPassword })) {
-            throw APIError.from("BAD_REQUEST", {
-              code: "PASSWORD_REUSED",
-              message: "The new password must differ from the current one."
-            });
+            throw passwordReused();
           }
         }
       })
