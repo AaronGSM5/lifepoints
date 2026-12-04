@@ -1,2 +1,5 @@
 # Lokale Werte für docker-compose.dev.yml
 .env
+
+# Persönliche Claude-Code-Einstellungen
+.claude/settings.local.json
