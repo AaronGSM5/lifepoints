@@ -40,8 +40,8 @@ describe("ShareButtons", () => {
     // Nur der gedrückte Button zeigt den Ladezustand
     const pressed = visibility === "friends" ? friends : pub;
     const other = visibility === "friends" ? pub : friends;
-    expect(pressed).toHaveAccessibilityState({ busy: true });
-    expect(other).not.toHaveAccessibilityState({ busy: true });
+    expect(pressed).toBeBusy();
+    expect(other).not.toBeBusy();
 
     await fireEvent.press(friends);
     await fireEvent.press(pub);

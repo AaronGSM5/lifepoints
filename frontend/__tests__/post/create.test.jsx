@@ -62,6 +62,11 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     });
   });
 
+  // Platform.OS (Web-Test) und Spies nach jedem Test zurücksetzen
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   // Ticket „Galerie“: Fotos aus expo-media-library, neuestes zuerst, seitenweise, Berechtigung.
   describe("gallery", () => {
     // Deckt ab: „Beim Öffnen ist das neueste Foto vorausgewählt“ (Fotos neuestes zuerst).
@@ -72,8 +77,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
 
       await waitFor(() => expect(useStore.getState().postDraft.media?.uri).toBe("file://photos/p1.jpg"));
       expect(MediaLibrary.getAssetsAsync).toHaveBeenCalledWith(expect.objectContaining({ mediaType: "photo" }));
-      expect(screen.getByTestId("gallery-tile-p1")).toHaveAccessibilityState({ selected: true });
-      expect(screen.getByTestId("gallery-tile-p2")).not.toHaveAccessibilityState({ selected: true });
+      expect(screen.getByTestId("gallery-tile-p1")).toBeSelected();
+      expect(screen.getByTestId("gallery-tile-p2")).not.toBeSelected();
     });
 
     // Deckt ab: Tippen auf ein Foto zeigt es in der Vorschau / wählt es.
@@ -88,8 +93,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(useStore.getState().postDraft.media).toEqual(
         expect.objectContaining({ uri: "file://photos/p3.jpg", width: 1080, height: 1350 })
       );
-      expect(screen.getByTestId("gallery-tile-p3")).toHaveAccessibilityState({ selected: true });
-      expect(screen.getByTestId("gallery-tile-p1")).not.toHaveAccessibilityState({ selected: true });
+      expect(screen.getByTestId("gallery-tile-p3")).toBeSelected();
+      expect(screen.getByTestId("gallery-tile-p1")).not.toBeSelected();
     });
 
     // Deckt ab: „Fotos werden seitenweise nachgeladen.“
@@ -116,7 +121,7 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       await screen.findByTestId("gallery-tile-p2");
 
       expect(useStore.getState().postDraft.media.uri).toBe("file://photos/p2.jpg");
-      expect(screen.getByTestId("gallery-tile-p2")).toHaveAccessibilityState({ selected: true });
+      expect(screen.getByTestId("gallery-tile-p2")).toBeSelected();
     });
 
     // Deckt ab: „Fehlt die Berechtigung, steht hier ein Hinweis mit Button ‚Zugriff erlauben‘.“

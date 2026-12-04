@@ -78,10 +78,11 @@ describe("TaskPickerSheet", () => {
   // Deckt ab: Gewählter Task ist markiert (Häkchen/Hervorhebung).
   // Ablauf: selectedTaskId t-1 → Zeile „Joggen“ selected, andere nicht.
   it("marks the selected task", async () => {
-    const { getByRole } = await setup({ selectedTaskId: "t-1" });
+    const { getByTestId } = await setup({ selectedTaskId: "t-1" });
+    const list = within(getByTestId("task-picker-list"));
 
-    expect(getByRole("button", { name: "Joggen" })).toHaveAccessibilityState({ selected: true });
-    expect(getByRole("button", { name: "Müll sammeln" })).not.toHaveAccessibilityState({ selected: true });
+    expect(list.getByRole("button", { name: "Joggen" })).toBeSelected();
+    expect(list.getByRole("button", { name: "Müll sammeln" })).not.toBeSelected();
   });
 
   // Deckt ab: Suchfeld filtert beide Abschnitte.

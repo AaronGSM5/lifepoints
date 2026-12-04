@@ -149,7 +149,7 @@ describe("filterTasksByQuery", () => {
   // Deckt ab: Suche nach Titel.
   // Ablauf: Groß-/Kleinschreibung, Umlaute und Leerzeichen am Rand spielen keine Rolle; Teilwort trifft mehrere Tasks.
   it("matches the title case-insensitively and ignores surrounding spaces", () => {
-    expect(filterTasksByQuery(tasks, "  jog ").map((task) => task.id)).toEqual(["a"]);
+    expect(filterTasksByQuery(tasks, "  jogg ").map((task) => task.id)).toEqual(["a"]);
     expect(filterTasksByQuery(tasks, "MÜLL").map((task) => task.id)).toEqual(["b"]);
     expect(filterTasksByQuery(tasks, "jo").map((task) => task.id)).toEqual(["a", "c"]);
   });
