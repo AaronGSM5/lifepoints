@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Further rules live in `.claude/rules/` (TDD workflow, Git/PR workflow, verification, frontend, backend, Trello tickets, reviews). Every feature or bugfix follows the `tdd` skill (`.claude/skills/tdd/SKILL.md`), enforced by hooks in `.claude/hooks/tdd-guard.mjs`; shared permissions in `.claude/settings.json`. Personal overrides go in `.claude/settings.local.json` (git-ignored).
+
 ## Project
 
 LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP points, levels, quests, feed, following friends). `develop` (and the `mvp/*` branches based on it) contains only the MVP scope; it was branched from `feature/mvp`. Features outside the MVP were removed from the code and only exist in the git history from before the MVP rework. Two independent npm projects, no root package.json — run commands inside `backend/` or `frontend/`. Code comments and some log messages are in German; the UI supports `de` and `en`.
