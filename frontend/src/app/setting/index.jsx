@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { authClient } from "@/api/client/authClient";
+import { clearLocalSession } from "@/api/client/session";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import SettingsRow from "@/components/settings/SettingsRow";
 import AppText from "@/components/ui/AppText";
@@ -12,11 +13,9 @@ import BaseCard from "@/components/ui/BaseCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
 import { settingsSections } from "@/constants/SettingsConfig";
 import { Spacing } from "@/constants/Spacing";
-import useStore from "@/store/useStore";
 
 export default function SettingsScreen() {
   const { t } = useTranslation("settings");
-  const logout = useStore((state) => state.logout);
   const router = useRouter();
 
   const handleLogout = useCallback(async () => {
@@ -25,10 +24,10 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn("Logout Fehler: ", error.message);
     } finally {
-      logout();
+      clearLocalSession();
       router.replace("/auth/login");
     }
-  }, [logout, router]);
+  }, [router]);
 
   const executeAction = useCallback(
     (actionName) => {

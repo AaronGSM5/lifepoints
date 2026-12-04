@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { apiRequest } from "../client/api";
 import { mapMe } from "./profileMappers";
+import { apiRequest } from "../client/api";
 
 export const profileKeys = {
   me: ["profile", "me"]

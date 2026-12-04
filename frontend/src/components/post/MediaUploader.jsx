@@ -18,18 +18,21 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
   const hasMedia = media && media.uri;
 
   return (
-    <BaseCard style={[styles.container, !hasMedia && styles.placeholder]} onPress={pickMedia} padding={0}>
-      {hasMedia ? (
-        <AppImage source={media.uri} variant={"fill"} />
-      ) : (
-        <View style={styles.placeholderContent}>
-          <Icon name="camera" size={32} color={MyTheme.muted} />
-          <AppText style={{ color: MyTheme.muted, marginTop: Spacing.sm }}>
-            {isPublic ? t("Upload photo (Required)") : t("Upload photo (Optional)")}
-          </AppText>
-        </View>
-      )}
+    <View style={styles.wrapper}>
+      <BaseCard style={[styles.container, !hasMedia && styles.placeholder]} onPress={pickMedia} padding={0}>
+        {hasMedia ? (
+          <AppImage source={media.uri} variant={"fill"} />
+        ) : (
+          <View style={styles.placeholderContent}>
+            <Icon name="camera" size={32} color={MyTheme.muted} />
+            <AppText style={{ color: MyTheme.muted, marginTop: Spacing.sm }}>
+              {isPublic ? t("Upload photo (Required)") : t("Upload photo (Optional)")}
+            </AppText>
+          </View>
+        )}
+      </BaseCard>
 
+      {/* Geschwister statt Kind der Karte: verschachtelte Pressables ergeben im Web <button> in <button> */}
       {hasMedia && (
         <Icon
           name="trash"
@@ -40,19 +43,22 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
           accessibilityLabel={t("common:Remove media")}
         />
       )}
-    </BaseCard>
+    </View>
   );
 });
 MediaUploader.displayName = "MediaUploader";
 
 const getStyles = (theme) =>
   StyleSheet.create({
+    wrapper: {
+      width: "100%",
+      position: "relative",
+      marginBottom: Spacing.lg
+    },
     container: {
       width: "100%",
       aspectRatio: 4 / 5,
-      overflow: "hidden",
-      marginBottom: Spacing.lg,
-      position: "relative"
+      overflow: "hidden"
     },
     placeholder: {
       backgroundColor: theme.separator,

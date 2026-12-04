@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 
 import { router } from "expo-router";
 
@@ -23,6 +23,18 @@ export default function LoginScreen() {
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordIsShown, setPasswordIsShown] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  // Inline-Fehler statt Alert: Alert.alert ist im Web ein No-op
+  const [loginError, setLoginError] = useState(null);
+
+  const handleEmailChange = useCallback((text) => {
+    setEmailInput(text);
+    setLoginError(null);
+  }, []);
+
+  const handlePasswordChange = useCallback((text) => {
+    setPasswordInput(text);
+    setLoginError(null);
+  }, []);
 
   const isLoginDisabled = useMemo(
     () => !emailInput || !passwordInput || isLoading,
@@ -34,6 +46,7 @@ export default function LoginScreen() {
     if (!emailInput || !passwordInput) return;
 
     setIsLoading(true);
+    setLoginError(null);
     try {
       const email = emailInput.trim();
       const { error } = await authClient.signIn.email({ email, password: passwordInput });
@@ -44,7 +57,7 @@ export default function LoginScreen() {
           router.push({ pathname: "/auth/email-verification", params: { email } });
           return;
         }
-        Alert.alert(t("Login failed"), t(authErrorKey(error)));
+        setLoginError(t(authErrorKey(error)));
         return;
       }
 
@@ -52,7 +65,7 @@ export default function LoginScreen() {
       router.replace("/home");
     } catch (error) {
       console.error("Login fehlgeschlagen:", error);
-      Alert.alert(t("Login failed"), t("Something went wrong. Please try again."));
+      setLoginError(t("Something went wrong. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -75,27 +88,25 @@ export default function LoginScreen() {
           >
             <AppInput
               value={emailInput}
-              onChangeText={setEmailInput}
-              placeholder="E-Mail"
+              onChangeText={handleEmailChange}
+              placeholder={t("Email")}
+              error={!!loginError}
               bottomMargin={false}
               keyboardType="email-address"
               autoCapitalize="none"
             />
             <AppInput
               value={passwordInput}
-              onChangeText={setPasswordInput}
-              placeholder="Password"
+              onChangeText={handlePasswordChange}
+              placeholder={t("Password")}
+              error={loginError}
               secureTextEntry={passwordIsShown}
               bottomMargin={false}
               rightIcon={passwordIsShown ? "eyeOpen" : "eyeClosed"}
               onRightIconPress={() => setPasswordIsShown(!passwordIsShown)}
               rightIconLabel={passwordIsShown ? t("Show password") : t("Hide password")}
             />
-            <AppButton
-              title={isLoading ? "Logging in..." : "Log in"}
-              disabled={isLoginDisabled}
-              onPress={handleLogin}
-            />
+            <AppButton title={t("Log in")} disabled={isLoginDisabled} loading={isLoading} onPress={handleLogin} />
             <AppButton
               title={t("Forgot password?")}
               variant="ghost"

@@ -87,7 +87,6 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
                   <EmptyView
                     icon="flower"
                     iconColor={MyTheme.primaryAccent}
-                    iconBgColor={addOpacity(MyTheme.primaryAccent, 0.16)}
                     iconSize={24}
                     title={t("No Active Tasks")}
                     description={t("common:EmptyTaskQuote1")}

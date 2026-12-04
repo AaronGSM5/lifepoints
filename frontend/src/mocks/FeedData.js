@@ -1,6 +1,13 @@
+// Feste Abstände relativ zum Laden des Moduls, damit der Feed realistische Zeitangaben zeigt
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const ago = (ms) => new Date(Date.now() - ms).toISOString();
+
 export const mockFeedItems = [
   {
     id: 1,
+    createdAt: ago(12 * MINUTE),
     type: 'video',
     username: 'LifePoints_Dev',
     badge: 'badge_elite',
@@ -11,6 +18,7 @@ export const mockFeedItems = [
   },
   {
     id: 2,
+    createdAt: ago(25 * MINUTE),
     type: 'image',
     username: 'Velo_Mind',
     badge: 'badge_elite',
@@ -20,6 +28,7 @@ export const mockFeedItems = [
   },
   {
     id: 3,
+    createdAt: ago(2 * HOUR),
     type: 'image',
     username: 'Velo_Mind',
     badge: 'badge_elite',
@@ -29,6 +38,7 @@ export const mockFeedItems = [
   },
   {
     id: 4,
+    createdAt: ago(3 * HOUR),
     type: 'image',
     username: 'Velo_Mind',
     badge: 'badge_elite',
@@ -38,6 +48,7 @@ export const mockFeedItems = [
   },
   {
     id: 5,
+    createdAt: ago(5 * HOUR),
     type: 'video',
     username: 'LifePoints_Dev',
     badge: 'badge_elite',
@@ -48,6 +59,7 @@ export const mockFeedItems = [
   },
   {
     id: 6,
+    createdAt: ago(9 * HOUR),
     type: 'image',
     username: 'PixelPionier',
     badge: 'badge_rookie',
@@ -57,6 +69,7 @@ export const mockFeedItems = [
   },
   {
     id: 7,
+    createdAt: ago(1 * DAY),
     type: 'image',
     username: 'PixelPionier',
     badge: 'badge_rookie',
@@ -66,6 +79,7 @@ export const mockFeedItems = [
   },
   {
     id: 8,
+    createdAt: ago(1 * DAY + 4 * HOUR),
     type: 'image',
     username: 'PixelPionier',
     badge: 'badge_rookie',
@@ -75,6 +89,7 @@ export const mockFeedItems = [
   },
   {
     id: 9,
+    createdAt: ago(2 * DAY),
     type: 'image',
     username: 'Nox_Echo',
     badge: 'badge_grinder',
@@ -84,6 +99,7 @@ export const mockFeedItems = [
   },
   {
     id: 10,
+    createdAt: ago(3 * DAY),
     type: 'image',
     username: 'Nox_Echo',
     badge: 'badge_grinder',
@@ -93,6 +109,7 @@ export const mockFeedItems = [
   },
   {
     id: 11,
+    createdAt: ago(5 * DAY),
     type: 'image',
     username: 'Nox_Echo',
     badge: 'badge_grinder',
@@ -102,6 +119,7 @@ export const mockFeedItems = [
   },
   {
     id: 12,
+    createdAt: ago(9 * DAY),
     type: 'image',
     username: 'Zest_Runner',
     badge: null,

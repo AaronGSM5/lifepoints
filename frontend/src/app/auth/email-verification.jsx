@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { forwardRef, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Animated, Easing, StyleSheet, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import { TouchableOpacity } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { router, useLocalSearchParams } from "expo-router";
 
-import { appLink, authClient } from "@/api/client/authClient";
+import { appLink, authClient, authErrorKey } from "@/api/client/authClient";
+import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppButton from "@/components/ui/AppButton";
@@ -15,15 +16,23 @@ import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+// Animated setzt immer collapsable={false}; react-native-svg schreibt das im Web als Attribut in <circle>
+// und React warnt ("non-boolean attribute collapsable"). Für SVG-Elemente ist es bedeutungslos, also verwerfen.
+const CircleWithoutCollapsable = forwardRef(({ collapsable: _collapsable, ...props }, ref) => <Circle ref={ref} {...props} />);
+CircleWithoutCollapsable.displayName = "CircleWithoutCollapsable";
+
+const AnimatedCircle = Animated.createAnimatedComponent(CircleWithoutCollapsable);
 
 // Nach der Registrierung bzw. bei Login mit unbestätigter E-Mail (E-Mail kommt als Parameter)
 const EmailVerification = () => {
   const { email } = useLocalSearchParams();
   const theme = useAppTheme();
   const styles = useMemo(() => getStyles(theme), [theme]);
-  const { t } = useTranslation();
+  const { t } = useTranslation("auth");
   const [isSending, setIsSending] = useState(false);
+  // Rückmeldung zum erneuten Senden inline statt per Alert (Alert.alert zeigt im Web nichts an)
+  const [resendError, setResendError] = useState(null);
+  const [isResent, setIsResent] = useState(false);
   const [timeLeft, setTimeLeft] = useState(30);
   const [progressAnim] = useState(() => new Animated.Value(0));
 
@@ -53,24 +62,24 @@ const EmailVerification = () => {
   }, [timeLeft]);
 
   const handleResend = async () => {
+    setResendError(null);
+    setIsResent(false);
     try {
       setIsSending(true);
       if (!email) throw new Error("Keine E-Mail-Adresse");
       const { error } = await authClient.sendVerificationEmail({ email, callbackURL: appLink("/auth/login") });
-      if (error) throw error;
+      // Erwartbare Fehler (z. B. Rate Limit) mit passender Meldung
+      if (error) {
+        setResendError(t(authErrorKey(error)));
+        return;
+      }
 
       progressAnim.setValue(0);
       setTimeLeft(30);
-
-      Alert.alert(
-        t("verification.successTitle", "Erfolgreich"),
-        t("verification.successMessage", "Wir haben dir eine neue Bestätigungs-E-Mail gesendet.")
-      );
-    } catch {
-      Alert.alert(
-        t("verification.errorTitle", "Fehler"),
-        t("verification.errorMessage", "E-Mail konnte nicht gesendet werden. Bitte versuche es später noch einmal.")
-      );
+      setIsResent(true);
+    } catch (error) {
+      console.error("Bestätigungsmail konnte nicht gesendet werden:", error);
+      setResendError(t("Something went wrong. Please try again."));
     } finally {
       setIsSending(false);
     }
@@ -99,12 +108,11 @@ const EmailVerification = () => {
 
             <View style={styles.textContainer}>
               <AppText bold type="heading" style={styles.title}>
-                {t("verification.title", "E-Mail bestätigen")}
+                {t("Verify your email")}
               </AppText>
               <AppText type="body" style={styles.subtitle}>
                 {t(
-                  "verification.subtitle",
-                  "Wir haben dir einen Bestätigungslink geschickt. Bitte schaue in deinem Postfach nach und klicke auf den Link, um deinen Account vollständig zu aktivieren."
+                  "We've sent you a verification link. Please check your inbox and click the link to fully activate your account."
                 )}
                 {email ? `\n${email}` : ""}
               </AppText>
@@ -137,21 +145,27 @@ const EmailVerification = () => {
               <AppText bold style={[styles.timerText, { color: timeLeft > 0 ? theme.text : theme.primaryAccentText }]}>
                 {timeLeft > 0 ? timeLeft : "0"}
               </AppText>
-              <AppText style={styles.timerLabel}>sek</AppText>
+              <AppText style={styles.timerLabel}>{t("sec")}</AppText>
             </View>
           </View>
         </View>
 
         <View style={styles.buttonContainer}>
+          <FormError message={resendError} />
+          {isResent && (
+            <AppText style={[styles.resentText, { color: theme.primaryAccentText }]} accessibilityLiveRegion="polite">
+              {t("We've sent you a new verification email.")}
+            </AppText>
+          )}
           <AppButton
-            title={"E-Mail erneut senden"}
+            title={t("Resend email")}
             disabled={isResendDisabled}
             loading={isSending}
             onPress={handleResend}
           />
 
           <AppButton
-            title={t("verification.confirmed", "Bestätigt – zum Login")}
+            title={t("Confirmed – go to login")}
             variant="outline"
             onPress={() => router.replace("/auth/login")}
           />
@@ -163,7 +177,7 @@ const EmailVerification = () => {
             accessibilityRole="button"
           >
             <AppText style={[styles.secondaryButtonText, { color: theme.muted }]}>
-              {t("verification.otherEmail", "Andere E-Mail-Adresse verwenden")}
+              {t("Use a different email address")}
             </AppText>
           </TouchableOpacity>
         </View>
@@ -231,6 +245,10 @@ const getStyles = (theme) =>
       width: "100%",
       gap: Spacing.md,
       marginBottom: Spacing.md
+    },
+    resentText: {
+      fontSize: 12,
+      textAlign: "center"
     },
     primaryButton: {
       height: 50,

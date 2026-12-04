@@ -16,7 +16,6 @@ import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { publicProfiles } from "@/mocks/PublicProfile";
 import useStore from "@/store/useStore";
-import { addOpacity } from "@/utils/colorHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 
 // MVP: Profile kommen bis zum Backend aus den Mock-Daten (`publicProfiles`)
@@ -119,7 +118,6 @@ export default function FriendsTab() {
             <EmptyView
               icon="search"
               iconColor={MyTheme.primaryAccent}
-              iconBgColor={addOpacity(MyTheme.primaryAccent, 0.16)}
               iconSize={24}
               title={t("No users found")}
               description={t("Check the spelling or invite your friends to LifePoints.")}
@@ -145,7 +143,6 @@ export default function FriendsTab() {
               <EmptyView
                 icon="profile"
                 iconColor={MyTheme.primaryAccent}
-                iconBgColor={addOpacity(MyTheme.primaryAccent, 0.16)}
                 iconSize={24}
                 title={t("You are not following anyone yet")}
                 description={t("Follow friends to see their good deeds in your feed.")}

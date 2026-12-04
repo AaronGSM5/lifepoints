@@ -109,5 +109,10 @@
   "This username is already taken.": "This username is already taken.",
   "Username: 3–30 characters, letters, numbers, dot and underscore.": "Username: 3–30 characters, letters, numbers, dot and underscore.",
   "Name or bio contains content that is not allowed.": "Name or bio contains content that is not allowed.",
-  "Profile could not be saved.": "Profile could not be saved."
+  "Profile could not be saved.": "Profile could not be saved.",
+  "Your password has been updated.": "Your password has been updated.",
+  "Please enter your current password above to delete your account.": "Please enter your current password above to delete your account.",
+  "Are you sure? All your LifePoints will be lost forever.": "Are you sure? All your LifePoints will be lost forever.",
+  "Cancel": "Cancel",
+  "Delete forever": "Delete forever"
 }

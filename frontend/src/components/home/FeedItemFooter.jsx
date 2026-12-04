@@ -4,13 +4,15 @@ import { StyleSheet, View } from "react-native";
 
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { formatTimeAgo } from "@/utils/dateHelpers";
 
 import AppText from "../ui/AppText";
 
-const FeedItemFooter = memo(({ username, description, onPress }) => {
+const FeedItemFooter = memo(({ username, description, createdAt, now, onPress }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
-  const { t } = useTranslation("home");
+  const { t, i18n } = useTranslation("home");
+  const timeAgo = formatTimeAgo(createdAt, t, now, i18n?.language);
   return (
     <View style={styles.footer}>
       <AppText style={styles.descriptionText}>
@@ -20,9 +22,11 @@ const FeedItemFooter = memo(({ username, description, onPress }) => {
         {description}
       </AppText>
 
-      <AppText type="caption" style={styles.timeAgo}>
-        {t("{{count}} hours ago", { count: 2 })}
-      </AppText>
+      {timeAgo ? (
+        <AppText type="caption" style={styles.timeAgo}>
+          {timeAgo}
+        </AppText>
+      ) : null}
     </View>
   );
 });

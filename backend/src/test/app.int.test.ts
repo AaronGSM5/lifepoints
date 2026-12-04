@@ -55,6 +55,70 @@ describe("auth", () => {
     // Ohne Angabe wird ein Benutzername vergeben
     expect(row!.username).toMatch(/^neu\d+$/);
   });
+
+  it("lehnt beim Passwort-Reset das bisherige Passwort ab", async () => {
+    const u = await signUp(t);
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767" };
+    const request = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/request-password-reset",
+      headers,
+      payload: { email: u.email, redirectTo: "http://localhost:8081/auth/reset-password" }
+    });
+    expect(request.statusCode).toBe(200);
+    // Die Bestätigungsmail der Registrierung geht an dieselbe Adresse, daher nach dem Reset-Link suchen
+    const token = t.sent
+      .filter((j) => j.name === "email.send" && (j.data as { to: string }).to === u.email)
+      .map((j) => (j.data as { text: string }).text.match(/reset-password\/([^?\s]+)/)?.[1])
+      .find(Boolean)!;
+    const reset = (newPassword: string) =>
+      t.app.inject({ method: "POST", url: "/api/auth/reset-password", headers, payload: { newPassword, token } });
+
+    const same = await reset("sehr-geheim-123");
+    expect(same.statusCode).toBe(400);
+    expect(same.json()).toMatchObject({ code: "PASSWORD_REUSED" });
+
+    // Der Link bleibt gültig, ein anderes Passwort klappt
+    expect((await reset("ganz-neues-passwort-456")).statusCode).toBe(200);
+  });
+
+  it("lehnt beim Passwort-Ändern das aktuelle Passwort als neues ab", async () => {
+    const u = await signUp(t);
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767", cookie: u.cookie };
+    const change = (newPassword: string) =>
+      t.app.inject({
+        method: "POST",
+        url: "/api/auth/change-password",
+        headers,
+        payload: { currentPassword: "sehr-geheim-123", newPassword }
+      });
+
+    const same = await change("sehr-geheim-123");
+    expect(same.statusCode).toBe(400);
+    expect(same.json()).toMatchObject({ code: "PASSWORD_REUSED" });
+
+    expect((await change("ganz-neues-passwort-456")).statusCode).toBe(200);
+  });
+
+  it("meldet eine bereits registrierte E-Mail und verschickt keine zweite Mail", async () => {
+    const email = `doppelt-${Date.now()}@example.com`;
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767" };
+    const signUp = (address: string) =>
+      t.app.inject({
+        method: "POST",
+        url: "/api/auth/sign-up/email",
+        headers,
+        payload: { name: "Doppelt", email: address, password: "sehr-geheim-123" }
+      });
+    expect((await signUp(email)).statusCode).toBe(200);
+
+    // Auch mit anderer Groß-/Kleinschreibung
+    const second = await signUp(email.toUpperCase());
+    expect(second.statusCode).toBe(422);
+    expect(second.json()).toMatchObject({ code: "USER_ALREADY_EXISTS" });
+    const mails = t.sent.filter((j) => j.name === "email.send" && (j.data as { to: string }).to === email);
+    expect(mails).toHaveLength(1);
+  });
 });
 
 describe("runs, punkte und level", () => {
@@ -98,6 +162,20 @@ describe("runs, punkte und level", () => {
       sql`select count(*)::int as n from pgboss.job where name = 'task.completed' and data->>'userId' = ${u.id}`
     );
     expect((jobs.rows[0] as { n: number }).n).toBe(2);
+  });
+
+  it("Insta-Track auf einen bereits aktiven Task schließt diesen Durchlauf ab statt 409", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    const tk = task(1);
+    const started = await a.post("/runs", { taskId: tk.id });
+    expect(started.status).toBe(201);
+
+    const insta = await a.post("/runs", { taskId: tk.id, complete: true });
+    expect(insta.status).toBe(201);
+    expect(insta.body.run).toMatchObject({ id: started.body.run.id, status: "done" });
+    expect(insta.body.reward.lifepoints).toBeGreaterThan(0);
+    expect((await a.get("/runs?status=active")).body.data).toHaveLength(0);
   });
 
   it("prüft Tageslimits und Zeitstempel", async () => {

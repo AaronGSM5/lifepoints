@@ -1,9 +1,7 @@
-import { Alert } from "react-native";
-
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { authClient } from "@/api/client/authClient";
+import { authClient, authErrorKey } from "@/api/client/authClient";
 import RegisterScreen from "@/app/auth/register";
 
 const setup = async () => {
@@ -24,7 +22,6 @@ const setup = async () => {
 describe("RegisterScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(Alert, "alert").mockImplementation(() => {});
     jest.spyOn(console, "log").mockImplementation(() => {});
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -89,17 +86,52 @@ describe("RegisterScreen", () => {
     });
   });
 
-  it("should not reroute user on error", async () => {
-    authClient.signUp.email.mockResolvedValueOnce({ data: null, error: { code: "USER_ALREADY_EXISTS" } });
-    const { nameInput, mailInput, passwordInput, repeatPasswordInput, registerButton } = await setup();
+  const fillAndSubmit = async ({ nameInput, mailInput, passwordInput, repeatPasswordInput, registerButton }) => {
     await fireEvent.changeText(nameInput, "TestUser");
     await fireEvent.changeText(mailInput, "test@test.test");
     await fireEvent.changeText(passwordInput, "Password123!");
     await fireEvent.changeText(repeatPasswordInput, "Password123!");
     await fireEvent.press(registerButton);
-    await waitFor(() => {
-      expect(Alert.alert).toHaveBeenCalled();
+  };
+
+  it("should show an inline error at the email field if the email is already registered", async () => {
+    authClient.signUp.email.mockResolvedValueOnce({ data: null, error: { code: "USER_ALREADY_EXISTS", status: 422 } });
+    authErrorKey.mockReturnValueOnce("An account with this email already exists.");
+    const utils = await setup();
+    await fillAndSubmit(utils);
+
+    expect(await utils.findByText("An account with this email already exists.")).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    // Verschwindet, sobald die E-Mail geändert wird
+    await fireEvent.changeText(utils.mailInput, "other@test.test");
+    expect(utils.queryByText("An account with this email already exists.")).toBeNull();
+  });
+
+  it("should show an inline error at the username field if the username is taken", async () => {
+    authClient.signUp.email.mockResolvedValueOnce({
+      data: null,
+      error: { code: "USERNAME_IS_ALREADY_TAKEN", status: 400 }
     });
+    authErrorKey.mockReturnValueOnce("Username is already taken.");
+    const utils = await setup();
+    await fillAndSubmit(utils);
+
+    expect(await utils.findByText("Username is already taken.")).toBeTruthy();
+
+    // Eine Änderung an der E-Mail lässt den Fehler am Benutzernamen stehen
+    await fireEvent.changeText(utils.mailInput, "other@test.test");
+    expect(utils.queryByText("Username is already taken.")).toBeTruthy();
+    await fireEvent.changeText(utils.nameInput, "OtherUser");
+    expect(utils.queryByText("Username is already taken.")).toBeNull();
+  });
+
+  it("should show a general inline error if the request fails", async () => {
+    authClient.signUp.email.mockRejectedValueOnce(new Error("Network Error"));
+    const utils = await setup();
+    await fillAndSubmit(utils);
+
+    expect(await utils.findByText("Something went wrong. Please try again.")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
 });

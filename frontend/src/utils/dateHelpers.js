@@ -99,3 +99,24 @@ export const formatHistoryDate = (isoString, locale) => {
 
   return `${dateString} • ${timeString}`;
 };
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+// Relative Zeitangabe für Feed-Posts, z. B. "vor 5 Minuten". `now` wird übergeben,
+// damit der Feed die Angabe nur beim Aktualisieren neu berechnet.
+export const formatTimeAgo = (isoString, t, now = Date.now(), locale = "de-DE") => {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (isNaN(date.getTime())) return "";
+
+  const diff = Math.max(0, now - date.getTime());
+
+  if (diff < MINUTE_MS) return t("Just now");
+  if (diff < HOUR_MS) return t("{{count}} minutes ago", { count: Math.floor(diff / MINUTE_MS) });
+  if (diff < DAY_MS) return t("{{count}} hours ago", { count: Math.floor(diff / HOUR_MS) });
+  if (diff < 7 * DAY_MS) return t("{{count}} days ago", { count: Math.floor(diff / DAY_MS) });
+
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
+};

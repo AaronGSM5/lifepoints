@@ -1,10 +1,8 @@
-import { Alert } from "react-native";
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { authClient } from "@/api/client/authClient";
+import { authClient, authErrorKey } from "@/api/client/authClient";
 import LoginScreen from "@/app/auth/login";
 
 const mockLogin = jest.fn();
@@ -53,7 +51,6 @@ const fillAndSubmitForm = async (mailInput, passwordInput, loginButton) => {
 describe("LoginScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(Alert, "alert").mockImplementation(() => {});
 
     jest.spyOn(console, "log").mockImplementation(() => {});
     jest.spyOn(console, "error").mockImplementation(() => {});
@@ -105,27 +102,40 @@ describe("LoginScreen", () => {
     });
   });
 
-  it("should show alert on wrong credentials", async () => {
+  it("should show an inline error on wrong credentials", async () => {
     authClient.signIn.email.mockResolvedValueOnce({
       data: null,
       error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 }
     });
-    const { mailInput, passwordInput, loginButton } = await setup();
+    authErrorKey.mockReturnValueOnce("Invalid email or password.");
+    const { mailInput, passwordInput, loginButton, findByText } = await setup();
     await fillAndSubmitForm(mailInput, passwordInput, loginButton);
 
-    await waitFor(() => {
-      expect(Alert.alert).toHaveBeenCalled();
-      expect(mockLogin).not.toHaveBeenCalled();
-    });
+    expect(await findByText("Invalid email or password.")).toBeTruthy();
+    expect(mockLogin).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("should show alert if the request fails", async () => {
+  it("should show an inline error if the request fails", async () => {
     authClient.signIn.email.mockRejectedValueOnce(new Error("Network Error"));
-    const { mailInput, passwordInput, loginButton } = await setup();
+    const { mailInput, passwordInput, loginButton, findByText } = await setup();
     await fillAndSubmitForm(mailInput, passwordInput, loginButton);
 
-    await waitFor(() => {
-      expect(Alert.alert).toHaveBeenCalled();
+    expect(await findByText("Something went wrong. Please try again.")).toBeTruthy();
+  });
+
+  it("should clear the error once the user edits the input", async () => {
+    authClient.signIn.email.mockResolvedValueOnce({
+      data: null,
+      error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 }
     });
+    authErrorKey.mockReturnValueOnce("Invalid email or password.");
+    const { mailInput, passwordInput, loginButton, findByText, queryByText } = await setup();
+    await fillAndSubmitForm(mailInput, passwordInput, loginButton);
+    await findByText("Invalid email or password.");
+
+    await fireEvent.changeText(passwordInput, "Another123!");
+
+    expect(queryByText("Invalid email or password.")).toBeNull();
   });
 });
