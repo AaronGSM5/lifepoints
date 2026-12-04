@@ -5,6 +5,11 @@ import useStore from "@/store/useStore";
 
 const mockStartRun = jest.fn();
 const mockCompleteRun = jest.fn();
+const mockApiRequest = jest.fn();
+
+jest.mock("@/api/client/api", () => ({
+  apiRequest: (...args) => mockApiRequest(...args)
+}));
 
 jest.mock("@/api/runs/useRunMutations", () => ({
   useStartRun: () => ({ mutate: mockStartRun }),
@@ -31,6 +36,10 @@ const serverTask = { id: "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e", title: "Bed Boo
 describe("useTaskActions", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
+    // Implementierungen aus vorherigen Tests nicht mitschleppen
+    mockStartRun.mockReset();
+    mockCompleteRun.mockReset();
+    mockApiRequest.mockReset();
     await act(() => useStore.setState({ activeTaskIds: [], trackedTasks: {}, completedTaskIds: [], activities: [] }));
   });
 
@@ -67,6 +76,30 @@ describe("useTaskActions", () => {
 
     expect(mockStartRun).toHaveBeenCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
     expect(mockCompleteRun).not.toHaveBeenCalled();
+  });
+
+  it("adopts the already active run when starting returns task_already_active", async () => {
+    mockStartRun.mockImplementation((_vars, { onError }) => onError({ status: 409, code: "task_already_active" }));
+    mockApiRequest.mockResolvedValue({ data: [{ id: "run-existing" }] });
+    const { result } = await renderHook(() => useTaskActions());
+
+    await act(async () => result.current.trackTask(serverTask));
+
+    expect(mockApiRequest).toHaveBeenCalledWith(expect.stringContaining(`taskId=${serverTask.id}`));
+    expect(useStore.getState().trackedTasks[serverTask.id].runId).toBe("run-existing");
+  });
+
+  it("falls back to insta-complete when the stored run is gone", async () => {
+    mockStartRun.mockImplementationOnce((_vars, { onSuccess }) => onSuccess({ run: { id: "run-1" } }));
+    mockCompleteRun.mockImplementation((_vars, { onError }) => onError({ status: 404, code: "run_not_found" }));
+    const { result } = await renderHook(() => useTaskActions());
+    await act(() => result.current.trackTask(serverTask));
+
+    await act(() => {
+      result.current.completeTask(serverTask.id);
+    });
+
+    expect(mockStartRun).toHaveBeenLastCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
   });
 
   it("does not call the backend for local catalog tasks", async () => {
