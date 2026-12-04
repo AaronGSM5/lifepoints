@@ -220,6 +220,69 @@
     "magazine": {
       "name": "Magazine",
       "description": "Editorial list with big numbers and full descriptions."
+    },
+    "series1": "Series 1 · Classic",
+    "series2": "Series 2 · New approaches",
+    "previous": "Previous",
+    "next": "Next",
+    "orbitCore": "tasks in orbit",
+    "orbitHint": "Tap a planet to pull it into the center.",
+    "shuffleIdle": "Let chance decide",
+    "shuffleSpin": "Spin",
+    "shuffleAgain": "Spin again",
+    "shuffleHistory": "Recently drawn",
+    "column": {
+      "title": "Task",
+      "category": "Category",
+      "lp": "LP",
+      "done": "Done"
+    },
+    "bingoCount": "Bingos",
+    "bingoFields": "Fields",
+    "bingoJoker": "Joker",
+    "bingoHint": "Complete tasks in a row, column or diagonal. The card is reshuffled every day.",
+    "albumPage": "Page {{page}}",
+    "albumCollected": "{{done}} of {{total}} stickers collected",
+    "albumHint": "Swipe to turn the page. Every completed task adds a sticker.",
+    "orbit": {
+      "name": "Orbit",
+      "description": "Tasks circle the center like planets, tap one to bring it into focus."
+    },
+    "shuffle": {
+      "name": "Wheel of fortune",
+      "description": "Spin instead of choosing: chance suggests a task."
+    },
+    "table": {
+      "name": "Ranking",
+      "description": "Sortable table by LP, name, category or completions."
+    },
+    "board": {
+      "name": "Pinboard",
+      "description": "Categories as side-by-side columns, cards with tape."
+    },
+    "stories": {
+      "name": "Stories",
+      "description": "Each category is a story, its tasks play one after another."
+    },
+    "bingo": {
+      "name": "Bingo",
+      "description": "A 4×4 card of tasks, full lines make a bingo."
+    },
+    "treemap": {
+      "name": "LP map",
+      "description": "Area shows points: the more LP, the bigger the tile."
+    },
+    "wallet": {
+      "name": "Wallet",
+      "description": "Stacked cards in category colors, tap to pull one out."
+    },
+    "sidebar": {
+      "name": "Sidebar",
+      "description": "Categories in a side rail on the left, their tasks on the right."
+    },
+    "album": {
+      "name": "Sticker album",
+      "description": "Album pages per category, completed tasks become stickers."
     }
   }
 }

@@ -26,28 +26,37 @@ const CatalogVariantSheet = memo(({ visible, activeKey, onSelect, onClose }) => 
         </AppText>
         {CATALOG_VARIANTS.map((variant, index) => {
           const isActive = variant.key === activeKey;
+          const startsSeries = CATALOG_VARIANTS[index - 1]?.series !== variant.series;
           return (
-            <Pressable
-              key={variant.key}
-              onPress={() => onSelect(variant.key)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: isActive }}
-              style={({ pressed }) => [styles.row, isActive && styles.rowActive, pressed && styles.pressed]}
-            >
-              <AppText type="caption" bold style={[styles.number, isActive && styles.numberActive]}>
-                {padNumber(index + 1)}
-              </AppText>
-              <View style={[styles.iconBox, isActive && styles.iconBoxActive]}>
-                <Icon name={variant.icon} size={20} color={isActive ? MyTheme.primaryAccentText : MyTheme.text} />
-              </View>
-              <View style={styles.textBlock}>
-                <AppText bold>{t(`catalogVariants.${variant.key}.name`)}</AppText>
-                <AppText type="caption" numberOfLines={2}>
-                  {t(`catalogVariants.${variant.key}.description`)}
+            <React.Fragment key={variant.key}>
+              {startsSeries && (
+                <AppText type="caption" bold style={styles.seriesTitle}>
+                  {t(`catalogVariants.series${variant.series}`)}
                 </AppText>
-              </View>
-              {isActive && <Icon name="checkmarkCircle" size={22} color={MyTheme.primaryAccentText} outline={false} />}
-            </Pressable>
+              )}
+              <Pressable
+                onPress={() => onSelect(variant.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isActive }}
+                style={({ pressed }) => [styles.row, isActive && styles.rowActive, pressed && styles.pressed]}
+              >
+                <AppText type="caption" bold style={[styles.number, isActive && styles.numberActive]}>
+                  {padNumber(index + 1)}
+                </AppText>
+                <View style={[styles.iconBox, isActive && styles.iconBoxActive]}>
+                  <Icon name={variant.icon} size={20} color={isActive ? MyTheme.primaryAccentText : MyTheme.text} />
+                </View>
+                <View style={styles.textBlock}>
+                  <AppText bold>{t(`catalogVariants.${variant.key}.name`)}</AppText>
+                  <AppText type="caption" numberOfLines={2}>
+                    {t(`catalogVariants.${variant.key}.description`)}
+                  </AppText>
+                </View>
+                {isActive && (
+                  <Icon name="checkmarkCircle" size={22} color={MyTheme.primaryAccentText} outline={false} />
+                )}
+              </Pressable>
+            </React.Fragment>
           );
         })}
       </ScrollView>
@@ -62,6 +71,12 @@ const getStyles = (theme) =>
       paddingHorizontal: Spacing.md,
       paddingBottom: Spacing.lg,
       gap: Spacing.sm
+    },
+    seriesTitle: {
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+      marginTop: Spacing.sm,
+      paddingHorizontal: Spacing.sm
     },
     intro: {
       paddingHorizontal: Spacing.sm,

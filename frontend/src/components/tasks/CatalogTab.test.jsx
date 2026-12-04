@@ -95,12 +95,31 @@ describe("CatalogTab", () => {
     "renders the %s variant with the catalog tasks",
     async (key) => {
       await act(() => useStore.setState({ catalogVariant: key }));
-      const { getAllByText } = await render(<CatalogTab />);
+      const { getAllByText, queryAllByText, queryAllByLabelText } = await render(<CatalogTab />);
 
       expect(getAllByText(`catalogVariants.${key}.name`).length).toBeGreaterThan(0);
-      expect(getAllByText(/Bed Boost|Hydration|Kind Words/).length).toBeGreaterThan(0);
+      // Orbit zeigt Titel zunächst nur als Bedienhilfe-Label, das Glücksrad erst nach dem Drehen
+      const titles = /Bed Boost|Hydration|Kind Words/;
+      const visible =
+        queryAllByText(titles).length +
+        queryAllByLabelText(titles).length +
+        queryAllByText("catalogVariants.shuffleSpin").length;
+      expect(visible).toBeGreaterThan(0);
     }
   );
+
+  it("lands the wheel of fortune on a task after spinning", async () => {
+    jest.useFakeTimers();
+    await act(() => useStore.setState({ catalogVariant: "shuffle" }));
+    const { getByText, getAllByText } = await render(<CatalogTab />);
+
+    await fireEvent.press(getByText("catalogVariants.shuffleSpin"));
+    await act(() => jest.runAllTimers());
+
+    expect(getByText("catalogVariants.shuffleAgain")).toBeTruthy();
+    expect(getAllByText(/Bed Boost|Hydration|Kind Words/).length).toBeGreaterThan(0);
+    jest.useRealTimers();
+  });
 
   it("switches the variant through the bottom sheet and keeps the choice in the store", async () => {
     const { getByLabelText, getByText, queryByText, getAllByText } = await render(<CatalogTab />);

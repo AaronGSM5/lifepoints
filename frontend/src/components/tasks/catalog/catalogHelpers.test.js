@@ -1,14 +1,19 @@
 import {
+  bingoLines,
   buildBentoRows,
+  buildBingoBoard,
+  buildOrbit,
   buildPath,
+  buildTreemap,
   categoryTone,
+  chunk,
   countCompletions,
   groupByCategory,
   padNumber,
   pickTaskOfTheDay,
   shuffleForDay,
-  sortByCategory
-} from "./catalogHelpers";
+  sortByCategory,
+  sortTasks} from "./catalogHelpers";
 
 const task = (id, category, lifepoints = 50) => ({ id, title: `Task ${id}`, category, lifepoints });
 
@@ -79,5 +84,49 @@ describe("catalogHelpers", () => {
   it("pads numbers to two digits", () => {
     expect(padNumber(3)).toBe("03");
     expect(padNumber(12)).toBe("12");
+  });
+
+  it("chunks lists", () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+
+  it("sorts tasks by LP, title or completions", () => {
+    expect(sortTasks(tasks, "lp", "desc").map((t) => t.id)).toEqual(["e", "b", "a", "d", "c"]);
+    expect(sortTasks(tasks, "title", "asc").map((t) => t.id)).toEqual(["a", "b", "c", "d", "e"]);
+    const done = sortTasks(tasks, "done", "desc", { completedCounts: { d: 3, a: 1 } });
+    expect(done.slice(0, 2).map((t) => t.id)).toEqual(["d", "a"]);
+  });
+
+  it("builds a bingo board and fills missing fields with jokers", () => {
+    const board = buildBingoBoard(tasks, 3);
+    expect(board).toHaveLength(9);
+    expect(board[4].type).toBe("joker");
+    expect(board.filter((c) => c.type === "joker")).toHaveLength(4);
+  });
+
+  it("finds complete bingo lines, jokers count as done", () => {
+    const board = buildBingoBoard(tasks.slice(0, 2), 2); // a, b, joker, joker
+    expect(board.map((c) => c.type)).toEqual(["task", "task", "joker", "joker"]);
+    expect(bingoLines(board, () => false, 2)).toEqual([[2, 3]]);
+    expect(bingoLines(board, (t) => t.id === "a", 2)).toEqual(
+      expect.arrayContaining([
+        [2, 3],
+        [0, 2],
+        [0, 3]
+      ])
+    );
+  });
+
+  it("places tasks on two orbit rings starting at the top", () => {
+    const orbit = buildOrbit(tasks, 3);
+    expect(orbit.map((o) => o.ring)).toEqual([0, 0, 0, 1, 1]);
+    expect(orbit[0].angle).toBeCloseTo(-Math.PI / 2);
+    expect(orbit[3].angle).toBeCloseTo(-Math.PI / 2);
+  });
+
+  it("builds treemap rows weighted by LP", () => {
+    const map = buildTreemap(tasks, 1);
+    expect(map[0].category).toBe("health");
+    expect(map[0].rows.map((r) => r.weight)).toEqual([50, 25]);
   });
 });

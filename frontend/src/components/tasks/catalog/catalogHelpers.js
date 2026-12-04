@@ -67,8 +67,9 @@ const seededRandom = (seed) => {
 };
 
 // Mischt die Tasks für einen Kalendertag (lokale Zeit) immer gleich
-export const shuffleForDay = (tasks = [], date = new Date()) => {
-  const random = seededRandom(hashString(dayKey(date)));
+// Mischt Tasks mit einem festen Startwert immer gleich
+export const shuffleWithSeed = (tasks = [], seed = "") => {
+  const random = seededRandom(hashString(seed));
   const result = [...tasks];
   for (let i = result.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
@@ -76,6 +77,8 @@ export const shuffleForDay = (tasks = [], date = new Date()) => {
   }
   return result;
 };
+
+export const shuffleForDay = (tasks = [], date = new Date()) => shuffleWithSeed(tasks, dayKey(date));
 
 // „Task des Tages“: bevorzugt einen Task, der weder getrackt noch schon erledigt ist
 export const pickTaskOfTheDay = (tasks = [], { date = new Date(), trackedIds, completedCounts } = {}) => {
@@ -121,3 +124,70 @@ export const buildPath = (tasks = []) =>
     .map(({ task }, index) => ({ task, step: index + 1, offset: PATH_OFFSETS[index % PATH_OFFSETS.length] }));
 
 export const padNumber = (value) => String(value).padStart(2, "0");
+
+export const chunk = (items = [], size = 1) => {
+  const result = [];
+  for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
+  return result;
+};
+
+// Tabelle: sortiert nach LP, Titel, Kategorie oder Anzahl Abschlüsse; bei Gleichstand nach Titel
+const SORT_VALUES = {
+  lp: (task) => taskLp(task),
+  title: (task, ctx) => ctx.translate(task.title),
+  category: (task, ctx) => ctx.translate(primaryCategory(task)),
+  done: (task, ctx) => ctx.completedCounts?.[String(task.id)] ?? 0
+};
+export const sortTasks = (tasks = [], key = "lp", direction = "desc", ctx = {}) => {
+  const context = { translate: (value) => String(value ?? ""), ...ctx };
+  const valueOf = SORT_VALUES[key] ?? SORT_VALUES.lp;
+  const sign = direction === "asc" ? 1 : -1;
+  const compare = (a, b) => (typeof a === "number" ? a - b : String(a).localeCompare(String(b)));
+  return [...tasks].sort(
+    (a, b) =>
+      sign * compare(valueOf(a, context), valueOf(b, context)) ||
+      context.translate(a.title).localeCompare(context.translate(b.title))
+  );
+};
+
+// Bingo: size × size Felder; fehlende Tasks werden zu Jokern (gelten als erledigt), der erste ab Feld 5
+export const buildBingoBoard = (tasks = [], size = 4) => {
+  const total = size * size;
+  const cells = tasks.slice(0, total).map((task) => ({ type: "task", task }));
+  let jokerIndex = Math.min(size + 1, cells.length);
+  while (cells.length < total) {
+    cells.splice(jokerIndex, 0, { type: "joker" });
+    jokerIndex = cells.length;
+  }
+  return cells;
+};
+
+// Alle vollständigen Linien (Zeilen, Spalten, beide Diagonalen) als Listen von Feld-Indizes
+export const bingoLines = (cells = [], isDone = () => false, size = 4) => {
+  const lines = [];
+  for (let r = 0; r < size; r += 1) lines.push(Array.from({ length: size }, (_, c) => r * size + c));
+  for (let c = 0; c < size; c += 1) lines.push(Array.from({ length: size }, (_, r) => r * size + c));
+  lines.push(Array.from({ length: size }, (_, i) => i * size + i));
+  lines.push(Array.from({ length: size }, (_, i) => i * size + (size - 1 - i)));
+  const done = (index) => cells[index]?.type === "joker" || (cells[index] && isDone(cells[index].task));
+  return lines.filter((line) => line.every(done));
+};
+
+// Orbit: bis zu 6 Tasks auf dem inneren Ring, der Rest außen; Winkel gleichmäßig, Start oben
+export const buildOrbit = (tasks = [], innerCount = 6) => {
+  const inner = tasks.slice(0, innerCount);
+  const outer = tasks.slice(innerCount);
+  const place = (list, ring) =>
+    list.map((task, index) => ({ task, ring, angle: -Math.PI / 2 + (index * 2 * Math.PI) / list.length }));
+  return [...place(inner, 0), ...place(outer, 1)];
+};
+
+// Treemap: Kategorien als Blöcke, Tasks in Zeilen zu höchstens drei; Gewicht = LP
+export const buildTreemap = (tasks = [], perRow = 3) =>
+  groupByCategory(tasks).map((group) => ({
+    ...group,
+    rows: chunk(group.tasks, perRow).map((row) => ({
+      weight: row.reduce((sum, task) => sum + taskLp(task), 0),
+      items: row
+    }))
+  }));

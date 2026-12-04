@@ -220,6 +220,69 @@
     "magazine": {
       "name": "Magazin",
       "description": "Redaktionelle Liste mit großen Nummern und voller Beschreibung."
+    },
+    "series1": "Serie 1 · Klassisch",
+    "series2": "Serie 2 · Neue Ansätze",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "orbitCore": "Tasks im Orbit",
+    "orbitHint": "Tippe auf einen Planeten, um ihn ins Zentrum zu holen.",
+    "shuffleIdle": "Lass den Zufall entscheiden",
+    "shuffleSpin": "Drehen",
+    "shuffleAgain": "Nochmal drehen",
+    "shuffleHistory": "Zuletzt gezogen",
+    "column": {
+      "title": "Task",
+      "category": "Kategorie",
+      "lp": "LP",
+      "done": "Erl."
+    },
+    "bingoCount": "Bingos",
+    "bingoFields": "Felder",
+    "bingoJoker": "Joker",
+    "bingoHint": "Erledige Tasks in einer Reihe, Spalte oder Diagonale. Die Karte wird jeden Tag neu gemischt.",
+    "albumPage": "Seite {{page}}",
+    "albumCollected": "{{done}} von {{total}} Stickern gesammelt",
+    "albumHint": "Wische zum Umblättern. Jeder erledigte Task klebt einen Sticker ein.",
+    "orbit": {
+      "name": "Orbit",
+      "description": "Tasks kreisen als Planeten um die Mitte, antippen holt sie ins Zentrum."
+    },
+    "shuffle": {
+      "name": "Glücksrad",
+      "description": "Drehen statt wählen: Der Zufall schlägt dir einen Task vor."
+    },
+    "table": {
+      "name": "Rangliste",
+      "description": "Sortierbare Tabelle nach LP, Name, Kategorie oder Erledigungen."
+    },
+    "board": {
+      "name": "Pinnwand",
+      "description": "Kategorien als Spalten nebeneinander, Karten mit Klebeband."
+    },
+    "stories": {
+      "name": "Stories",
+      "description": "Jede Kategorie als Story, die Tasks laufen nacheinander ab."
+    },
+    "bingo": {
+      "name": "Bingo",
+      "description": "4×4-Karte aus Tasks, volle Reihen ergeben ein Bingo."
+    },
+    "treemap": {
+      "name": "LP-Karte",
+      "description": "Fläche zeigt Punkte: Je mehr LP, desto größer die Kachel."
+    },
+    "wallet": {
+      "name": "Wallet",
+      "description": "Gestapelte Karten in Kategorie-Farben, antippen zieht eine heraus."
+    },
+    "sidebar": {
+      "name": "Seitenleiste",
+      "description": "Links die Kategorien als Leiste, rechts deren Tasks."
+    },
+    "album": {
+      "name": "Sammelalbum",
+      "description": "Albumseiten pro Kategorie, erledigte Tasks werden zu Stickern."
     }
   }
 }
