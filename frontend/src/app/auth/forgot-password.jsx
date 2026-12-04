@@ -82,7 +82,7 @@ export default function ForgotPasswordScreen() {
                 <AppInput
                   value={emailInput}
                   onChangeText={handleEmailChange}
-                  placeholder="E-Mail"
+                  placeholder={t("Email")}
                   bottomMargin={false}
                   keyboardType="email-address"
                   autoCapitalize="none"

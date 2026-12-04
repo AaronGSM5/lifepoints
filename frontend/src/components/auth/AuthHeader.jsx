@@ -24,11 +24,11 @@ const AuthHeader = memo(({ title, subtitle, showImageLogo = false }) => {
       </View>
 
       {showImageLogo ? (
-          <AppImage
-            source={require("@/../public/assets/lifepointsLogo.png")}
-            style={styles.logoImage}
-            contentFit="contain"
-          />
+        <AppImage
+          source={require("@/../public/assets/lifepointsLogo.png")}
+          style={styles.logoImage}
+          contentFit="contain"
+        />
       ) : (
         <AppText type="h1" style={styles.headerText}>
           {title}

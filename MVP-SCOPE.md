@@ -4,7 +4,7 @@ Stand: 2026-12-01 · Branch `feature/mvp`
 
 Ziel des MVP: der erste echte Testlauf mit dem Kern-Loop **Anmelden → Task tracken → abhaken → LP/XP/Level → teilen & Freunden folgen**.
 
-Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features außerhalb des MVP sind hier aus dem Code entfernt (Screens, Komponenten, Hooks, Store-Teile, Übersetzungen, Tests). Der volle Funktionsumfang liegt weiterhin auf `develop`.
+Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features außerhalb des MVP sind hier aus dem Code entfernt (Screens, Komponenten, Hooks, Store-Teile, Übersetzungen, Tests). Der Branch `develop` enthält inzwischen denselben MVP-Stand; der volle Funktionsumfang steht nur noch in der Git-Historie vor dem MVP-Umbau.
 
 ## DRIN (Core Loop)
 
@@ -24,7 +24,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 
 ## Nicht in diesem Branch
 
-Entfernt, weil sie nicht zum Core Loop gehören (vollständig auf `develop` vorhanden):
+Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP-Umbau vorhanden):
 
 - **Später (V1.1):** Shop und Rewards, Routinen, Trophäen, Customizables (Frames-Screen, Loot), Profil-Statistiken, Onboarding-Checkliste, Push-Benachrichtigungen, Communities, Kommentare, Event-Banner und „For You“, Farbthemes/App-Icon, Task-Vorschläge, „Done Tasks“ im Today-Tab
 - **Raus (Over-Engineering für den MVP):** Chats, Video-Posts und Reels, Loot-Truhen, Melden/Löschen-Sheet, Lesezeichen, globale Suche, Catalog-Suchfeld, Substeps, Abo, verknüpfte Dienste, Cache-Eintrag, Onboarding-Fragebogen, Dev-Menü

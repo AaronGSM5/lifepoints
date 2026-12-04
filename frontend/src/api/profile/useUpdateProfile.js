@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { apiRequest } from "../client/api";
 import { mapMe, toUpdateMeBody } from "./profileMappers";
 import { profileKeys } from "./profileOptions";
+import { apiRequest } from "../client/api";
 
 // PATCH /me: Name, Benutzername und Bio
 export const useUpdateProfile = () => {

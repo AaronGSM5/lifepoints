@@ -162,7 +162,7 @@ export default function RegisterScreen() {
               onChangeText={handleEmailChange}
               onFocus={() => setEmailTouched(false)}
               onBlur={() => setEmailTouched(true)}
-              placeholder="E-Mail"
+              placeholder={t("Email")}
               bottomMargin={false}
               keyboardType="email-address"
               autoCapitalize="none"

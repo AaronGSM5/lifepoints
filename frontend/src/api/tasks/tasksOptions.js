@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { apiRequest } from "../client/api";
 import { isServerId, mapTask } from "./tasksMappers";
+import { apiRequest } from "../client/api";
 
 export const tasksKeys = {
   all: ["tasks"],
