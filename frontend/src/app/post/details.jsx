@@ -1,4 +1,261 @@
-// TDD-Stub (Schritt 2): nur Signatur, Logik folgt nach dem Freeze
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Image, KeyboardAvoidingView, Platform, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useRouter } from "expo-router";
+
+import FormError from "@/components/auth/FormError";
+import { Icon } from "@/components/icons/Icon";
+import ScreenWrapper from "@/components/layout/ScreenWrapper";
+import ShareButtons from "@/components/post/ShareButtons";
+import AppIconButton from "@/components/ui/AppIconButton";
+import AppText from "@/components/ui/AppText";
+import Avatar from "@/components/ui/Avatar";
+import { Spacing } from "@/constants/Spacing";
+import { useAppTheme } from "@/hooks/useAppTheme";
+import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
+import useStore from "@/store/useStore";
+import { CAPTION_MAX_LENGTH, getRecentlyCompletedTasks } from "@/utils/postHelpers";
+
+const IMAGE_CARD_SHARE = 0.4;
+const COMPACT_IMAGE_SIZE = 64;
+const SHARE_BAR_HEIGHT = 64;
+const SHARE_BAR_OFFSET = 12;
+
+const formatTime = (iso) => {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+};
+
+// Screen 2 von „Post erstellen“: Beschreibung schreiben und für Freunde oder öffentlich teilen.
+// MVP: Der Post wird lokal gespeichert (addPost), bis die App den Posts-Endpoint nutzt.
 export default function PostDetailsScreen() {
-  return null;
+  const router = useRouter();
+  const MyTheme = useAppTheme();
+  const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
+  const { t } = useTranslation("post");
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const isKeyboardVisible = useKeyboardVisible();
+
+  const postDraft = useStore((state) => state.postDraft);
+  const activities = useStore((state) => state.activities);
+  const profile = useStore((state) => state.profile);
+  const addPost = useStore((state) => state.addPost);
+  const setPostDraftCaption = useStore((state) => state.setPostDraftCaption);
+  const clearPostDraft = useStore((state) => state.clearPostDraft);
+
+  const [postingVisibility, setPostingVisibility] = useState(null);
+  const [error, setError] = useState(null);
+
+  // Gewählter Task muss weiterhin in den letzten 24 h erledigt sein
+  const task = useMemo(
+    () => getRecentlyCompletedTasks(activities).find((entry) => String(entry.id) === String(postDraft.taskId)) ?? null,
+    [activities, postDraft.taskId]
+  );
+  const isDraftValid = Boolean(postDraft.media?.uri) && task !== null;
+
+  useEffect(() => {
+    // Direkt geöffnet (Deep Link, Neustart) oder Task inzwischen zu alt: zurück zur Auswahl
+    if (!isDraftValid && postingVisibility === null) router.replace("/post/create");
+  }, [isDraftValid, postingVisibility, router]);
+
+  const handleShare = useCallback(
+    (visibility) => {
+      setError(null);
+      setPostingVisibility(visibility);
+      try {
+        addPost({
+          id: `post-${Date.now()}`,
+          type: "image",
+          username: profile?.username,
+          avatar: profile?.avatar || undefined,
+          badge: profile?.activeStatusBadge || undefined,
+          description: postDraft.caption.trim(),
+          image: postDraft.media.uri,
+          taskId: task.id,
+          taskName: task.title,
+          taskPoints: task.points,
+          isPublic: visibility === "public",
+          initialLikes: 0,
+          createdAt: new Date().toISOString()
+        });
+        clearPostDraft();
+        router.dismissAll();
+        router.replace("/home");
+      } catch (err) {
+        console.error("Post erstellen fehlgeschlagen:", err);
+        setError(t("Your post could not be shared. Please try again."));
+        setPostingVisibility(null);
+      }
+    },
+    [addPost, clearPostDraft, postDraft, profile, router, t, task]
+  );
+
+  if (!isDraftValid) return null;
+
+  const chip = (
+    <View style={styles.chip}>
+      <Icon name={task.icon || "tasks"} size={18} color={MyTheme.primaryAccent} />
+      <View style={styles.chipText}>
+        <AppText bold numberOfLines={1}>
+          {task.title}
+        </AppText>
+        <AppText type="caption" style={styles.muted}>
+          {`${t("Completed today")}, ${formatTime(task.completedAt)}`}
+        </AppText>
+      </View>
+      <AppText bold style={styles.points}>{`+${task.points} LP`}</AppText>
+    </View>
+  );
+
+  return (
+    <ScreenWrapper variant="plain" scrollable={false}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={styles.topBar}>
+          <AppIconButton icon="back" accessibilityLabel={t("Back")} onPress={() => router.back()} />
+          <AppText bold style={styles.topTitle}>
+            {t("New post")}
+          </AppText>
+          <View style={styles.topSpacer} />
+        </View>
+
+        {!isKeyboardVisible && (
+          <View style={[styles.imageCard, { height: height * IMAGE_CARD_SHARE }]}>
+            <Image testID="post-image" source={{ uri: postDraft.media.uri }} style={styles.image} resizeMode="cover" />
+            <View style={styles.chipOverlay}>{chip}</View>
+          </View>
+        )}
+
+        <View style={[styles.captionCard, isKeyboardVisible && styles.captionCardCompact]}>
+          <View style={styles.author}>
+            <Avatar source={profile?.avatar || undefined} name={profile?.name || profile?.username} size="small" />
+            <AppText bold>{profile?.username}</AppText>
+          </View>
+          <View style={styles.captionRow}>
+            {isKeyboardVisible && (
+              <Image
+                testID="post-image-compact"
+                source={{ uri: postDraft.media.uri }}
+                style={styles.compactImage}
+                resizeMode="cover"
+              />
+            )}
+            <TextInput
+              value={postDraft.caption}
+              onChangeText={setPostDraftCaption}
+              placeholder={t("Write a caption...")}
+              placeholderTextColor={MyTheme.muted}
+              multiline
+              maxLength={CAPTION_MAX_LENGTH}
+              style={[styles.input, { color: MyTheme.text }]}
+              accessibilityLabel={t("Caption")}
+            />
+          </View>
+          <AppText type="caption" style={styles.counter}>
+            {`${postDraft.caption.length} / ${CAPTION_MAX_LENGTH}`}
+          </AppText>
+          <FormError message={error} />
+        </View>
+
+        <ShareButtons
+          onShare={handleShare}
+          loadingVisibility={postingVisibility}
+          style={[styles.shareBar, { marginBottom: isKeyboardVisible ? Spacing.sm : SHARE_BAR_OFFSET + insets.bottom }]}
+        />
+      </KeyboardAvoidingView>
+    </ScreenWrapper>
+  );
 }
+
+const getStyles = (theme) =>
+  StyleSheet.create({
+    flex: {
+      flex: 1,
+      gap: Spacing.md
+    },
+    topBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      height: 44
+    },
+    topTitle: {
+      flex: 1,
+      textAlign: "center"
+    },
+    topSpacer: {
+      width: 24
+    },
+    imageCard: {
+      borderRadius: 24,
+      overflow: "hidden",
+      backgroundColor: theme.primary
+    },
+    image: {
+      ...StyleSheet.absoluteFillObject
+    },
+    chipOverlay: {
+      position: "absolute",
+      left: Spacing.sm,
+      right: Spacing.sm,
+      bottom: Spacing.sm
+    },
+    chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.sm,
+      padding: Spacing.sm,
+      borderRadius: Spacing.borderRadius.md,
+      backgroundColor: theme.isDark ? "rgba(15, 23, 41, 0.8)" : theme.glas
+    },
+    chipText: {
+      flex: 1
+    },
+    points: {
+      color: theme.primaryAccent
+    },
+    muted: {
+      color: theme.muted
+    },
+    captionCard: {
+      flex: 1,
+      minHeight: 120,
+      padding: Spacing.md,
+      gap: Spacing.sm,
+      borderRadius: Spacing.borderRadius.lg,
+      backgroundColor: theme.glas,
+      borderWidth: 1,
+      borderColor: theme.inputBorder
+    },
+    captionCardCompact: {
+      minHeight: 0
+    },
+    author: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.sm
+    },
+    captionRow: {
+      flex: 1,
+      flexDirection: "row",
+      gap: Spacing.sm
+    },
+    compactImage: {
+      width: COMPACT_IMAGE_SIZE,
+      height: COMPACT_IMAGE_SIZE,
+      borderRadius: Spacing.borderRadius.md
+    },
+    input: {
+      flex: 1,
+      fontSize: 15,
+      textAlignVertical: "top"
+    },
+    counter: {
+      alignSelf: "flex-end",
+      color: theme.muted
+    },
+    shareBar: {
+      height: SHARE_BAR_HEIGHT
+    }
+  });

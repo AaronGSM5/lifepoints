@@ -1,7 +1,75 @@
-// TDD-Stub (Schritt 2): nur Signaturen, Logik folgt nach dem Freeze
-export const CAPTION_MAX_LENGTH = undefined;
-export const getRecentlyCompletedTasks = () => [];
-export const buildTaskMenuSections = () => ({ recent: [], all: [] });
-export const filterTasksByQuery = () => [];
-export const canContinueToDetails = () => undefined;
-export const getCreatePostLayout = () => ({});
+// Logik für „Post erstellen“ (Screen 1: Bild und Task, Screen 2: Beschreiben und teilen)
+
+// Wie CreatePostBody.caption im Backend
+export const CAPTION_MAX_LENGTH = 500;
+
+// Posten ist nur mit einem eigenen, in den letzten 24 Stunden erledigten Task möglich
+export const POST_TASK_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+// Maße aus dem Ticket (Referenz iPhone 14); alles Weitere ergibt sich aus Bildschirm und Safe-Area
+const PREVIEW_ASPECT = 5 / 4; // Höhe zu Breite (Feed-Format 4:5)
+const PREVIEW_MAX_SHARE = 0.55;
+const GALLERY_COLUMNS = 4;
+const GALLERY_GAP = 2;
+const GALLERY_HEADER_HEIGHT = 36;
+const ACTION_BAR_HEIGHT = 64;
+const ACTION_BAR_OFFSET = 12;
+
+// Zuletzt erledigte Tasks aus der Activity-History: ein Eintrag pro Task (neueste Erledigung), neueste zuerst
+export const getRecentlyCompletedTasks = (activities, now = Date.now()) => {
+  const byTask = new Map();
+
+  for (const entry of activities ?? []) {
+    if (entry?.taskId === undefined || entry?.taskId === null) continue;
+    const completedAt = new Date(entry.time).getTime();
+    const age = now - completedAt;
+    if (Number.isNaN(completedAt) || age < 0 || age > POST_TASK_WINDOW_MS) continue;
+
+    const key = String(entry.taskId);
+    const known = byTask.get(key);
+    if (known && new Date(known.completedAt).getTime() >= completedAt) continue;
+
+    byTask.set(key, {
+      id: entry.taskId,
+      title: entry.title,
+      icon: entry.icon,
+      points: entry.points,
+      completedAt: entry.time
+    });
+  }
+
+  return [...byTask.values()].sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+};
+
+// Abschnitte des Task-Menüs: erledigte Tasks wählbar, der übrige Katalog ausgegraut
+export const buildTaskMenuSections = ({ activities, catalog, now = Date.now() }) => {
+  const recent = getRecentlyCompletedTasks(activities, now).map((task) => ({ ...task, disabled: false }));
+  const recentIds = new Set(recent.map((task) => String(task.id)));
+
+  const all = (catalog ?? [])
+    .filter((task) => !recentIds.has(String(task.id)))
+    .map((task) => ({ id: task.id, title: task.title, icon: task.icon, points: task.lp, disabled: true }));
+
+  return { recent, all };
+};
+
+export const filterTasksByQuery = (tasks, query) => {
+  const needle = (query ?? "").trim().toLocaleLowerCase();
+  if (!needle) return tasks;
+  return tasks.filter((task) => (task.title ?? "").toLocaleLowerCase().includes(needle));
+};
+
+export const canContinueToDetails = ({ media, taskId } = {}) =>
+  Boolean(media?.uri) && taskId !== undefined && taskId !== null;
+
+// Layout von Screen 1: Vorschau 4:5 (höchstens 55 % der Höhe), 4 Galerie-Spalten, schwebende Leiste
+export const getCreatePostLayout = ({ width, height, insets }) => ({
+  previewHeight: Math.min(width * PREVIEW_ASPECT, height * PREVIEW_MAX_SHARE),
+  tileSize: (width - (GALLERY_COLUMNS - 1) * GALLERY_GAP) / GALLERY_COLUMNS,
+  galleryGap: GALLERY_GAP,
+  galleryColumns: GALLERY_COLUMNS,
+  galleryHeaderHeight: GALLERY_HEADER_HEIGHT,
+  actionBarHeight: ACTION_BAR_HEIGHT,
+  actionBarOffset: ACTION_BAR_OFFSET + (insets?.bottom ?? 0),
+  galleryBottomPadding: ACTION_BAR_HEIGHT + ACTION_BAR_OFFSET + (insets?.bottom ?? 0)
+});

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { createDataSlice } from './slices/createDataSlice';
 import { createFeedSlice } from './slices/createFeedSlice';
+import { createPostDraftSlice } from './slices/createPostDraftSlice';
 import { createProfileSlice } from './slices/createProfileSlice';
 import { createQuestSlice } from './slices/createQuestSlice';
 import { createUISlice } from './slices/createUISlice';
@@ -46,6 +47,8 @@ const useStore = create(
         ...createProfileSlice(set, get, api),
         ...createQuestSlice(set, get, api),
         ...createFeedSlice(set, get, api),
+        // Entwurf „Post erstellen“: absichtlich nicht in partialize (nicht gespeichert)
+        ...createPostDraftSlice(set, get, api),
       }),
       {
         name: 'lifepoints-storage',
