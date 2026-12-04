@@ -3,13 +3,15 @@ import { Platform, UIManager, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import * as NavigationBar from "expo-navigation-bar";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 
 import { authClient } from "@/api/client/authClient";
+import { queryClient } from "@/api/client/queryClient";
+import { clearLocalSession } from "@/api/client/session";
 import { ErrorFallback } from "@/components/ErrorFallback";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
@@ -74,8 +76,6 @@ const TopNotchMask = memo(() => {
 });
 TopNotchMask.displayName = "TopNotchMask";
 
-const queryClient = new QueryClient();
-
 if (typeof window !== "undefined") {
   window.__TANSTACK_QUERY_CLIENT__ = queryClient;
 }
@@ -124,7 +124,7 @@ export default function RootLayout() {
         if (data?.user?.emailVerified) {
           useStore.getState().login();
         } else {
-          useStore.getState().logout();
+          clearLocalSession();
         }
       } catch {
         // Backend nicht erreichbar: letzten bekannten Login-Status behalten
