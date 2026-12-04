@@ -1,3 +1,5 @@
+import useStore from "@/store/useStore";
+
 import { authCredentials, authHeaders } from "./authClient";
 import { API_URL } from "./config";
 import { clearLocalSession } from "./session";
@@ -30,8 +32,9 @@ export async function apiRequest(endpoint, options = {}) {
       credentials: authCredentials
     });
 
-    // Session abgelaufen oder ungültig: zurück zum Login
-    if (response.status === 401) {
+    // Session abgelaufen oder ungültig: zurück zum Login.
+    // Nur einmal aufräumen, auch wenn mehrere parallele Requests gleichzeitig 401 bekommen.
+    if (response.status === 401 && useStore.getState().isAuthenticated) {
       clearLocalSession();
     }
 

@@ -41,6 +41,8 @@ export default function SecurityScreen() {
 
   const updatePassword = useCallback((field, value) => {
     setPasswords((current) => ({ ...current, [field]: value }));
+    // Die Lösch-Rückfrage gilt für das eingegebene Passwort: ändert es sich, muss neu bestätigt werden
+    if (field === "current") setIsConfirmingDelete(false);
     setPasswordError(null);
     setIsPasswordChanged(false);
     setDeleteError(null);
@@ -92,14 +94,15 @@ export default function SecurityScreen() {
       const { error } = await authClient.deleteUser({ password: passwords.current });
       if (error) {
         setDeleteError(t(`auth:${authErrorKey(error)}`));
+        setIsDeleting(false);
         return;
       }
+      // Kein setIsDeleting(false) nach Erfolg: der Screen wird durch die Navigation verlassen
       clearLocalSession();
       router.replace("/auth/login");
     } catch (error) {
       console.error("Konto löschen fehlgeschlagen:", error);
       setDeleteError(t("auth:Something went wrong. Please try again."));
-    } finally {
       setIsDeleting(false);
     }
   }, [passwords, t]);
@@ -181,7 +184,10 @@ export default function SecurityScreen() {
                 variant={"ghost"}
                 style={styles.confirmButton}
                 disabled={isDeleting}
-                onPress={() => setIsConfirmingDelete(false)}
+                onPress={() => {
+                  setIsConfirmingDelete(false);
+                  setDeleteError(null);
+                }}
               />
               <AppButton
                 title={t("Delete forever")}

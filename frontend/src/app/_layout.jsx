@@ -120,7 +120,9 @@ export default function RootLayout() {
     // Gespeicherte better-auth-Session prüfen (Konten liegen im eigenen Backend)
     const checkSession = async () => {
       try {
-        const { data } = await authClient.getSession();
+        const { data, error } = await authClient.getSession();
+        // Serverfehler (z. B. 500) sind kein Logout: Status behalten, nur eine fehlende Session meldet ab
+        if (error) return;
         if (data?.user?.emailVerified) {
           useStore.getState().login();
         } else {

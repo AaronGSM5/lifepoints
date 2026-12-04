@@ -93,4 +93,29 @@ describe("SecurityScreen", () => {
     expect(queryByRole("button", { name: "Delete forever" })).toBeNull();
     expect(authClient.deleteUser).not.toHaveBeenCalled();
   });
+
+  it("closes the delete confirmation when the current password changes", async () => {
+    const { current, getByRole, findByRole, queryByRole } = await setup();
+    await fireEvent.changeText(current, "sehr-geheim-123");
+    await fireEvent.press(getByRole("button", { name: "Permanently delete account" }));
+    await findByRole("button", { name: "Delete forever" });
+
+    await fireEvent.changeText(current, "");
+
+    expect(queryByRole("button", { name: "Delete forever" })).toBeNull();
+    expect(authClient.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps the confirmation open and shows the error when deleting fails", async () => {
+    authClient.deleteUser.mockResolvedValueOnce({ data: null, error: { code: "INVALID_PASSWORD", status: 400 } });
+    const { current, getByRole, findByRole, findByText } = await setup();
+    await fireEvent.changeText(current, "falsch");
+    await fireEvent.press(getByRole("button", { name: "Permanently delete account" }));
+    await fireEvent.press(await findByRole("button", { name: "Delete forever" }));
+
+    expect(await findByText("auth:Something went wrong. Please try again.")).toBeTruthy();
+    expect(getByRole("button", { name: "Delete forever" })).toBeEnabled();
+    expect(clearLocalSession).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
 });
