@@ -47,6 +47,7 @@ const openTaskMenu = async () => {
   return screen.findByTestId("task-picker-header");
 };
 
+// Ticket Screen 1 „Bild und Task wählen“ (src/app/post/create.jsx). Galerie und Katalog sind gemockt, der Store ist echt.
 describe("CreatePostScreen (Bild und Task wählen)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -61,7 +62,10 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     });
   });
 
+  // Ticket „Galerie“: Fotos aus expo-media-library, neuestes zuerst, seitenweise, Berechtigung.
   describe("gallery", () => {
+    // Deckt ab: „Beim Öffnen ist das neueste Foto vorausgewählt“ (Fotos neuestes zuerst).
+    // Ablauf: Berechtigung erteilt → erstes Foto der ersten Seite landet im Entwurf und ist als gewählt markiert, das zweite nicht.
     it("loads photos and preselects the newest one", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
@@ -72,6 +76,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(screen.getByTestId("gallery-tile-p2")).not.toHaveAccessibilityState({ selected: true });
     });
 
+    // Deckt ab: Tippen auf ein Foto zeigt es in der Vorschau / wählt es.
+    // Ablauf: Tippen auf p3 → Entwurf enthält p3 mit Maßen; p3 markiert, p1 nicht mehr.
     it("selects another photo when it is tapped", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
@@ -86,6 +92,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(screen.getByTestId("gallery-tile-p1")).not.toHaveAccessibilityState({ selected: true });
     });
 
+    // Deckt ab: „Fotos werden seitenweise nachgeladen.“
+    // Ablauf: Ende der Liste erreicht → zweite Seite mit Cursor c1 geladen, p4 erscheint.
     it("loads the next page when scrolled to the end", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
@@ -99,6 +107,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(MediaLibrary.getAssetsAsync).toHaveBeenLastCalledWith(expect.objectContaining({ after: "c1" }));
     });
 
+    // Deckt ab: Zurück von Screen 2: gewähltes Bild bleibt (keine erneute Vorauswahl).
+    // Ablauf: Entwurf hat schon p2 → nach dem Laden bleibt p2 gewählt.
     it("keeps an image the user already picked instead of preselecting the newest", async () => {
       grantAccess();
       useStore.setState({ postDraft: { ...EMPTY_DRAFT, media: { uri: "file://photos/p2.jpg" } } });
@@ -109,20 +119,26 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(screen.getByTestId("gallery-tile-p2")).toHaveAccessibilityState({ selected: true });
     });
 
+    // Deckt ab: „Fehlt die Berechtigung, steht hier ein Hinweis mit Button ‚Zugriff erlauben‘.“
+    // Ablauf: Berechtigung verweigert → Hinweis, keine Fotos geladen; nach „Allow access“ mit Erlaubnis erscheinen die Fotos.
     it("asks for access when the gallery permission is missing", async () => {
       MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
       MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
       await render(<CreatePostScreen />);
 
+      // Erwartung: Hinweis statt Galerie, keine Fotos abgefragt
       expect(await screen.findByText("Allow access to your photos to choose an image.")).toBeTruthy();
       expect(MediaLibrary.getAssetsAsync).not.toHaveBeenCalled();
 
+      // Aktion: User erlaubt den Zugriff → Galerie lädt
       MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
       await fireEvent.press(screen.getByRole("button", { name: "Allow access" }));
 
       expect(await screen.findByTestId("gallery-tile-p1")).toBeTruthy();
     });
 
+    // Deckt ab: Entscheidung: Im Web gibt es keine Mediathek, stattdessen „Bild auswählen“ über expo-image-picker.
+    // Ablauf: Platform web → Button „Choose image“ öffnet den Picker, Ergebnis landet im Entwurf, Mediathek wird nicht abgefragt.
     it("uses the system picker on the web, where there is no photo library", async () => {
       jest.replaceProperty(Platform, "OS", "web");
       ImagePicker.launchImageLibraryAsync.mockResolvedValue({
@@ -138,7 +154,10 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     });
   });
 
+  // Ticket „Aktionsleiste“ und „Task-Menü“ im Zusammenspiel.
   describe("task and continue", () => {
+    // Deckt ab: „→“ deaktiviert, solange der Task fehlt.
+    // Ablauf: Bild vorausgewählt, kein Task → „Continue“ deaktiviert.
     it("keeps the arrow disabled until a task is chosen", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
@@ -147,22 +166,30 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     });
 
+    // Deckt ab: Kompletter Weg: Menü öffnen, erledigten Task wählen, aus dem Sheet weiter zu Screen 2.
+    // Ablauf: Menü öffnen, „Joggen“ wählen → Entwurf hat t-1; „Continue“ im Sheet-Kopf aktiv und führt zu /post/details.
     it("chooses a completed task in the menu and continues to the description", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
       await waitFor(() => expect(useStore.getState().postDraft.media).not.toBeNull());
 
+      // Aktion: Menü öffnen und einen erledigten Task wählen
       const header = await openTaskMenu();
       await fireEvent.press(screen.getByRole("button", { name: "Joggen" }));
+
+      // Erwartung: Task im Entwurf, Pfeil im Sheet-Kopf aktiv
 
       expect(useStore.getState().postDraft.taskId).toBe("t-1");
       const arrow = within(header).getByRole("button", { name: "Continue" });
       expect(arrow).toBeEnabled();
 
+      // Aktion + Erwartung: weiter zu Screen 2
       await fireEvent.press(arrow);
       expect(router.push).toHaveBeenCalledWith("/post/details");
     });
 
+    // Deckt ab: Nur in 24 h erledigte Tasks sind wählbar.
+    // Ablauf: „Müll sammeln“ (30 h alt) und „Fahrrad statt Auto“ (nie erledigt) sind deaktiviert; Tippen setzt keinen Task.
     it("shows tasks that were not completed in the last 24 h only as disabled", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
@@ -177,6 +204,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(useStore.getState().postDraft.taskId).toBeNull();
     });
 
+    // Deckt ab: Leerer Zustand mit Link zum Katalog.
+    // Ablauf: Keine Activities → „Go to catalog“ navigiert zu /tasks.
     it("leads to the catalog when nothing was completed", async () => {
       grantAccess();
       useStore.setState({ activities: [] });
@@ -188,6 +217,8 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(router.push).toHaveBeenCalledWith("/tasks");
     });
 
+    // Deckt ab: Edge-Case: leere Galerie, Task schon gewählt.
+    // Ablauf: Keine Fotos → „Continue“ bleibt deaktiviert.
     it("does not continue without an image", async () => {
       MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
       MediaLibrary.getAssetsAsync.mockReset();
@@ -200,7 +231,10 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     });
   });
 
+  // Ticket Topbar: „X“ zum Abbrechen, bei vorhandener Auswahl nachfragen (Entscheidung: Auswahl = gewählter Task).
   describe("cancel", () => {
+    // Deckt ab: Abbrechen ohne Auswahl: keine Rückfrage.
+    // Ablauf: Nur vorausgewähltes Bild → „Close“ schließt sofort, Entwurf ist leer.
     it("closes right away and clears the draft when no task was chosen", async () => {
       grantAccess();
       await render(<CreatePostScreen />);
@@ -212,20 +246,25 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       expect(useStore.getState().postDraft).toEqual(EMPTY_DRAFT);
     });
 
+    // Deckt ab: Abbrechen mit Auswahl: Rückfrage, weiter bearbeiten oder verwerfen.
+    // Ablauf: Task gewählt → „Close“ zeigt Rückfrage; „Keep editing“ behält alles; erneut „Close“ + „Discard“ schließt und leert den Entwurf.
     it("asks before discarding a post with a chosen task", async () => {
       grantAccess();
       useStore.setState({ postDraft: { ...EMPTY_DRAFT, taskId: "t-1" } });
       await render(<CreatePostScreen />);
       await waitFor(() => expect(useStore.getState().postDraft.media).not.toBeNull());
 
+      // Aktion: Schließen → Rückfrage statt sofortigem Schließen
       await fireEvent.press(screen.getByRole("button", { name: "Close" }));
       expect(screen.getByText("Discard post?")).toBeTruthy();
       expect(router.back).not.toHaveBeenCalled();
 
+      // Aktion: weiter bearbeiten → Rückfrage weg, Auswahl bleibt
       await fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
       expect(screen.queryByText("Discard post?")).toBeNull();
       expect(useStore.getState().postDraft.taskId).toBe("t-1");
 
+      // Aktion: erneut schließen und verwerfen → Screen zu, Entwurf leer
       await fireEvent.press(screen.getByRole("button", { name: "Close" }));
       await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
       expect(router.back).toHaveBeenCalledTimes(1);

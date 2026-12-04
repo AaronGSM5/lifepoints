@@ -16,6 +16,7 @@ const ACTIVITIES = [
   { id: "a2", taskId: "t-2", title: "Müll sammeln", points: 40, type: "gain", icon: "trash", time: hoursAgo(3) }
 ];
 
+// Ticket Screen 2 „Beschreiben und teilen“ (src/app/post/details.jsx). Scope „Nur UI und Flow“: Posten bleibt lokal über addPost.
 describe("PostDetailsScreen (Beschreiben und teilen)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -28,6 +29,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     });
   });
 
+  // Deckt ab: Bildkarte mit Task-Chip (Titel, +LP) und Beschreibungskarte mit Benutzername.
+  // Ablauf: Entwurf mit t-2 → Bild, „Müll sammeln“, „+40 LP“ und „mira.lp“ sichtbar, der andere Task nicht.
   it("shows the image with a chip for the chosen task", async () => {
     await render(<PostDetailsScreen />);
 
@@ -38,6 +41,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(screen.getByText("mira.lp")).toBeTruthy();
   });
 
+  // Deckt ab: Zähler „x / 500“, höchstens 500 Zeichen.
+  // Ablauf: Start „0 / 500“; „Hallo“ tippen → „5 / 500“, Text im Entwurf, Eingabefeld mit maxLength 500.
   it("counts the caption characters up to 500", async () => {
     await render(<PostDetailsScreen />);
     expect(screen.getByText("0 / 500")).toBeTruthy();
@@ -49,6 +54,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(screen.getByPlaceholderText("Write a caption...")).toHaveProp("maxLength", 500);
   });
 
+  // Deckt ab: Zurück und wieder vor: Beschreibung bleibt.
+  // Ablauf: Entwurf mit Text → Feld zeigt ihn, Zähler „8 / 500“.
   it("keeps a caption that was already written", async () => {
     useStore.setState({ postDraft: { ...DRAFT, caption: "Schon da" } });
     await render(<PostDetailsScreen />);
@@ -57,15 +64,20 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(screen.getByText("8 / 500")).toBeTruthy();
   });
 
+  // Deckt ab: Jeder Button postet sofort mit seiner Sichtbarkeit; danach zurück zum Feed (Entscheidung: /home).
+  // Ablauf: Für „Friends“ (isPublic false) und „Public“ (true): Post mit Bild, getrimmter Beschreibung, Task-Daten und Username; Entwurf leer; Stack geschlossen und /home.
   it.each([
     ["Friends", false],
     ["Public", true]
   ])("posts via „%s“ and goes back to the feed", async (button, isPublic) => {
+    // Vorbereitung: Beschreibung mit Leerzeichen am Rand
     useStore.setState({ postDraft: { ...DRAFT, caption: "  5 kg Müll gesammelt  " } });
     await render(<PostDetailsScreen />);
 
+    // Aktion: Teilen-Button drücken
     await fireEvent.press(screen.getByRole("button", { name: button }));
 
+    // Erwartung: genau ein Post mit allen Daten, Entwurf leer, zurück zum Feed
     const [post] = useStore.getState().myPosts;
     expect(post).toEqual(
       expect.objectContaining({
@@ -85,6 +97,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(router.replace).toHaveBeenCalledWith("/home");
   });
 
+  // Deckt ab: Beschreibung ist optional.
+  // Ablauf: Ohne Text „Public“ → Post mit leerer Beschreibung.
   it("allows posting without a caption", async () => {
     await render(<PostDetailsScreen />);
 
@@ -93,6 +107,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(useStore.getState().myPosts[0].description).toBe("");
   });
 
+  // Deckt ab: Topbar „←“: zurück zu Screen 1, Bild und Task bleiben gewählt.
+  // Ablauf: „Back“ → router.back, Entwurf unverändert, kein Post.
   it("goes back to the image selection and keeps image, task and caption", async () => {
     useStore.setState({ postDraft: { ...DRAFT, caption: "Entwurf" } });
     await render(<PostDetailsScreen />);
@@ -104,6 +120,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(useStore.getState().myPosts).toHaveLength(0);
   });
 
+  // Deckt ab: Tastatur offen: Bild schrumpft zur kleinen Vorschau, die Buttons bleiben sichtbar.
+  // Ablauf: useKeyboardVisible true → kompaktes Bild statt großem, beide Buttons da.
   it("shrinks the image next to the text while the keyboard is open and keeps the share buttons", async () => {
     useKeyboardVisible.mockReturnValue(true);
     await render(<PostDetailsScreen />);
@@ -114,6 +132,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(screen.getByRole("button", { name: "Public" })).toBeTruthy();
   });
 
+  // Deckt ab: Edge-Case: Screen 2 ohne vollständigen Entwurf (z. B. Deep Link, App-Neustart).
+  // Ablauf: Ohne Bild bzw. ohne Task → zurück zu /post/create, keine Buttons.
   it.each([
     ["without an image", { ...DRAFT, media: null }],
     ["without a task", { ...DRAFT, taskId: null }]
@@ -125,6 +145,8 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(screen.queryByRole("button", { name: "Public" })).toBeNull();
   });
 
+  // Deckt ab: Edge-Case: Task ist beim Schreiben älter als 24 h geworden (Backend würde ablehnen).
+  // Ablauf: Erledigung 25 h alt → zurück zu /post/create, kein Post.
   it("does not post a task that is no longer within the last 24 h", async () => {
     useStore.setState({
       activities: [{ ...ACTIVITIES[1], time: hoursAgo(25) }]

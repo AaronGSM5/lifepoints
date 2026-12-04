@@ -32,7 +32,10 @@ const setup = (props = {}) => {
   return utils.then((rendered) => ({ ...rendered, ...handlers }));
 };
 
+// Ticket „Task-Menü (Bottom-Sheet)“.
 describe("TaskPickerSheet", () => {
+  // Deckt ab: Zwei Abschnitte: „Zuletzt erledigt · 24 h“ oben, „Alle Tasks“ darunter.
+  // Ablauf: Beide Überschriften und alle vier Tasks sind sichtbar.
   it("lists recently completed tasks on top and all other tasks below", async () => {
     const { getByText, getByRole } = await setup();
 
@@ -43,11 +46,15 @@ describe("TaskPickerSheet", () => {
     }
   });
 
+  // Deckt ab: Erledigte Tasks zeigen die verdienten LP.
+  // Ablauf: In der Zeile „Müll sammeln“ steht „+40 LP“.
   it("shows the earned LP of a completed task", async () => {
     const { getByRole } = await setup();
     expect(within(getByRole("button", { name: "Müll sammeln" })).getByText("+40 LP")).toBeTruthy();
   });
 
+  // Deckt ab: Antippen wählt einen Task, das Sheet bleibt offen.
+  // Ablauf: Tippen → onSelectTask("t-2"), onClose wird nicht aufgerufen.
   it("selects a completed task and stays open", async () => {
     const { getByRole, onSelectTask, onClose } = await setup();
 
@@ -57,6 +64,8 @@ describe("TaskPickerSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  // Deckt ab: Entscheidung: nicht erledigte Tasks sind ausgegraut und nicht wählbar.
+  // Ablauf: Zeile ist deaktiviert, Tippen wählt nichts.
   it("greys out tasks that were not completed and does not select them", async () => {
     const { getByRole, onSelectTask } = await setup();
     const row = getByRole("button", { name: "Fahrrad statt Auto" });
@@ -66,6 +75,8 @@ describe("TaskPickerSheet", () => {
     expect(onSelectTask).not.toHaveBeenCalled();
   });
 
+  // Deckt ab: Gewählter Task ist markiert (Häkchen/Hervorhebung).
+  // Ablauf: selectedTaskId t-1 → Zeile „Joggen“ selected, andere nicht.
   it("marks the selected task", async () => {
     const { getByRole } = await setup({ selectedTaskId: "t-1" });
 
@@ -73,6 +84,8 @@ describe("TaskPickerSheet", () => {
     expect(getByRole("button", { name: "Müll sammeln" })).not.toHaveAccessibilityState({ selected: true });
   });
 
+  // Deckt ab: Suchfeld filtert beide Abschnitte.
+  // Ablauf: Eingabe „jo“ → „Joggen“ und „Joga am Morgen“ bleiben, die anderen verschwinden.
   it("filters both sections with the search field", async () => {
     const { getByPlaceholderText, getByRole, queryByRole } = await setup();
 
@@ -84,12 +97,16 @@ describe("TaskPickerSheet", () => {
     expect(queryByRole("button", { name: "Fahrrad statt Auto" })).toBeNull();
   });
 
+  // Deckt ab: Edge-Case: Suche ohne Treffer.
+  // Ablauf: Unbekannter Begriff → Hinweis „No matching tasks“.
   it("says so when the search finds nothing", async () => {
     const { getByPlaceholderText, getByText } = await setup();
     await fireEvent.changeText(getByPlaceholderText("Search tasks"), "schwimmen");
     expect(getByText("No matching tasks")).toBeTruthy();
   });
 
+  // Deckt ab: Offener Punkt „Leerer Zustand“: Hinweis mit Link zum Katalog.
+  // Ablauf: recent leer → Hinweistext; „Go to catalog“ ruft onBrowseCatalog auf.
   it("points to the catalog when nothing was completed in the last 24 h", async () => {
     const { getByText, getByRole, onBrowseCatalog } = await setup({ recent: [] });
 
@@ -98,6 +115,8 @@ describe("TaskPickerSheet", () => {
     expect(onBrowseCatalog).toHaveBeenCalledTimes(1);
   });
 
+  // Deckt ab: Task-Auswahl und „→“ fahren mit hoch und bilden den Kopf des Sheets; direkt weiter aus dem Menü.
+  // Ablauf: Im Kopf (testID task-picker-header) stehen der gewählte Task und „Continue“; Tippen ruft onContinue auf.
   it("has the task bar with the arrow as its header", async () => {
     const { getByTestId, onContinue } = await setup({ selectedTaskId: "t-1", canContinue: true });
     const header = getByTestId("task-picker-header");
@@ -107,6 +126,8 @@ describe("TaskPickerSheet", () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
+  // Deckt ab: „→“ im Kopf ist ohne Auswahl deaktiviert.
+  // Ablauf: canContinue false → Pfeil im Kopf deaktiviert, Tippen ruft nichts auf.
   it("disables the arrow in the header while it cannot continue", async () => {
     const { getByTestId, onContinue } = await setup();
     const arrow = within(getByTestId("task-picker-header")).getByRole("button", { name: "Continue" });

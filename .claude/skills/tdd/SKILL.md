@@ -31,12 +31,18 @@ Arbeite auf einem eigenen Branch (siehe `.claude/rules/git-workflow.md`), nie au
 ## 🤖 Schritt 2: Tests schreiben, Fehlschlag zeigen, STOPP
 
 1. Schreibe **ausschließlich Tests** für das erwartete Verhalten, inklusive Edge-Cases (leere Eingaben, Fehlerzustände, Grenzwerte, Berechtigungen). Ablage nach den Projektregeln (Screens aus `src/app/` → `frontend/__tests__/<bereich>/`, Backend-Integration → `backend/src/test/`).
-2. **Pro Verhalten mehrere Fälle** mit unterschiedlichen Werten, damit ein hart codierter Rückgabewert die Tests nicht besteht.
-3. Kein Produktionscode. **Einzige Ausnahme:** Würde ein Test sonst nur an einem Import-Fehler scheitern, darf ein Stub ohne Logik angelegt werden: Funktionen geben neutrale Werte zurück (`undefined`, `[]`, `{}`), Komponenten rendern `null`, Kommentar `// TDD-Stub (Schritt 2)`. So scheitern die Tests an Assertions statt an Exceptions. Neue Abhängigkeiten, die ein Test importiert (z. B. ein Expo-Paket), dürfen installiert werden. Jede Stub-Datei und jedes Paket dem User einzeln nennen.
-4. Führe die neuen Tests aus. Jeder neue Test muss **an einer Assertion** fehlschlagen, nicht an Syntax-, Import- oder Setup-Fehlern. Bereits grüne Tests ausdrücklich markieren (Verhalten existiert schon oder Test prüft nichts).
-5. Ausgabe an den User: Tabelle **Testname | Datei | Fehlermeldung (erste relevante Zeile)**, dazu die Liste der Edge-Cases und der Stubs.
-6. Committe die Tests (mit Stubs und neuen Paketen) und **pushe** sie, damit der User sie auf seiner Seite sieht. Commit-Message z. B. „Tests zur Prüfung: <Feature>“, **ohne** `TDD-Freeze`-Trailer. Das ist keine Freigabe: Die Tests gelten erst mit dem Freeze in Schritt 4 als abgenommen.
-7. **STOPP.** Frage: „Schritt 3: Bitte prüfe die Tests. Passen sie fachlich, fehlen Edge-Cases, sind die Assertions aussagekräftig? Änderungen sagen oder selbst vornehmen; Freigabe mit ‚Freigabe‘.“
+2. **Jeder Test bekommt einen Kommentar** (auf Deutsch) direkt über `it(...)`:
+   ```js
+   // Deckt ab: <Anforderung aus Ticket/Spezifikation bzw. Edge-Case>
+   // Ablauf: <was der Test aufbaut, auslöst und prüft>
+   ```
+   Längere Tests gliedern ihre Schritte zusätzlich mit kurzen Kommentaren (`// Vorbereitung: …`, `// Aktion: …`, `// Erwartung: …`). Ein `describe` bekommt einen Kommentar, wenn er einen Bereich des Tickets bündelt.
+3. **Pro Verhalten mehrere Fälle** mit unterschiedlichen Werten, damit ein hart codierter Rückgabewert die Tests nicht besteht.
+4. Kein Produktionscode. **Einzige Ausnahme:** Würde ein Test sonst nur an einem Import-Fehler scheitern, darf ein Stub ohne Logik angelegt werden: Funktionen geben neutrale Werte zurück (`undefined`, `[]`, `{}`), Komponenten rendern `null`, Kommentar `// TDD-Stub (Schritt 2)`. So scheitern die Tests an Assertions statt an Exceptions. Neue Abhängigkeiten, die ein Test importiert (z. B. ein Expo-Paket), dürfen installiert werden. Jede Stub-Datei und jedes Paket dem User einzeln nennen.
+5. Führe die neuen Tests aus. Jeder neue Test muss **an einer Assertion** fehlschlagen, nicht an Syntax-, Import- oder Setup-Fehlern. Bereits grüne Tests ausdrücklich markieren (Verhalten existiert schon oder Test prüft nichts).
+6. Ausgabe an den User: Tabelle **Testname | Datei | Fehlermeldung (erste relevante Zeile)**, dazu die Liste der Edge-Cases und der Stubs. Die „Deckt ab“-Kommentare helfen dem User im Review, Lücken zu finden.
+7. Committe die Tests (mit Stubs und neuen Paketen) und **pushe** sie, damit der User sie auf seiner Seite sieht. Commit-Message z. B. „Tests zur Prüfung: <Feature>“, **ohne** `TDD-Freeze`-Trailer. Das ist keine Freigabe: Die Tests gelten erst mit dem Freeze in Schritt 4 als abgenommen.
+8. **STOPP.** Frage: „Schritt 3: Bitte prüfe die Tests. Passen sie fachlich, fehlen Edge-Cases, sind die Assertions aussagekräftig? Änderungen sagen oder selbst vornehmen; Freigabe mit ‚Freigabe‘.“
 
 ## 🧑 Schritt 3: Review der Tests
 
