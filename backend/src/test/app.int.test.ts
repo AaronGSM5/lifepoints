@@ -82,6 +82,24 @@ describe("auth", () => {
     expect((await reset("ganz-neues-passwort-456")).statusCode).toBe(200);
   });
 
+  it("lehnt beim Passwort-Ändern das aktuelle Passwort als neues ab", async () => {
+    const u = await signUp(t);
+    const headers = { "content-type": "application/json", origin: "http://localhost:6767", cookie: u.cookie };
+    const change = (newPassword: string) =>
+      t.app.inject({
+        method: "POST",
+        url: "/api/auth/change-password",
+        headers,
+        payload: { currentPassword: "sehr-geheim-123", newPassword }
+      });
+
+    const same = await change("sehr-geheim-123");
+    expect(same.statusCode).toBe(400);
+    expect(same.json()).toMatchObject({ code: "PASSWORD_REUSED" });
+
+    expect((await change("ganz-neues-passwort-456")).statusCode).toBe(200);
+  });
+
   it("meldet eine bereits registrierte E-Mail und verschickt keine zweite Mail", async () => {
     const email = `doppelt-${Date.now()}@example.com`;
     const headers = { "content-type": "application/json", origin: "http://localhost:6767" };
