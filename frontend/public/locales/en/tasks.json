@@ -154,5 +154,72 @@
   "Complete 3 tasks": "Complete 3 tasks",
   "Start": "Start",
   "Task not found": "Task not found",
-  "Browse tasks": "Browse tasks"
+  "Browse tasks": "Browse tasks",
+  "catalogVariants": {
+    "sheetTitle": "Catalog layout",
+    "sheetIntro": "Choose how the task catalog is shown. Your choice is saved.",
+    "switchLabel": "Change catalog layout",
+    "summary_one": "{{count}} task · {{categories}} categories",
+    "summary_other": "{{count}} tasks · {{categories}} categories",
+    "tasksCount_one": "{{count}} task",
+    "tasksCount_other": "{{count}} tasks",
+    "timesDone": "done {{count}}×",
+    "inToday": "In Today",
+    "addToToday": "Add to Today",
+    "skip": "Skip",
+    "details": "Details",
+    "doneNow": "Done now",
+    "counts": "Counts {{unit}}",
+    "deckHint": "Swipe right to add the task to Today, swipe left to skip it.",
+    "deckDoneTitle": "You've seen them all",
+    "deckDoneDescription": "You looked at every task today. We'll shuffle again tomorrow.",
+    "deckRestart": "Start over",
+    "taskOfTheDay": "Task of the day",
+    "quickWins": "Quick wins",
+    "counting": "Worth counting",
+    "untried": "Never tried",
+    "pathProgress": "{{done}} of {{total}} tasks discovered",
+    "pathHint": "From few to many LP. Glowing dots are ones you've already done.",
+    "chipsHint": "Tap for details, press and hold to add the task to Today.",
+    "rails": {
+      "name": "Rails",
+      "description": "The original: one horizontal row per category."
+    },
+    "list": {
+      "name": "Compact list",
+      "description": "Collapsible categories with dense rows and descriptions."
+    },
+    "bento": {
+      "name": "Bento",
+      "description": "Tile mosaic in category colors, wide tiles show the description."
+    },
+    "deck": {
+      "name": "Discover",
+      "description": "One task at a time as a swipeable card stack."
+    },
+    "spotlight": {
+      "name": "Spotlight",
+      "description": "Big task of the day, then quick tasks and tasks worth counting."
+    },
+    "gallery": {
+      "name": "Icon gallery",
+      "description": "Filter chips and a grid of round icons, like an app launcher."
+    },
+    "path": {
+      "name": "Path",
+      "description": "All tasks as a path from few to many LP, with your progress."
+    },
+    "mosaic": {
+      "name": "Category mosaic",
+      "description": "Pick a category tile first, then flip through large cards."
+    },
+    "chips": {
+      "name": "Chip cloud",
+      "description": "Every task at a glance as pills, press and hold to track."
+    },
+    "magazine": {
+      "name": "Magazine",
+      "description": "Editorial list with big numbers and full descriptions."
+    }
+  }
 }

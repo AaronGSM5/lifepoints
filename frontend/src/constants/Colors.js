@@ -35,3 +35,12 @@ export const LightTheme = {
   glas: "rgba(255, 255, 255, 0.7)",
   backdrop: "rgba(0, 0, 0, 0.3)",
 };
+
+// Farbtöne für Task-Kategorien im Katalog (Mint, Pink, Gold aus dem Design plus zwei Ergänzungen)
+export const CategoryTones = {
+  health: "rgb(47, 196, 146)",
+  selfcare: "rgb(255, 92, 205)",
+  social: "#FFD700",
+  digital: "rgb(80, 170, 255)",
+  special: "rgb(168, 120, 255)"
+};

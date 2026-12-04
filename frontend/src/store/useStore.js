@@ -62,7 +62,8 @@ const useStore = create(
           hasCompletedOnboarding: state.hasCompletedOnboarding,
           isAuthenticated: state.isAuthenticated,
           isDarkMode: state.isDarkMode,
-          showInstaTrackingModal: state.showInstaTrackingModal
+          showInstaTrackingModal: state.showInstaTrackingModal,
+          catalogVariant: state.catalogVariant
         }),
       }
     )

@@ -154,5 +154,72 @@
   "Complete 3 tasks": "Schließe 3 Tasks ab",
   "Start": "Start",
   "Task not found": "Task nicht gefunden",
-  "Browse tasks": "Aufgaben entdecken"
+  "Browse tasks": "Aufgaben entdecken",
+  "catalogVariants": {
+    "sheetTitle": "Katalog-Darstellung",
+    "sheetIntro": "Wähle, wie dir der Task-Katalog angezeigt wird. Die Auswahl bleibt gespeichert.",
+    "switchLabel": "Darstellung des Katalogs wechseln",
+    "summary_one": "{{count}} Task · {{categories}} Kategorien",
+    "summary_other": "{{count}} Tasks · {{categories}} Kategorien",
+    "tasksCount_one": "{{count}} Task",
+    "tasksCount_other": "{{count}} Tasks",
+    "timesDone": "{{count}}× erledigt",
+    "inToday": "In Today",
+    "addToToday": "Zu Today",
+    "skip": "Überspringen",
+    "details": "Details",
+    "doneNow": "Jetzt erledigt",
+    "counts": "Zählt {{unit}}",
+    "deckHint": "Rechts wischen legt den Task in Today, links wischen überspringt ihn.",
+    "deckDoneTitle": "Alles gesehen",
+    "deckDoneDescription": "Du hast heute jeden Task einmal angeschaut. Morgen mischen wir neu.",
+    "deckRestart": "Von vorn",
+    "taskOfTheDay": "Task des Tages",
+    "quickWins": "Schnell erledigt",
+    "counting": "Zum Mitzählen",
+    "untried": "Noch nie gemacht",
+    "pathProgress": "{{done}} von {{total}} Tasks entdeckt",
+    "pathHint": "Von wenig zu viel LP. Leuchtende Punkte hast du schon geschafft.",
+    "chipsHint": "Tippen öffnet Details, gedrückt halten legt den Task in Today.",
+    "rails": {
+      "name": "Rails",
+      "description": "Das Original: eine horizontale Reihe pro Kategorie."
+    },
+    "list": {
+      "name": "Kompaktliste",
+      "description": "Aufklappbare Kategorien mit dichten Zeilen und Beschreibung."
+    },
+    "bento": {
+      "name": "Bento",
+      "description": "Kachel-Mosaik in Kategorie-Farben, breite Kacheln mit Beschreibung."
+    },
+    "deck": {
+      "name": "Entdecken",
+      "description": "Ein Task nach dem anderen als Kartenstapel zum Wischen."
+    },
+    "spotlight": {
+      "name": "Spotlight",
+      "description": "Task des Tages groß, darunter schnelle Tasks und Tasks zum Mitzählen."
+    },
+    "gallery": {
+      "name": "Icon-Galerie",
+      "description": "Filter-Chips und ein Raster runder Icons wie ein App-Launcher."
+    },
+    "path": {
+      "name": "Pfad",
+      "description": "Alle Tasks als Weg von wenig zu viel LP, mit deinem Fortschritt."
+    },
+    "mosaic": {
+      "name": "Kategorie-Mosaik",
+      "description": "Erst die Kategorie als Kachel wählen, dann durch große Karten blättern."
+    },
+    "chips": {
+      "name": "Chip-Wolke",
+      "description": "Alle Tasks auf einen Blick als Pillen, gedrückt halten zum Tracken."
+    },
+    "magazine": {
+      "name": "Magazin",
+      "description": "Redaktionelle Liste mit großen Nummern und voller Beschreibung."
+    }
+  }
 }
