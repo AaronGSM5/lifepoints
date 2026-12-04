@@ -104,7 +104,11 @@ const TaskPickerSheet = memo(
           />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          testID="task-picker-list"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           {hasNoMatch ? (
             <AppText style={styles.hint}>{t("No matching tasks")}</AppText>
           ) : (
