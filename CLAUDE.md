@@ -14,6 +14,7 @@ LifePoints: a gamified social app rewarding real-world good deeds (tasks → LP 
 - `docker compose -f docker-compose.dev.yml up --build`: backend (includes `backend/docker-compose.yml`) plus the Expo dev server (`app`, :8081) in one network `lifepoints-dev`; all containers are named `lifepoints-dev-*` and print a development-only notice on start. App values (LAN IP for a real device) go in the root `.env` (see `.env.example`), backend values in `backend/.env`.
 - Registration guide (sign-up, email confirmation via Mailpit): root `README.md`.
 - After changing `frontend/package.json`: `docker compose -f docker-compose.dev.yml up --build -V app` (renews the anonymous `node_modules` volume).
+- Optional Android emulator (needs `/dev/kvm`): `docker compose -f docker-compose.dev.yml --profile android up --build` adds `android-emulator` (budtmo/docker-android, screen at http://localhost:6080) and `android-dev` (`docker/android/`: builds the debug APK, installs it, `adb reverse` for 8081/6767/9000, gallery photos from `docker/android/gallery/`). See root `README.md`.
 - Never use this setup for production.
 
 ### Backend (`backend/`): Fastify 5 + PostgreSQL 17 + Drizzle + better-auth + pg-boss, TypeScript (ESM)

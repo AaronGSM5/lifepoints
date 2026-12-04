@@ -75,6 +75,54 @@ services:
       api:
         condition: service_started
 
+  # ── Android-Emulator (nur mit Profil "android", braucht /dev/kvm) ──────────────
+  #   docker compose -f docker-compose.dev.yml --profile android up --build
+  # Bildschirm im Browser: http://localhost:6080. Siehe README, Abschnitt "Android-Emulator".
+  android-emulator:
+    image: budtmo/docker-android:emulator_14.0
+    profiles: [android]
+    labels: *dev-labels
+    devices:
+      - /dev/kvm
+    environment:
+      EMULATOR_DEVICE: ${ANDROID_EMULATOR_DEVICE:-Samsung Galaxy S10}
+      WEB_VNC: "true"
+      # Platz für App und Galerie (Standard des Images: 550m)
+      EMULATOR_DATA_PARTITION: 4g
+      # Keine Nutzungsstatistik an den Image-Anbieter senden
+      USER_BEHAVIOR_ANALYTICS: "false"
+    ports:
+      - "6080:6080"
+    volumes:
+      # Gerät, App und Fotos bleiben über Neustarts erhalten
+      - android-emulator:/home/androidusr
+
+  # Baut den Dev-Build, installiert ihn im Emulator und verbindet ihn mit Metro und API
+  android-dev:
+    build:
+      context: ./docker/android
+    image: lifepoints-android-dev:dev
+    profiles: [android]
+    labels: *dev-labels
+    init: true
+    environment:
+      npm_config_strict_ssl: ${NPM_CONFIG_STRICT_SSL:-true}
+    volumes:
+      - ./frontend:/app:ro
+      - ./docker/android/gallery:/gallery:ro
+      - android-build:/build
+      - android-gradle:/root/.gradle
+    depends_on:
+      android-emulator:
+        condition: service_started
+      app:
+        condition: service_started
+
 networks:
   default:
     name: lifepoints-dev
+
+volumes:
+  android-emulator:
+  android-build:
+  android-gradle:

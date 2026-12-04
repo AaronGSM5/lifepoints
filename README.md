@@ -27,6 +27,26 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 - **Firmennetz mit SSL-Inspektion:** Bricht `npm ci` beim Bauen ab (z. B. „Exit handler never called!“ oder Zertifikatsfehler), in `.env` und `backend/.env` `NPM_CONFIG_STRICT_SSL=false` setzen und neu bauen. Das schaltet die Zertifikatsprüfung von npm ab, also nur dort verwenden. Meldet die App zur Laufzeit `TypeError: fetch failed`, in `.env` `EXPO_OFFLINE=true` setzen: Expo startet dann mit `--offline`.
 - Nur das Backend ohne App: weiterhin `docker compose up` in `backend/` (siehe `backend/README.md`).
 
+### Android-Emulator in Docker (optional)
+
+Ein Android-14-Emulator samt Dev-Build der App, ohne Android Studio. Der Bildschirm läuft im Browser.
+
+**Voraussetzung:** Docker muss auf KVM zugreifen können. Prüfen mit `docker run --rm --device /dev/kvm busybox ls -l /dev/kvm`
+(unter WSL2 nur mit Windows 11 und `nestedVirtualization=true` in `%UserProfile%\.wslconfig`). Dazu rund 4 GB freier Arbeitsspeicher und etwa 15 GB Platz für Images und Volumes.
+
+```bash
+docker compose -f docker-compose.dev.yml --profile android up --build
+```
+
+Den Emulator gibt es unter **http://localhost:6080**. Mit `COMPOSE_PROFILES=android` in `.env` startet er bei jedem `up` automatisch mit.
+
+- **Erster Start:** Der Container `android-dev` baut den Dev-Build. Das dauert 10 bis 20 Minuten, Fortschritt in `docker compose -f docker-compose.dev.yml logs -f android-dev`. Danach installiert er die App im Emulator und startet sie. Beim Bauen des Images werden die Lizenzen des Android SDK akzeptiert.
+- **Danach:** JS-Änderungen kommen per Hot Reload. Neu gebaut wird nur, wenn sich `frontend/package-lock.json`, `frontend/app.json` oder die App-Icons ändern (beim nächsten Start von `android-dev`).
+- **Netzwerk:** Die App im Emulator erreicht Metro, API und Speicher über `localhost` (8081, 6767, 9000), wie im Browser. In `.env` und `backend/.env` muss dafür nichts eingetragen werden. Steht dort eine LAN-IP für ein echtes Gerät, muss sie vom Emulator aus erreichbar sein.
+- **Galerie:** Bilder aus `docker/android/gallery/` landen in der Galerie des Emulators (`Pictures/Lifepoints`). Ohne eigene Bilder werden 18 Beispielbilder angelegt.
+- **Entwicklermenü:** `docker compose -f docker-compose.dev.yml exec android-dev adb -s android-emulator:5555 shell input keyevent 82`. Neu laden mit `r` in Metro (`docker attach lifepoints-dev-app-1`).
+- **Emulator zurücksetzen** (neues Gerät, App und Fotos weg): `docker compose -f docker-compose.dev.yml --profile android down` und dann `docker volume rm lifepoints-dev_android-emulator`. Dasselbe nach einem Update des Emulator-Images.
+
 ## Benutzer registrieren (Development)
 
 Konten liegen in der eigenen Postgres-Datenbank (better-auth). Ein neues Konto muss seine E-Mail-Adresse bestätigen, bevor der Login klappt. Im Development-Setup werden keine echten Mails verschickt: Mailpit fängt alle ab.
