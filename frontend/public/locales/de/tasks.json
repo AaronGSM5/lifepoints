@@ -283,6 +283,181 @@
     "album": {
       "name": "Sammelalbum",
       "description": "Albumseiten pro Kategorie, erledigte Tasks werden zu Stickern."
+    },
+    "series3": "Serie 3 · Experimente",
+    "minutes_one": "{{count}} Min.",
+    "minutes_other": "{{count}} Min.",
+    "duelPick": "{{title}} wählen",
+    "duelStreak_one": "{{count}} Sieg",
+    "duelStreak_other": "{{count}} Siege",
+    "duelRound": "Runde {{round}} von {{total}}: Was machst du lieber?",
+    "duelFinished": "Entschieden!",
+    "duelFavorite": "Dein Favorit",
+    "duelRestart": "Neues Turnier",
+    "moodQuestion": "Wie fühlst du dich gerade?",
+    "moods": {
+      "energetic": "Energie",
+      "calm": "Ruhig",
+      "social": "Gesellig",
+      "focused": "Fokus",
+      "curious": "Neugierig"
+    },
+    "moodLines": {
+      "energetic": "Du hast Power? Dann bring deinen Körper in Bewegung.",
+      "calm": "Zeit für dich: kleine Dinge, die guttun.",
+      "social": "Teile deine gute Laune mit anderen.",
+      "focused": "Räum deinen digitalen Kopf auf.",
+      "curious": "Probier mal etwas Besonderes."
+    },
+    "moodFallback": "Dazu haben wir gerade nichts Passendes, hier ist alles.",
+    "budgetUnit": "Minuten",
+    "budgetSummary": "{{minutes}} von {{budget}} Min. verplant · {{lp}} LP",
+    "budgetEmpty": "Für diese Zeit passt leider noch kein Task.",
+    "budgetTrackAll_one": "{{count}} Task in Today legen",
+    "budgetTrackAll_other": "Alle {{count}} in Today legen",
+    "receiptSubtitle": "Gute Taten · frisch zubereitet",
+    "receiptEmpty": "Noch leer. Tippe oben auf Tasks.",
+    "receiptRemove": "Entfernt den Posten vom Bon",
+    "receiptTime": "Zeit",
+    "receiptTotal": "Summe",
+    "receiptClear": "Leeren",
+    "receiptRedeem": "Einlösen",
+    "receiptHint": "Antippen legt Tasks auf den Bon, gedrückt halten zeigt Details.",
+    "receiptAverage": "≈ {{lp}} LP pro Minute",
+    "doorsToday": "Heute öffnet sich Türchen {{number}}",
+    "doorsAllOpen": "Alle Türchen dieses Monats sind offen",
+    "doorsDoor": "Türchen {{number}}",
+    "doorsLocked": "Türchen {{number}} ist noch zu. Geduld!",
+    "flipHint": "Tippe eine Karte an, um sie umzudrehen.",
+    "departuresTitle": "Nächste Abfahrten",
+    "departuresTime": "Zeit",
+    "departuresDestination": "Ziel",
+    "departuresPlatform": "Gl.",
+    "departuresOnTime": "pünktlich",
+    "departuresBoarded": "eingestiegen",
+    "departuresDone": "schon erledigt",
+    "menuWelcome": "Herzlich willkommen",
+    "menuTitle": "Zum guten Tag",
+    "menuSpecial": "Empfehlung des Hauses",
+    "menuCourse": "{{number}}. Gang",
+    "menuFootnote": "Alle Preise in LifePoints. Trinkgeld in Form von guter Laune ist willkommen.",
+    "gardenStages": {
+      "0": "Samen",
+      "1": "Keimlinge",
+      "2": "Knospen",
+      "3": "Blüten"
+    },
+    "gardenHint": "Jede Erledigung gießt die Pflanze. Ab fünf Mal blüht sie.",
+    "balanceTip": "Bei {{category}} ist noch Luft. Wie wär's mit einem Task daraus?",
+    "searchPlaceholder": "Task, Kategorie oder Stichwort",
+    "searchClear": "Suche leeren",
+    "searchResults_one": "{{count}} Treffer für „{{query}}“",
+    "searchResults_other": "{{count}} Treffer für „{{query}}“",
+    "searchAll_one": "{{count}} Task",
+    "searchAll_other": "Alle {{count}} Tasks",
+    "searchNothing": "Nichts gefunden",
+    "searchNothingHint": "Versuch es mit einem anderen Wort oder tippe auf eine Kategorie.",
+    "weekdays": {
+      "0": "Mo",
+      "1": "Di",
+      "2": "Mi",
+      "3": "Do",
+      "4": "Fr",
+      "5": "Sa",
+      "6": "So"
+    },
+    "weekdaysLong": {
+      "0": "Montag",
+      "1": "Dienstag",
+      "2": "Mittwoch",
+      "3": "Donnerstag",
+      "4": "Freitag",
+      "5": "Samstag",
+      "6": "Sonntag"
+    },
+    "weekToday": "Heute",
+    "weekSlots": {
+      "morning": "Morgens",
+      "noon": "Mittags",
+      "evening": "Abends"
+    },
+    "chatGreeting": "Hey! Ich bin dein LifePoints-Coach. Wie wär's hiermit?",
+    "chatAccept": "Mach ich!",
+    "chatAccepted": "Stark, liegt in Today! Noch einer?",
+    "chatReply": {
+      "another": "Was anderes",
+      "shorter": "Kürzer",
+      "more": "Mehr LP"
+    },
+    "chatLeadAnother": "Klar, wie wär's damit:",
+    "chatLeadShorter": "Etwas Schnelleres:",
+    "chatLeadMore": "Darf's etwas mehr sein? Bitte sehr:",
+    "playlistAll": "Alle Tasks",
+    "playlistMix": "Mix",
+    "playlistPlay": "Abspielen",
+    "playlistShuffle": "Zufällig",
+    "playlistHint": "Tippen öffnet Details, gedrückt halten legt den Track in Today.",
+    "honeycombFilled": "{{done}}/{{total}} Waben mit Honig",
+    "honeycombHint": "Erledigte Tasks füllen ihre Wabe mit Honig.",
+    "duel": {
+      "name": "Duell",
+      "description": "Zwei Tasks treten an, der Gewinner bleibt bis zum Favoriten."
+    },
+    "mood": {
+      "name": "Stimmung",
+      "description": "Sag, wie du dich fühlst, und sieh passende Tasks."
+    },
+    "budget": {
+      "name": "Zeitbudget",
+      "description": "Wähle deine freie Zeit, der Katalog füllt sie mit den besten Tasks."
+    },
+    "receipt": {
+      "name": "Kassenbon",
+      "description": "Tasks auf den Bon legen, Summe sehen und alle auf einmal einlösen."
+    },
+    "doors": {
+      "name": "Türchen",
+      "description": "24 Türen im Monat, jeden Tag geht eine neue auf."
+    },
+    "flip": {
+      "name": "Flip-Karten",
+      "description": "Spielkarten zum Umdrehen: vorn das Icon, hinten die Details."
+    },
+    "departures": {
+      "name": "Abfahrtstafel",
+      "description": "Die nächsten Tasks als Anzeigetafel mit Zeit und Gleis."
+    },
+    "menu": {
+      "name": "Speisekarte",
+      "description": "Kategorien als Gänge, LP als Preise, mit Empfehlung des Hauses."
+    },
+    "garden": {
+      "name": "Garten",
+      "description": "Jeder Task eine Pflanze, die mit jeder Erledigung wächst."
+    },
+    "balance": {
+      "name": "Balance",
+      "description": "Balken je Kategorie zeigen, wo du noch zulegen kannst."
+    },
+    "search": {
+      "name": "Suche",
+      "description": "Großes Suchfeld mit Vorschlägen und hervorgehobenen Treffern."
+    },
+    "week": {
+      "name": "Wochenplan",
+      "description": "Drei feste Tasks für jeden Tag der Woche."
+    },
+    "chat": {
+      "name": "Coach-Chat",
+      "description": "Ein Coach schlägt Tasks vor, du lenkst mit Schnellantworten."
+    },
+    "playlist": {
+      "name": "Playlist",
+      "description": "Kategorien als Mixe, Tasks als Tracks mit Dauer."
+    },
+    "honeycomb": {
+      "name": "Waben",
+      "description": "Tasks als Bienenwabe, erledigte füllen sich mit Honig."
     }
   }
 }

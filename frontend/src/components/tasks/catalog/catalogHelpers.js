@@ -191,3 +191,209 @@ export const buildTreemap = (tasks = [], perRow = 3) =>
       items: row
     }))
   }));
+
+// ── Serie 3 ──────────────────────────────────────────────────────────────
+
+// Geschätzte Dauer in Minuten; ohne Angabe aus den LP abgeleitet (50 LP → 5, 75 → 10, 100 → 15)
+export const taskMinutes = (task) => {
+  const minutes = Number(task?.estimatedMinutes);
+  if (minutes > 0) return minutes;
+  return Math.max(5, Math.round((taskLp(task) - 25) / 5));
+};
+
+export const sumMinutes = (tasks = []) => tasks.reduce((sum, task) => sum + taskMinutes(task), 0);
+export const sumLp = (tasks = []) => tasks.reduce((sum, task) => sum + taskLp(task), 0);
+
+// Zeitbudget: füllt die verfügbaren Minuten gierig mit dem besten LP-pro-Minute-Verhältnis
+export const fitTimeBudget = (tasks = [], budget = 15) => {
+  const ranked = tasks
+    .map((task, order) => ({ task, order, minutes: taskMinutes(task) }))
+    .sort(
+      (a, b) =>
+        taskLp(b.task) / b.minutes - taskLp(a.task) / a.minutes || taskLp(b.task) - taskLp(a.task) || a.order - b.order
+    );
+  const picked = [];
+  let used = 0;
+  for (const entry of ranked) {
+    if (used + entry.minutes > budget) continue;
+    picked.push(entry.task);
+    used += entry.minutes;
+  }
+  return { tasks: picked, minutes: used, lp: sumLp(picked) };
+};
+
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+// Montag der Woche (lokale Zeit) als Startwert für den Wochenplan
+const startOfWeek = (date) => {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return start;
+};
+
+// Wochenplan: sieben Tage ab Montag, jeder mit perDay Tasks; die Woche ist stabil gemischt
+export const buildWeekPlan = (tasks = [], date = new Date(), perDay = 3) => {
+  const monday = startOfWeek(date);
+  const shuffled = shuffleWithSeed(tasks, `week_${dayKey(monday)}`);
+  const count = Math.min(perDay, shuffled.length);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + index);
+    const items = Array.from({ length: count }, (_, k) => shuffled[(index * count + k) % shuffled.length]);
+    return { date: day, weekday: index, isToday: dayKey(day) === dayKey(date), isPast: day < startOfDay(date), tasks: items };
+  });
+};
+
+// Abfahrtstafel: ab der nächsten vollen 10 Minuten, jede „Abfahrt“ nach der Dauer der vorigen
+export const buildDepartures = (tasks = [], now = new Date(), count = 8) => {
+  const order = groupByCategory(tasks).map((group) => group.category);
+  const start = new Date(now);
+  start.setSeconds(0, 0);
+  start.setMinutes(Math.ceil((start.getMinutes() + 1) / 10) * 10);
+  let time = start.getTime();
+  return shuffleForDay(tasks, now)
+    .slice(0, count)
+    .map((task) => {
+      const entry = { task, time: new Date(time), platform: order.indexOf(primaryCategory(task)) + 1 };
+      time += taskMinutes(task) * 60 * 1000;
+      return entry;
+    });
+};
+
+export const formatClock = (date) =>
+  `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+// Garten: 0 Samen, 1 Keimling (1×), 2 Knospe (2–4×), 3 Blüte (ab 5×)
+export const plantStage = (count = 0) => {
+  if (count <= 0) return 0;
+  if (count < 2) return 1;
+  if (count < 5) return 2;
+  return 3;
+};
+
+// Balance: Erledigungen und ausprobierte Tasks je Kategorie; weakest = Kategorie mit den wenigsten Erledigungen
+export const categoryBalance = (groups = [], completedCounts = {}) => {
+  const rows = groups.map((group) => {
+    const counts = group.tasks.map((task) => completedCounts[String(task.id)] ?? 0);
+    return {
+      category: group.category,
+      tasks: group.tasks,
+      total: group.count,
+      done: counts.reduce((sum, value) => sum + value, 0),
+      tried: counts.filter((value) => value > 0).length
+    };
+  });
+  const max = Math.max(1, ...rows.map((row) => row.done));
+  const withShare = rows.map((row) => ({ ...row, share: row.done / max }));
+  const weakest = withShare.reduce((low, row) => (!low || row.done < low.done ? row : low), null);
+  return { rows: withShare, weakest };
+};
+
+// Waben: Reihen abwechselnd mit wide und wide − 1 Zellen
+export const buildHoneycomb = (tasks = [], wide = 4) => {
+  const rows = [];
+  let index = 0;
+  while (index < tasks.length) {
+    const size = rows.length % 2 === 0 ? wide : wide - 1;
+    rows.push(tasks.slice(index, index + size));
+    index += size;
+  }
+  return rows;
+};
+
+const normalize = (value) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+
+// Suche über Titel, Kategorie und Beschreibung; Titel-Anfang vor Titel-Treffer vor Kategorie vor Beschreibung
+export const searchTasks = (tasks = [], query = "", translate = (value) => String(value ?? "")) => {
+  const needle = normalize(query);
+  if (!needle) return tasks;
+  return tasks
+    .map((task, order) => {
+      const title = normalize(translate(task.title));
+      const categories = taskCategories(task).map((category) => normalize(translate(`categories.${category}`, category)));
+      let rank = -1;
+      if (title.startsWith(needle)) rank = 0;
+      else if (title.includes(needle)) rank = 1;
+      else if (categories.some((category) => category.includes(needle))) rank = 2;
+      else if (normalize(translate(task.description)).includes(needle)) rank = 3;
+      return { task, order, rank };
+    })
+    .filter((entry) => entry.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.order - b.order)
+    .map((entry) => entry.task);
+};
+
+// Stimmungen und die Kategorien, die zu ihnen passen
+export const MOODS = [
+  { key: "energetic", icon: "fire", categories: ["health"] },
+  { key: "calm", icon: "moon", categories: ["selfcare"] },
+  { key: "social", icon: "heart", categories: ["social"] },
+  { key: "focused", icon: "target", categories: ["digital"] },
+  { key: "curious", icon: "star", categories: ["special"] }
+];
+
+// Tasks zu einer Stimmung; passt keiner, kommen alle (fallback = true)
+export const tasksForMood = (tasks = [], moodKey) => {
+  const mood = MOODS.find((entry) => entry.key === moodKey);
+  const matches = mood ? tasks.filter((task) => taskCategories(task).some((c) => mood.categories.includes(c))) : [];
+  return matches.length ? { tasks: matches, fallback: false } : { tasks, fallback: true };
+};
+
+// Duell: Der Favorit bleibt, bis er verliert; order ist die gemischte Reihenfolge
+export const startDuel = (tasks = [], seed = "") => {
+  const order = shuffleWithSeed(tasks, seed);
+  return { order, champion: order[0] ?? null, index: 1, rounds: 0 };
+};
+
+export const duelChallenger = (state) => state.order[state.index] ?? null;
+
+export const advanceDuel = (state, winner) => {
+  const challenger = duelChallenger(state);
+  if (!challenger) return state;
+  return {
+    ...state,
+    champion: winner === "challenger" ? challenger : state.champion,
+    index: state.index + 1,
+    rounds: state.rounds + 1
+  };
+};
+
+// Türchen: count Türen pro Monat; Tür n öffnet sich ab dem n-ten Tag. Gemischt pro Monat.
+export const buildDoors = (tasks = [], date = new Date(), count = 24) => {
+  if (!tasks.length) return [];
+  const shuffled = shuffleWithSeed(tasks, `doors_${date.getFullYear()}_${date.getMonth()}`);
+  const today = date.getDate();
+  return Array.from({ length: count }, (_, index) => {
+    const number = index + 1;
+    return {
+      number,
+      task: shuffled[index % shuffled.length],
+      state: number < today ? "past" : number === today ? "today" : "locked"
+    };
+  });
+};
+
+// Coach-Chat: nächster Vorschlag, ohne schon gezeigte Tasks; mode shorter/more schränkt relativ zum aktuellen ein
+export const pickSuggestion = (tasks = [], { seen = [], current = null, mode = "any", random = Math.random } = {}) => {
+  const seenIds = new Set(seen.map(String));
+  let pool = tasks.filter((task) => !seenIds.has(String(task.id)));
+  if (!pool.length) pool = tasks.filter((task) => task.id !== current?.id);
+  if (current && mode === "shorter") {
+    const shorter = pool.filter((task) => taskMinutes(task) < taskMinutes(current));
+    if (shorter.length) pool = shorter;
+  }
+  if (current && mode === "more") {
+    const more = pool.filter((task) => taskLp(task) > taskLp(current));
+    if (more.length) pool = more;
+  }
+  if (!pool.length) return current;
+  return pool[Math.floor(random() * pool.length) % pool.length];
+};
+
+// Playlist: Minuten als „m:ss“-Dauer und Gesamtlänge als „x Min.“
+export const formatTrackLength = (minutes) => `${minutes}:00`;

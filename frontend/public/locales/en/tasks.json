@@ -283,6 +283,181 @@
     "album": {
       "name": "Sticker album",
       "description": "Album pages per category, completed tasks become stickers."
+    },
+    "series3": "Series 3 · Experiments",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "duelPick": "Pick {{title}}",
+    "duelStreak_one": "{{count}} win",
+    "duelStreak_other": "{{count}} wins",
+    "duelRound": "Round {{round}} of {{total}}: which would you rather do?",
+    "duelFinished": "Decided!",
+    "duelFavorite": "Your favorite",
+    "duelRestart": "New tournament",
+    "moodQuestion": "How are you feeling right now?",
+    "moods": {
+      "energetic": "Energy",
+      "calm": "Calm",
+      "social": "Social",
+      "focused": "Focus",
+      "curious": "Curious"
+    },
+    "moodLines": {
+      "energetic": "Full of power? Get your body moving.",
+      "calm": "Time for you: small things that feel good.",
+      "social": "Share your good mood with others.",
+      "focused": "Tidy up your digital mind.",
+      "curious": "Try something special."
+    },
+    "moodFallback": "Nothing fits that right now, so here is everything.",
+    "budgetUnit": "minutes",
+    "budgetSummary": "{{minutes}} of {{budget}} min planned · {{lp}} LP",
+    "budgetEmpty": "No task fits into this time yet.",
+    "budgetTrackAll_one": "Add {{count}} task to Today",
+    "budgetTrackAll_other": "Add all {{count}} to Today",
+    "receiptSubtitle": "Good deeds · freshly made",
+    "receiptEmpty": "Still empty. Tap tasks above.",
+    "receiptRemove": "Removes the item from the receipt",
+    "receiptTime": "Time",
+    "receiptTotal": "Total",
+    "receiptClear": "Clear",
+    "receiptRedeem": "Redeem",
+    "receiptHint": "Tap to put tasks on the receipt, long press for details.",
+    "receiptAverage": "≈ {{lp}} LP per minute",
+    "doorsToday": "Door {{number}} opens today",
+    "doorsAllOpen": "All doors of this month are open",
+    "doorsDoor": "Door {{number}}",
+    "doorsLocked": "Door {{number}} is still closed. Patience!",
+    "flipHint": "Tap a card to flip it over.",
+    "departuresTitle": "Next departures",
+    "departuresTime": "Time",
+    "departuresDestination": "Destination",
+    "departuresPlatform": "Pl.",
+    "departuresOnTime": "on time",
+    "departuresBoarded": "boarded",
+    "departuresDone": "already done",
+    "menuWelcome": "Welcome",
+    "menuTitle": "The Good Day",
+    "menuSpecial": "Chef's recommendation",
+    "menuCourse": "Course {{number}}",
+    "menuFootnote": "All prices in LifePoints. Tips in the form of good vibes are welcome.",
+    "gardenStages": {
+      "0": "Seeds",
+      "1": "Sprouts",
+      "2": "Buds",
+      "3": "Blossoms"
+    },
+    "gardenHint": "Every completion waters the plant. After five times it blossoms.",
+    "balanceTip": "There is room in {{category}}. How about a task from there?",
+    "searchPlaceholder": "Task, category or keyword",
+    "searchClear": "Clear search",
+    "searchResults_one": "{{count}} result for “{{query}}”",
+    "searchResults_other": "{{count}} results for “{{query}}”",
+    "searchAll_one": "{{count}} task",
+    "searchAll_other": "All {{count}} tasks",
+    "searchNothing": "Nothing found",
+    "searchNothingHint": "Try another word or tap a category.",
+    "weekdays": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    },
+    "weekdaysLong": {
+      "0": "Monday",
+      "1": "Tuesday",
+      "2": "Wednesday",
+      "3": "Thursday",
+      "4": "Friday",
+      "5": "Saturday",
+      "6": "Sunday"
+    },
+    "weekToday": "Today",
+    "weekSlots": {
+      "morning": "Morning",
+      "noon": "Noon",
+      "evening": "Evening"
+    },
+    "chatGreeting": "Hey! I'm your LifePoints coach. How about this one?",
+    "chatAccept": "I'm in!",
+    "chatAccepted": "Great, it's in Today! Another one?",
+    "chatReply": {
+      "another": "Something else",
+      "shorter": "Shorter",
+      "more": "More LP"
+    },
+    "chatLeadAnother": "Sure, how about this:",
+    "chatLeadShorter": "Something quicker:",
+    "chatLeadMore": "A bit more? Here you go:",
+    "playlistAll": "All tasks",
+    "playlistMix": "Mix",
+    "playlistPlay": "Play",
+    "playlistShuffle": "Shuffle",
+    "playlistHint": "Tap for details, long press to add the track to Today.",
+    "honeycombFilled": "{{done}}/{{total}} cells with honey",
+    "honeycombHint": "Completed tasks fill their cell with honey.",
+    "duel": {
+      "name": "Duel",
+      "description": "Two tasks face off, the winner stays until your favorite is found."
+    },
+    "mood": {
+      "name": "Mood",
+      "description": "Say how you feel and see matching tasks."
+    },
+    "budget": {
+      "name": "Time budget",
+      "description": "Pick your free time, the catalog fills it with the best tasks."
+    },
+    "receipt": {
+      "name": "Receipt",
+      "description": "Put tasks on the receipt, see the total and redeem them all at once."
+    },
+    "doors": {
+      "name": "Doors",
+      "description": "24 doors a month, a new one opens every day."
+    },
+    "flip": {
+      "name": "Flip cards",
+      "description": "Cards to flip: icon on the front, details on the back."
+    },
+    "departures": {
+      "name": "Departures",
+      "description": "The next tasks as a departure board with time and platform."
+    },
+    "menu": {
+      "name": "Menu",
+      "description": "Categories as courses, LP as prices, with a chef's recommendation."
+    },
+    "garden": {
+      "name": "Garden",
+      "description": "Each task is a plant that grows with every completion."
+    },
+    "balance": {
+      "name": "Balance",
+      "description": "Bars per category show where you can still grow."
+    },
+    "search": {
+      "name": "Search",
+      "description": "A big search field with suggestions and highlighted matches."
+    },
+    "week": {
+      "name": "Week plan",
+      "description": "Three fixed tasks for every day of the week."
+    },
+    "chat": {
+      "name": "Coach chat",
+      "description": "A coach suggests tasks, you steer with quick replies."
+    },
+    "playlist": {
+      "name": "Playlist",
+      "description": "Categories as mixes, tasks as tracks with a length."
+    },
+    "honeycomb": {
+      "name": "Honeycomb",
+      "description": "Tasks as a honeycomb, completed ones fill with honey."
     }
   }
 }
