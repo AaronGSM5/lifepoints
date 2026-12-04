@@ -80,11 +80,25 @@ export const startRun = async (
     })
     .onConflictDoNothing()
     .returning();
-  // Konflikt am Unique-Index „ein aktiver Durchlauf pro Task“ (oder eine parallel vergebene ID)
-  if (!run) return err("task_already_active");
+  if (!run) {
+    // Konflikt am Unique-Index „ein aktiver Durchlauf pro Task“ (oder eine parallel vergebene ID).
+    // Insta-Track auf einen bereits laufenden Task schließt diesen Durchlauf ab, statt mit 409 abzulehnen
+    // (z. B. wenn die App die Run-ID nicht kennt, weil der Start noch lief oder auf einem anderen Gerät erfolgte).
+    const active = input.complete ? await findActiveRun(ctx.tx, ctx.user.id, task.id) : null;
+    if (!active) return err("task_already_active");
+    return completeRun(ctx, active.id, { completedAt: input.completedAt, inputValue: input.inputValue });
+  }
 
   if (!input.complete) return ok({ run, task, reward: null });
   return completeRun(ctx, run.id, { completedAt: input.completedAt, inputValue: input.inputValue });
+};
+
+const findActiveRun = async (tx: Tx, userId: string, taskId: string): Promise<RunRow | null> => {
+  const [row] = await tx
+    .select()
+    .from(taskRuns)
+    .where(and(eq(taskRuns.userId, userId), eq(taskRuns.taskId, taskId), eq(taskRuns.status, "active")));
+  return row ?? null;
 };
 
 const completionsOn = async (tx: Tx, userId: string, day: LocalDate, taskId: string) => {

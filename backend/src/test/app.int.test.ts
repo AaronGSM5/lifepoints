@@ -146,6 +146,20 @@ describe("runs, punkte und level", () => {
     expect((jobs.rows[0] as { n: number }).n).toBe(2);
   });
 
+  it("Insta-Track auf einen bereits aktiven Task schließt diesen Durchlauf ab statt 409", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    const tk = task(1);
+    const started = await a.post("/runs", { taskId: tk.id });
+    expect(started.status).toBe(201);
+
+    const insta = await a.post("/runs", { taskId: tk.id, complete: true });
+    expect(insta.status).toBe(201);
+    expect(insta.body.run).toMatchObject({ id: started.body.run.id, status: "done" });
+    expect(insta.body.reward.lifepoints).toBeGreaterThan(0);
+    expect((await a.get("/runs?status=active")).body.data).toHaveLength(0);
+  });
+
   it("prüft Tageslimits und Zeitstempel", async () => {
     const u = await signUp(t);
     const a = api(t, u);
