@@ -15,7 +15,8 @@
       "Bash(npx jest:*)",
       "Bash(npx vitest run:*)",
       "Bash(npx eslint:*)",
-      "Bash(npx prettier --check:*)"
+      "Bash(npx prettier --check:*)",
+      "Bash(node .claude/hooks/tdd-guard.mjs report:*)"
     ],
     "deny": [
       "Read(./.env)",
@@ -26,6 +27,39 @@
       "Edit(./frontend/.env)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd-guard.mjs\" pre-edit"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd-guard.mjs\" stop"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd-guard.mjs\" stop"
+          }
+        ]
+      }
     ]
   }
 }

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Further rules live in `.claude/rules/` (Git/PR workflow, verification, frontend, backend, Trello tickets, reviews); shared permissions in `.claude/settings.json`. Personal overrides go in `.claude/settings.local.json` (git-ignored).
+Further rules live in `.claude/rules/` (TDD workflow, Git/PR workflow, verification, frontend, backend, Trello tickets, reviews). Every feature or bugfix follows the `tdd` skill (`.claude/skills/tdd/SKILL.md`), enforced by hooks in `.claude/hooks/tdd-guard.mjs`; shared permissions in `.claude/settings.json`. Personal overrides go in `.claude/settings.local.json` (git-ignored).
 
 ## Project
 

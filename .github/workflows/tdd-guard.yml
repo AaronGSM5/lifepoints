@@ -1,0 +1,18 @@
+name: TDD-Guard
+
+# Prüft, dass nach einem `TDD-Freeze`-Commit keine eingefrorene Datei (Tests, Mocks, Test-Setup)
+# ohne `TDD-Unfreeze` geändert wurde. Regeln: .claude/skills/tdd/SKILL.md
+on:
+  pull_request:
+
+jobs:
+  frozen-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .claude/hooks/tdd-guard.mjs report --base "origin/${{ github.base_ref }}"
