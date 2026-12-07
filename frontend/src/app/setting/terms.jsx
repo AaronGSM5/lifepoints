@@ -8,6 +8,7 @@ import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -61,18 +62,18 @@ export default function TermsScreen() {
             style={styles.listItem}
             onPress={() => router.push(`/setting/legal-detail?type=${item.id}`)}
           >
-            <View style={[styles.iconBackground, { backgroundColor: addOpacity(MyTheme.primaryAccent, 0.1) }]}>
-              <Icon name={item.icon} color={MyTheme.primaryAccentText} />
+            <View style={[styles.iconBackground, { backgroundColor: addOpacity(MyTheme.accent, 0.1) }]}>
+              <Icon name={item.icon} color={MyTheme.accent} />
             </View>
 
             <View style={styles.textContainer}>
               <AppText bold>{item.title}</AppText>
-              <AppText type="caption" style={{ color: MyTheme.muted }}>
+              <AppText type="caption" style={{ color: MyTheme.textMuted }}>
                 {item.description}
               </AppText>
             </View>
 
-            <Icon name="right" size={18} color={MyTheme.muted} />
+            <Icon name="right" size={18} color={MyTheme.textMuted} />
           </BaseCard>
         ))}
       </View>
@@ -100,7 +101,7 @@ const getStyles = () =>
     iconBackground: {
       width: 40,
       height: 40,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       justifyContent: "center",
       alignItems: "center",
       marginRight: Spacing.md

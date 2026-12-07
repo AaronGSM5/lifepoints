@@ -86,7 +86,7 @@ export default function ResetPasswordScreen() {
 
           <BaseCard
             style={{
-              backgroundColor: MyTheme.glas,
+              backgroundColor: MyTheme.glass,
               borderWidth: 0,
               marginHorizontal: Spacing.lg,
               paddingVertical: Spacing.xl,
@@ -127,9 +127,8 @@ export default function ResetPasswordScreen() {
             {!isDone && !isLinkValid && (
               <AppButton
                 title={t("Request a new link")}
-                variant="ghost"
+                variant="link"
                 size="sm"
-                textStyle={{ color: MyTheme.primaryAccentText }}
                 onPress={() => router.replace("/auth/forgot-password")}
               />
             )}

@@ -1,9 +1,10 @@
 import React, { memo } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 // eslint-disable-next-line import/no-unresolved
 import { Ionicons } from "@expo/vector-icons";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import { IconMap } from "./iconMap";
@@ -29,7 +30,7 @@ export const Icon = memo(
         console.warn(`Klickbares Icon "${name}" hat kein accessibilityLabel.`);
       }
       return (
-        <Pressable
+        <AppPressable
           onPress={onPress}
           hitSlop={15}
           style={style}
@@ -38,7 +39,7 @@ export const Icon = memo(
           accessibilityHint={accessibilityHint}
         >
           {renderIcon()}
-        </Pressable>
+        </AppPressable>
       );
     }
 

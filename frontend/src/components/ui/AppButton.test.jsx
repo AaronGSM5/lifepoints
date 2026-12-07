@@ -1,7 +1,9 @@
 import React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { fireEvent, render } from "@testing-library/react-native";
+
+import { Colors } from "@/constants/Colors";
 
 import AppButton from "./AppButton";
 
@@ -54,5 +56,19 @@ describe("AppButton", () => {
     );
     expect(getByTestId("button-icon")).toBeTruthy();
     expect(getByText("With Icon")).toBeTruthy();
+  });
+
+  it("link zeigt den Text in Akzentfarbe ohne Hintergrund", async () => {
+    const { getByText, getByRole } = await render(<AppButton variant="link" title="Link" />);
+    expect(StyleSheet.flatten(getByText("Link").props.style).color).toBe(Colors.accent);
+    expect(StyleSheet.flatten(getByRole("button").props.style).backgroundColor).toBe("transparent");
+  });
+
+  it("danger hat einen Rand in der Fehlerfarbe und normalen Text", async () => {
+    const { getByText, getByRole } = await render(<AppButton variant="danger" title="Löschen" />);
+    const buttonStyle = StyleSheet.flatten(getByRole("button").props.style);
+    expect(buttonStyle.borderColor).toBe(Colors.error);
+    expect(buttonStyle.borderWidth).toBe(1);
+    expect(StyleSheet.flatten(getByText("Löschen").props.style).color).toBe(Colors.text);
   });
 });

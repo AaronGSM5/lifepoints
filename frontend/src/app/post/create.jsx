@@ -130,7 +130,7 @@ export default function CreatePost() {
             <Switch
               value={isPublic}
               onValueChange={setIsPublic}
-              trackColor={{ true: MyTheme.primaryAccent, false: MyTheme.muted }}
+              trackColor={{ true: MyTheme.accent, false: MyTheme.textMuted }}
               thumbColor={MyTheme.text}
             />
           </BaseCard>
@@ -191,7 +191,7 @@ const getStyles = (theme) =>
       flex: 1
     },
     visibilityCaption: {
-      color: theme.muted,
+      color: theme.textMuted,
       marginTop: Spacing.xs
     },
     emptyTasksCard: {

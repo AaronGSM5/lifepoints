@@ -1,11 +1,14 @@
 import React, { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LayoutAnimation, Platform, ScrollView, StyleSheet, TouchableOpacity, UIManager, View } from "react-native";
+import { LayoutAnimation, Platform, ScrollView, StyleSheet, UIManager, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import BaseCard from "../ui/BaseCard";
 import Separator from "../ui/Separator";
@@ -20,6 +23,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("tasks");
   const [expanded, setExpanded] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const availableTasks = tasks;
 
@@ -29,44 +33,45 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
   );
 
   const toggleExpand = useCallback(() => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpanded((prev) => !prev);
-  }, []);
+  }, [reduceMotion]);
 
   const handleSelect = useCallback(
     (taskId) => {
       onSelectTask(taskId);
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setExpanded(false);
     },
-    [onSelectTask]
+    [onSelectTask, reduceMotion]
   );
 
   return (
     <BaseCard padding={0}>
-      <TouchableOpacity
+      <AppPressable
         style={styles.header}
         onPress={toggleExpand}
-        activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
       >
         <View style={styles.headerLeft}>
-          <View
-            style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.primaryAccent || selectedTask.color }]}
-          >
-            <Icon name={selectedTask?.icon || "target"} size={20} color={selectedTask ? "#FFF" : MyTheme.muted} />
+          <View style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.accent }]}>
+            <Icon
+              name={selectedTask?.icon || "target"}
+              size={20}
+              color={selectedTask ? MyTheme.textOnAccent : MyTheme.textMuted}
+            />
           </View>
           <View>
             <AppText type="caption">{t("Related task")}</AppText>
-            <AppText bold style={{ fontSize: 16, marginTop: 2 }}>
+            <AppText bold style={{ marginTop: 2 }}>
               {selectedTask ? t(selectedTask.title) : t("Select task")}
             </AppText>
           </View>
         </View>
 
         <Icon name={expanded ? "up" : "down"} />
-      </TouchableOpacity>
+      </AppPressable>
       {expanded && (
         <>
           <Separator />
@@ -75,7 +80,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
               const isSelected = String(task.id) === String(selectedTaskId);
               return (
                 <Fragment key={String(task.id)}>
-                  <TouchableOpacity
+                  <AppPressable
                     style={styles.taskItem}
                     onPress={() => handleSelect(task.id)}
                     accessibilityRole="radio"
@@ -85,14 +90,14 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
                       <Icon
                         name={task.icon || "checkmark"}
                         size={20}
-                        color={isSelected ? MyTheme.primaryAccentText : MyTheme.text}
+                        color={isSelected ? MyTheme.accent : MyTheme.text}
                       />
-                      <AppText bold style={[styles.taskTitle, isSelected && { color: MyTheme.primaryAccentText }]}>
+                      <AppText bold style={isSelected && { color: MyTheme.accent }}>
                         {t(task.title)}
                       </AppText>
                     </View>
-                    {isSelected && <Icon name="checkmark" size={20} color={MyTheme.primaryAccentText} />}
-                  </TouchableOpacity>
+                    {isSelected && <Icon name="checkmark" size={20} color={MyTheme.accent} />}
+                  </AppPressable>
                   <Separator />
                 </Fragment>
               );
@@ -120,8 +125,8 @@ const getStyles = (theme) =>
     iconBox: {
       width: 40,
       height: 40,
-      borderRadius: 8,
-      backgroundColor: theme.separator,
+      borderRadius: Radius.sm,
+      backgroundColor: theme.border,
       justifyContent: "center",
       alignItems: "center"
     },
@@ -139,8 +144,5 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: Spacing.sm
-    },
-    taskTitle: {
-      fontSize: 15
     }
   });

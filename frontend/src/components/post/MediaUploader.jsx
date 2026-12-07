@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -24,8 +25,8 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
           <AppImage source={media.uri} variant={"fill"} />
         ) : (
           <View style={styles.placeholderContent}>
-            <Icon name="camera" size={32} color={MyTheme.muted} />
-            <AppText style={{ color: MyTheme.muted, marginTop: Spacing.sm }}>
+            <Icon name="camera" size={32} color={MyTheme.textMuted} />
+            <AppText style={{ color: MyTheme.textMuted, marginTop: Spacing.sm }}>
               {isPublic ? t("Upload photo (Required)") : t("Upload photo (Optional)")}
             </AppText>
           </View>
@@ -37,7 +38,7 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
         <Icon
           name="trash"
           size={16}
-          color="#fff"
+          color={MyTheme.text}
           onPress={() => setMedia(null)}
           style={styles.removeBtn}
           accessibilityLabel={t("common:Remove media")}
@@ -61,10 +62,10 @@ const getStyles = (theme) =>
       overflow: "hidden"
     },
     placeholder: {
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       justifyContent: "center",
       alignItems: "center",
-      borderColor: theme.separator,
+      borderColor: theme.border,
       borderStyle: "dashed"
     },
     placeholderContent: {
@@ -74,9 +75,9 @@ const getStyles = (theme) =>
       position: "absolute",
       top: Spacing.sm,
       right: Spacing.sm,
-      backgroundColor: "rgba(0,0,0,0.7)",
+      backgroundColor: theme.overlay,
       padding: Spacing.sm,
-      borderRadius: Spacing.borderRadius.full
+      borderRadius: Radius.full
     }
   });
 

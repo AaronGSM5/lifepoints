@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Share, StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
+import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppButton from "../ui/AppButton";
 import AppText from "../ui/AppText";
@@ -12,6 +14,7 @@ import CloseButton from "../ui/CloseButton";
 const InviteFriendCard = ({ referralCode }) => {
   const [isVisible, setIsVisible] = useState(true);
   const { t } = useTranslation("profile");
+  const MyTheme = useAppTheme();
   const shareInvite = async () => {
     try {
       const inviteUrl = `https://lifepoints.app/invite/${referralCode}`;
@@ -30,7 +33,7 @@ const InviteFriendCard = ({ referralCode }) => {
   return (
     <BaseCard style={styles.card}>
       <CloseButton style={styles.closeButton} onPress={() => setIsVisible(false)} />
-      <View style={styles.iconContainer}>
+      <View style={[styles.iconContainer, { backgroundColor: MyTheme.glass }]}>
         <AppText style={{ fontSize: 28 }}>🎁</AppText>
       </View>
 
@@ -54,18 +57,16 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   iconContainer: {
-    backgroundColor: "rgba(76, 150, 160, 0.08)",
     width: 60,
     height: 60,
-    borderRadius: Spacing.borderRadius.full,
+    borderRadius: Radius.full,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: Spacing.sm
   },
   description: {
     textAlign: "center",
-    marginBottom: Spacing.md,
-    lineHeight: 20
+    marginBottom: Spacing.md
   },
   closeButton: {
     position: "absolute",

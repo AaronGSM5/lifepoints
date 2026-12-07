@@ -1,7 +1,8 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -24,17 +25,18 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
 
   return (
     <View style={styles.container}>
-      <Pressable
+      <AppPressable
+        feedback="highlight"
         onPress={handlePress}
-        style={({ pressed }) => [styles.item, pressed && setting.type !== "info" && { backgroundColor: MyTheme.glas }]}
+        style={styles.item}
         disabled={setting.type === "info"}
         accessibilityRole={setting.type === "toggle" ? "switch" : setting.type === "info" ? "text" : "button"}
         accessibilityLabel={setting.value ? `${t(setting.label)}, ${setting.value}` : t(setting.label)}
         accessibilityState={setting.type === "toggle" ? { checked: !!value } : undefined}
       >
         <View style={styles.itemLeft}>
-          <Icon name={setting.icon} color={setting.danger ? MyTheme.warning : MyTheme.text} />
-          <AppText type="title" style={setting.danger ? { color: MyTheme.warning } : {}}>
+          <Icon name={setting.icon} color={setting.danger ? MyTheme.error : MyTheme.text} />
+          <AppText type="title" style={setting.danger ? { color: MyTheme.error } : {}}>
             {t(setting.label)}
           </AppText>
         </View>
@@ -52,16 +54,16 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
               importantForAccessibility="no-hide-descendants"
               value={!!value}
               onValueChange={onToggle}
-              trackColor={{ false: "#3f3f46", true: MyTheme.primaryAccent }}
-              thumbColor={"#fff"}
+              trackColor={{ false: MyTheme.surfaceRaised, true: MyTheme.accent }}
+              thumbColor={MyTheme.text}
             />
           )}
 
           {(setting.type === "link" || setting.type === "bottom-sheet") && (
-            <Icon name="right" color={MyTheme.muted} size={20} />
+            <Icon name="right" color={MyTheme.textMuted} size={20} />
           )}
         </View>
-      </Pressable>
+      </AppPressable>
 
       {!isLast && <Separator />}
     </View>

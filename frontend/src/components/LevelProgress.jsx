@@ -1,31 +1,28 @@
 import React, { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
 
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import AppText from "@/components/ui/AppText";
+import { Curve, Duration } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { addOpacity } from "@/utils/colorHelpers";
 
 const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, style }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
   const [animatedWidth] = useState(() => new Animated.Value(0));
+  const reduceMotion = useReducedMotion();
 
   const safeMaxXp = maxXp > 0 ? maxXp : 1;
   const targetPercentage = Math.min((currentXp / safeMaxXp) * 100, 100);
-
-  const progressBarStyles = useMemo(
-    () => ({
-      backgroundColor: !MyTheme.isDark ? MyTheme.background : "#333",
-      borderWidth: !MyTheme.isDark ? 0 : 1
-    }),
-    [MyTheme.isDark, MyTheme.background]
-  );
 
   const widthInterpolation = animatedWidth.interpolate({
     inputRange: [0, 100],
@@ -39,11 +36,17 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
         return;
       }
 
+      // Mit "Bewegung reduzieren" steht der Balken sofort auf dem Zielwert
+      if (reduceMotion) {
+        animatedWidth.setValue(targetPercentage);
+        return;
+      }
+
       animatedWidth.setValue(0);
       const animation = Animated.timing(animatedWidth, {
         toValue: targetPercentage,
-        duration: 1800,
-        easing: Easing.bezier(0.4, 0, 0.2, 1),
+        duration: Duration.progress,
+        easing: Curve.standard,
         useNativeDriver: false
       });
 
@@ -55,13 +58,13 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
         animation.stop();
         clearTimeout(timer);
       };
-    }, [targetPercentage, animatedWidth, isLoading])
+    }, [targetPercentage, animatedWidth, isLoading, reduceMotion])
   );
 
   return (
     <View style={[styles.xpContainer, style]}>
       <View style={styles.xpHeader}>
-        <AppText bold type="caption" style={!MyTheme.isDark && styles.text}>
+        <AppText bold type="caption">
           {t("XP PROGRESS")}
         </AppText>
         {isLoading ? (
@@ -73,13 +76,13 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
         )}
       </View>
 
-      <View style={[styles.progressBarBg, progressBarStyles]}>
+      <View style={styles.progressBarBg}>
         {isLoading ? (
           <AppSkeleton height={8} />
         ) : (
           <Animated.View style={[styles.progressBarFillContainer, { width: widthInterpolation }]}>
             <LinearGradient
-              colors={[MyTheme.primaryAccent, "#335399"]}
+              colors={[MyTheme.accent, addOpacity(MyTheme.accent, 0.75)]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
@@ -104,13 +107,15 @@ const getStyles = (theme) =>
     },
     progressBarBg: {
       height: 8,
-      borderRadius: Spacing.borderRadius.full,
+      backgroundColor: theme.surfaceRaised,
+      borderWidth: 1,
+      borderRadius: Radius.full,
       overflow: "hidden",
-      borderColor: "#333"
+      borderColor: theme.surfaceRaised
     },
     progressBarFillContainer: {
       height: "100%",
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       overflow: "hidden"
     },
     text: {

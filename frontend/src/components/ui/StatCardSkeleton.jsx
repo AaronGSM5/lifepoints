@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 
 import AppSkeleton from "./AppSkeleton";
@@ -10,7 +11,7 @@ const StatCardSkeleton = ({ style }) => {
     <BaseCard style={style}>
       <View style={styles.statTop}>
         <AppSkeleton width={50} height={20} />
-        <AppSkeleton width={16} height={16} radius={4} />
+        <AppSkeleton width={16} height={16} radius={Radius.xs} />
       </View>
       <View style={styles.spacer} />
       <AppSkeleton width={80} height={10} />

@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppText from "./AppText";
@@ -11,10 +12,10 @@ const formatPoints = (points) => {
 };
 
 const SIZE_CONFIG = {
-  xs: { iconSize: 24, fontSize: 13 },
-  small: { iconSize: 34, fontSize: 16 },
-  large: { iconSize: 48, fontSize: 22, lineHeight: 28 },
-  medium: { iconSize: 40, fontSize: 16 }
+  xs: { iconSize: 24, textType: "caption" },
+  small: { iconSize: 34, textType: "body" },
+  large: { iconSize: 48, textType: "h2" },
+  medium: { iconSize: 40, textType: "body" }
 };
 
 const LpPoints = memo(
@@ -27,11 +28,11 @@ const LpPoints = memo(
     const MyTheme = useAppTheme();
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
 
-    const { iconSize, fontSize, lineHeight } = SIZE_CONFIG[size] || SIZE_CONFIG.medium;
+    const { iconSize, textType } = SIZE_CONFIG[size] || SIZE_CONFIG.medium;
 
     const content = (
       <View style={styles.badge}>
-        <AppText type="caption" bold style={[{ fontSize, lineHeight }, styles.textStyle]}>
+        <AppText type={textType} bold style={styles.textStyle}>
           {formatPoints(points)}
         </AppText>
         <LpLogo width={iconSize} height={iconSize} />
@@ -40,15 +41,14 @@ const LpPoints = memo(
 
     if (onPress) {
       return (
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <AppPressable
           onPress={onPress}
           style={style}
           accessibilityRole="button"
           accessibilityState={{ disabled: false }}
         >
           {content}
-        </TouchableOpacity>
+        </AppPressable>
       );
     }
 
@@ -65,7 +65,7 @@ const getStyles = (theme) =>
     },
     textStyle: {
       letterSpacing: 0.5,
-      color: theme.primaryAccentText
+      color: theme.accent
     }
   });
 

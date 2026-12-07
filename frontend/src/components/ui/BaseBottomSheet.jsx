@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
@@ -14,8 +14,12 @@ import {
 } from "react-native";
 
 import AppText from "@/components/ui/AppText";
+import { Duration, Spring } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { triggerHaptic } from "@/utils/haptics";
 
 import CloseButton from "./CloseButton";
@@ -28,6 +32,10 @@ const BaseBottomSheet = memo(
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
     const { t } = useTranslation("common");
     const [showModal, setShowModal] = useState(isVisible);
+    const reduceMotion = useReducedMotion();
+    // Als Ref, damit ein Wechsel der Einstellung das Öffnen/Schließen nicht erneut auslöst
+    const reduceMotionRef = useRef(reduceMotion);
+    reduceMotionRef.current = reduceMotion;
 
     const [slideAnim] = useState(() => new Animated.Value(Dimensions.get("window").height));
     const [fadeAnim] = useState(() => new Animated.Value(0));
@@ -36,6 +44,15 @@ const BaseBottomSheet = memo(
       Keyboard.dismiss();
       onClose();
     }, [onClose]);
+
+    // Zieht das Sheet nach einem abgebrochenen Wisch zurück nach oben
+    const snapBack = useCallback(() => {
+      if (reduceMotion) {
+        slideAnim.setValue(0);
+        return;
+      }
+      Animated.spring(slideAnim, { toValue: 0, ...Spring.sheet, useNativeDriver: Platform.OS !== "web" }).start();
+    }, [slideAnim, reduceMotion]);
 
     const panResponder = useMemo(
       () =>
@@ -52,28 +69,18 @@ const BaseBottomSheet = memo(
           onPanResponderTerminationRequest: () => false,
           onShouldBlockNativeResponder: () => true,
           onPanResponderTerminate: () => {
-            Animated.spring(slideAnim, {
-              toValue: 0,
-              tension: 65,
-              friction: 11,
-              useNativeDriver: Platform.OS !== "web"
-            }).start();
+            snapBack();
           },
           onPanResponderRelease: (_, gestureState) => {
             if (gestureState.dy > 150 || gestureState.vy > 1.5) {
               Keyboard.dismiss();
               onClose();
             } else {
-              Animated.spring(slideAnim, {
-                toValue: 0,
-                tension: 65,
-                friction: 11,
-                useNativeDriver: Platform.OS !== "web"
-              }).start();
+              snapBack();
             }
           }
         }),
-      [onClose, slideAnim]
+      [onClose, slideAnim, snapBack]
     );
 
     useEffect(() => {
@@ -83,37 +90,49 @@ const BaseBottomSheet = memo(
         triggerHaptic();
 
         setShowModal(true);
+        // Mit "Bewegung reduzieren" erscheint und verschwindet das Sheet ohne Gleiten
+        if (reduceMotionRef.current) {
+          fadeAnim.setValue(1);
+          slideAnim.setValue(0);
+          return;
+        }
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 1,
-            duration: 300,
+            duration: Duration.normal,
             useNativeDriver: Platform.OS !== "web"
           }),
           Animated.spring(slideAnim, {
             toValue: 0,
-            tension: 65,
-            friction: 11,
+            ...Spring.sheet,
             useNativeDriver: Platform.OS !== "web"
           })
         ]).start();
       } else {
-        Animated.parallel([
-          Animated.timing(fadeAnim, {
-            toValue: 0,
-            duration: 250,
-            useNativeDriver: Platform.OS !== "web"
-          }),
-          Animated.timing(slideAnim, {
-            toValue: currentScreenHeight,
-            duration: 250,
-            useNativeDriver: Platform.OS !== "web"
-          })
-        ]).start(() => {
+        const finish = () => {
           setShowModal(false);
           if (onAnimationComplete) {
             onAnimationComplete();
           }
-        });
+        };
+        if (reduceMotionRef.current) {
+          fadeAnim.setValue(0);
+          slideAnim.setValue(currentScreenHeight);
+          finish();
+          return;
+        }
+        Animated.parallel([
+          Animated.timing(fadeAnim, {
+            toValue: 0,
+            duration: Duration.medium,
+            useNativeDriver: Platform.OS !== "web"
+          }),
+          Animated.timing(slideAnim, {
+            toValue: currentScreenHeight,
+            duration: Duration.medium,
+            useNativeDriver: Platform.OS !== "web"
+          })
+        ]).start(finish);
       }
     }, [isVisible, fadeAnim, slideAnim, onAnimationComplete]);
 
@@ -174,22 +193,22 @@ const getStyles = (theme) =>
     },
     backdrop: {
       ...StyleSheet.absoluteFillObject,
-      backgroundColor: theme.backdrop
+      backgroundColor: theme.scrimSheet
     },
     sheetContainer: {
       backgroundColor: theme.background,
-      borderTopLeftRadius: Spacing.borderRadius.lg,
-      borderTopRightRadius: Spacing.borderRadius.lg,
+      borderTopLeftRadius: Radius.lg,
+      borderTopRightRadius: Radius.lg,
       overflow: "hidden",
       maxHeight: "80%",
       width: "100%",
       paddingBottom: Platform.OS === "ios" ? 20 : 0,
-      boxShadow: "0px -6px 10px rgba(0, 0, 0, 0.6)"
+      boxShadow: Shadows.sheet
     },
     panResponderArea: {
       backgroundColor: theme.background,
-      borderTopLeftRadius: Spacing.borderRadius.lg,
-      borderTopRightRadius: Spacing.borderRadius.lg
+      borderTopLeftRadius: Radius.lg,
+      borderTopRightRadius: Radius.lg
     },
     dragHandleContainer: {
       alignItems: "center",
@@ -198,8 +217,8 @@ const getStyles = (theme) =>
     dragHandle: {
       width: 40,
       height: 4,
-      borderRadius: 2,
-      backgroundColor: theme.muted,
+      borderRadius: Radius.full,
+      backgroundColor: theme.textMuted,
       opacity: 0.5
     },
     header: {

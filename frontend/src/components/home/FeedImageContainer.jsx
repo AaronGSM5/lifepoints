@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import { Icon } from "../icons/Icon";
@@ -11,7 +12,13 @@ const FeedImageContainer = memo(({ image, heartOpacity, heartScale, onPress, alt
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   return (
     <View style={styles.imageContainer}>
-      <Pressable style={styles.pressableFlex} onPress={onPress} accessibilityRole="image" accessibilityLabel={alt}>
+      <AppPressable
+        feedback="none"
+        style={styles.pressableFlex}
+        onPress={onPress}
+        accessibilityRole="image"
+        accessibilityLabel={alt}
+      >
         <AppImage source={image} variant="fill" />
         <Animated.View
           style={[
@@ -23,9 +30,9 @@ const FeedImageContainer = memo(({ image, heartOpacity, heartScale, onPress, alt
             }
           ]}
         >
-          <Icon name="heart" size={100} color="#FFFFFF" outline={false} />
+          <Icon name="heart" size={100} color={MyTheme.text} outline={false} />
         </Animated.View>
-      </Pressable>
+      </AppPressable>
     </View>
   );
 });
@@ -36,7 +43,7 @@ const getStyles = (theme) =>
     imageContainer: {
       width: "100%",
       aspectRatio: 4 / 5,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.surface,
       position: "relative",
       overflow: "hidden"
     },

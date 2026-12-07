@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 
 import AppSkeleton from "../ui/AppSkeleton";
@@ -21,12 +22,12 @@ const JournalPreviewSkeleton = ({ renderData, styles }) => {
 
             <View style={styles.textContainer}>
               <View style={{ marginBottom: Spacing.xs }}>
-                <AppSkeleton width="60%" height={16} radius={4} />
+                <AppSkeleton width="60%" height={16} radius={Radius.xs} />
               </View>
-              <AppSkeleton width="35%" height={12} radius={4} />
+              <AppSkeleton width="35%" height={12} radius={Radius.xs} />
             </View>
 
-            <AppSkeleton width={40} height={16} radius={4} />
+            <AppSkeleton width={40} height={16} radius={Radius.xs} />
           </BaseCard>
         ))}
       </View>

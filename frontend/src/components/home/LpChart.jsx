@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -25,7 +26,7 @@ const LpChart = memo(({ lp = 0, data = [] }) => {
           {data.map((h, i) => (
             <View key={i} style={styles.chartColumnWrapper}>
               <View style={[styles.chartBar, { height: `${h}%`, opacity: Math.max(0.25, h / 100) }]} />
-              <AppText bold type="caption" style={styles.chartDay}>
+              <AppText bold type="small" style={styles.chartDay}>
                 {WEEK_DAYS[i]}
               </AppText>
             </View>
@@ -40,8 +41,8 @@ LpChart.displayName = "LpChart";
 const getStyles = (theme) =>
   StyleSheet.create({
     chartCard: {
-      backgroundColor: theme.primary,
-      borderRadius: Spacing.borderRadius.lg,
+      backgroundColor: theme.surface,
+      borderRadius: Radius.lg,
       padding: Spacing.lg,
       minHeight: 200
     },
@@ -59,12 +60,12 @@ const getStyles = (theme) =>
     },
     chartBar: {
       width: "70%",
-      backgroundColor: theme.primaryAccent,
-      borderTopLeftRadius: Spacing.borderRadius.sm,
-      borderTopRightRadius: Spacing.borderRadius.sm
+      backgroundColor: theme.accent,
+      borderTopLeftRadius: Radius.sm,
+      borderTopRightRadius: Radius.sm
     },
     chartDay: {
-      fontSize: 9,
+      color: theme.textMuted,
       marginTop: Spacing.sm
     }
   });

@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { Spacing } from "@/constants/Spacing";
+import { Radius } from "@/constants/Radius";
 
 import AppIconButton from "./AppIconButton";
 
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   button: {
     width: 40,
     height: 40,
-    borderRadius: Spacing.borderRadius.full
+    borderRadius: Radius.full
   }
 });
 

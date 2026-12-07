@@ -48,7 +48,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
     (icon) =>
       icon && typeof icon === "object"
         ? icon
-        : { name: icon || "checkmark", color: MyTheme.primaryAccent, bg: addOpacity(MyTheme.primaryAccent, 0.16) },
+        : { name: icon || "checkmark", color: MyTheme.accent, bg: addOpacity(MyTheme.accent, 0.16) },
     [MyTheme]
   );
 
@@ -86,7 +86,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
                 <>
                   <EmptyView
                     icon="flower"
-                    iconColor={MyTheme.primaryAccent}
+                    iconColor={MyTheme.accent}
                     iconSize={24}
                     title={t("No Active Tasks")}
                     description={t("common:EmptyTaskQuote1")}

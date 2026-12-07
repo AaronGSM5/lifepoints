@@ -1,9 +1,14 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, PanResponder, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Animated, PanResponder, Platform, StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
+import { Spring } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import AppText from "../ui/AppText";
 
@@ -12,6 +17,7 @@ const NavigationRow = memo(({ tabs, activeIndex, onTabChange }) => {
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const [containerWidth, setContainerWidth] = useState(0);
   const [panX] = useState(() => new Animated.Value(0));
+  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
 
   const currentVal = useRef(0);
@@ -28,15 +34,18 @@ const NavigationRow = memo(({ tabs, activeIndex, onTabChange }) => {
   const tabWidth = usableWidth > 0 ? usableWidth / tabs.length : 0;
 
   useEffect(() => {
-    if (tabWidth > 0) {
+    if (tabWidth <= 0) return;
+    // Mit "Bewegung reduzieren" springt der Indikator direkt auf den Tab
+    if (reduceMotion) {
+      panX.setValue(activeIndex * tabWidth);
+    } else {
       Animated.spring(panX, {
         toValue: activeIndex * tabWidth,
-        useNativeDriver: Platform.OS !== "web",
-        bounciness: 4,
-        speed: 12
+        ...Spring.segment,
+        useNativeDriver: Platform.OS !== "web"
       }).start();
     }
-  }, [activeIndex, tabWidth, panX]);
+  }, [activeIndex, tabWidth, panX, reduceMotion]);
 
   const panResponder = useMemo(
     () =>
@@ -79,18 +88,17 @@ const NavigationRow = memo(({ tabs, activeIndex, onTabChange }) => {
         {tabs.map((tab, index) => {
           const isActive = activeIndex === index;
           return (
-            <TouchableOpacity
+            <AppPressable
               key={index}
               style={styles.tabButton}
               onPress={() => onTabChange && onTabChange(index)}
-              activeOpacity={0.9}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
             >
-              <AppText style={{ color: isActive ? MyTheme.primaryAccentText : undefined }} bold={isActive}>
+              <AppText style={{ color: isActive ? MyTheme.accent : undefined }} bold={isActive}>
                 {t(tab)}
               </AppText>
-            </TouchableOpacity>
+            </AppPressable>
           );
         })}
       </View>
@@ -115,8 +123,8 @@ const getStyles = (theme) =>
       height: 44,
       flexDirection: "row",
       borderWidth: 1,
-      borderColor: theme.primary,
-      borderRadius: Spacing.borderRadius.full,
+      borderColor: theme.surface,
+      borderRadius: Radius.full,
       padding: 2,
       backgroundColor: theme.background
     },
@@ -125,9 +133,9 @@ const getStyles = (theme) =>
       top: 2,
       bottom: 2,
       left: 2,
-      backgroundColor: theme.glas,
-      borderRadius: Spacing.borderRadius.full,
-      boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.15)"
+      backgroundColor: theme.glass,
+      borderRadius: Radius.full,
+      boxShadow: Shadows.raised
     },
     tabButton: {
       flex: 1,

@@ -8,6 +8,7 @@ import AppText from "@/components/ui/AppText";
 import EmptyView from "@/components/ui/EmptyView";
 import HistoryCard from "@/components/ui/HistoryCard";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { formatTimeOrDate } from "@/utils/dateHelpers";
@@ -37,7 +38,6 @@ const JournalPreview = ({ activities, isLoading, style }) => {
         title={t("My Impact Journal")}
         icon={"journal"}
         rightLabel={hasEntries ? t("More") : undefined}
-        rightLabelColor={MyTheme.primaryAccent}
         onRightPress={hasEntries ? () => router.push("/journal") : undefined}
       />
       {hasEntries ? (
@@ -57,7 +57,7 @@ const JournalPreview = ({ activities, isLoading, style }) => {
       ) : (
         <EmptyView
           icon="calendar"
-          iconColor={MyTheme.primaryAccent}
+          iconColor={MyTheme.accent}
           iconSize={24}
           title={t("Your journal is still empty")}
           description={t("Complete your first task to fill this section.")}
@@ -83,8 +83,8 @@ const getStyles = (theme) =>
     iconCircle: {
       width: 40,
       height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.secondary,
+      borderRadius: Radius.full,
+      backgroundColor: theme.surfaceRaised,
       justifyContent: "center",
       alignItems: "center"
     },

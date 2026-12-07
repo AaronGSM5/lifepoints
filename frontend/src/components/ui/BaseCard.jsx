@@ -1,6 +1,9 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Press } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -31,23 +34,23 @@ BaseCard.displayName = "BaseCard";
 const getStyles = (theme) =>
   StyleSheet.create({
     card: {
-      backgroundColor: addOpacity(theme.primary, 0.6),
-      borderRadius: Spacing.borderRadius.lg,
+      backgroundColor: addOpacity(theme.surface, 0.6),
+      borderRadius: Radius.lg,
       borderWidth: 1,
-      borderColor: addOpacity(theme.secondary, 0.7),
+      borderColor: addOpacity(theme.surfaceRaised, 0.7),
       overflow: "hidden",
-      boxShadow: "-2px 0px 5px rgba(0, 0, 0, 0.2)"
+      boxShadow: Shadows.card
     },
     selected: {
-      borderColor: theme.primaryAccent,
-      backgroundColor: addOpacity(theme.primaryAccent, 0.1)
+      borderColor: theme.accent,
+      backgroundColor: addOpacity(theme.accent, 0.1)
     },
     pressed: {
-      opacity: 0.8,
-      transform: [{ scale: 0.98 }]
+      opacity: Press.cardOpacity,
+      transform: [{ scale: Press.scaleCard }]
     },
     disabled: {
-      opacity: 0.6
+      opacity: Press.disabledCardOpacity
     }
   });
 

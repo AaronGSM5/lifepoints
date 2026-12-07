@@ -1,20 +1,25 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const AppModal = memo(({ visible, onClose, children, contentStyle }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("common");
+  const reduceMotion = useReducedMotion();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onClose}>
       <View style={styles.modalBackground}>
         {/* Backdrop als eigenes Element neben dem Inhalt, damit der Inhalt für Screenreader erreichbar bleibt. */}
-        <Pressable
+        <AppPressable
+          feedback="none"
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
@@ -33,14 +38,14 @@ const getStyles = (theme) =>
   StyleSheet.create({
     modalBackground: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.5)",
+      backgroundColor: theme.scrim,
       justifyContent: "center",
       alignItems: "center"
     },
     modalContent: {
       backgroundColor: theme.background,
       padding: Spacing.md,
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       width: "80%",
       maxWidth: 340,
       alignItems: "center"

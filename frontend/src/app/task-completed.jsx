@@ -10,6 +10,7 @@ import AnimatedLpReward from "@/components/ui/AnimatedLpReward";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
 import BaseBottomSheet from "@/components/ui/BaseBottomSheet";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
   iconWrapper: {
     width: 80,
     height: 80,
-    borderRadius: 40,
+    borderRadius: Radius.full,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: Spacing.md
@@ -87,11 +88,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
-    borderRadius: Spacing.borderRadius.full,
+    borderRadius: Radius.full,
     borderWidth: 1
-  },
-  badgeText: {
-    fontSize: 14
   }
   // footer: {
   //   width: "100%",

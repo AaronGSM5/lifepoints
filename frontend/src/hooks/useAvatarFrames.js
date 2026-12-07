@@ -6,7 +6,7 @@ export const useAvatarFrames = () => {
   const MyTheme = useAppTheme();
 
   const AVATAR_FRAMES = [
-    { id: "frame_default", name: "Standard", color: MyTheme.secondary, borderWidth: 2, glow: false },
+    { id: "frame_default", name: "Standard", color: MyTheme.surfaceRaised, borderWidth: 2, glow: false },
     { id: "frame_starter", name: "Starter", color: "#bdc3c7", borderWidth: 2, glow: false },
     { id: "frame_neon", name: "Neon Glow", color: "#00E5FF", borderWidth: 4, glow: true },
     { id: "frame_fire", name: "Solar", color: "#FF8E00", borderWidth: 4, glow: true },

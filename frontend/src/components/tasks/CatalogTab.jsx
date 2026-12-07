@@ -107,7 +107,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
             <View style={[styles.paddedContent, topOffset]}>
               <EmptyView
                 icon="infoCircle"
-                iconColor={MyTheme.warning}
+                iconColor={MyTheme.error}
                 title={t("Could not load tasks")}
                 description={t("Please check your internet connection and try again.")}
                 actionTitle={t("Try again")}
@@ -120,7 +120,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
             <View style={[styles.paddedContent, topOffset]}>
               <EmptyView
                 icon="flower"
-                iconColor={MyTheme.primaryAccent}
+                iconColor={MyTheme.accent}
                 title={t("No tasks available")}
                 description={t(
                   "We are currently updating our challenges. But hey, you can shape LifePoints by suggesting a task."
