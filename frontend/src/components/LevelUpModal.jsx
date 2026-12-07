@@ -93,7 +93,7 @@ const getStyles = (theme) =>
     card: {
       width: "80%",
       maxWidth: 400,
-      backgroundColor: theme.surface || "#1e293b",
+      backgroundColor: theme.surface,
       borderRadius: Spacing.borderRadius.lg,
       padding: Spacing.lg,
       alignItems: "center",

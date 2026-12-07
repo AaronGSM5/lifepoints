@@ -99,7 +99,7 @@ export const IconMap = {
   camera: ({ outline, ...props }) => <Icon name={getName("camera-4", outline)} {...props} />,
   spotify: ({ outline, ...props }) => <Icon name={getName("spotify", outline)} {...props} color="#1DB954" />,
   at: ({ outline, ...props }) => <Icon name={getName("at", outline)} {...props} />,
-  journal: ({ outline, ...props }) => <Icon name={getName("leaf", outline)} {...props} color="#1DB954" />,
+  journal: ({ outline, ...props }) => <Icon name={getName("leaf", outline)} {...props} />,
   water: ({ outline, ...props }) => <Icon name={getName("drop", outline)} {...props} />,
   wind: ({ outline, ...props }) => <Icon name={getName("windy", outline)} {...props} />,
   backCheck: ({ outline, ...props }) => <Icon name={getName("body-scan", outline)} {...props} />,

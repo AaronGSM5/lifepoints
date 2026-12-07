@@ -23,7 +23,7 @@ const FeedImageContainer = memo(({ image, heartOpacity, heartScale, onPress, alt
             }
           ]}
         >
-          <Icon name="heart" size={100} color="#FFFFFF" outline={false} />
+          <Icon name="heart" size={100} color={MyTheme.text} outline={false} />
         </Animated.View>
       </Pressable>
     </View>

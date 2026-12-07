@@ -52,8 +52,8 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
         accessibilityState={{ expanded }}
       >
         <View style={styles.headerLeft}>
-          <View style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.accent || selectedTask.color }]}>
-            <Icon name={selectedTask?.icon || "target"} size={20} color={selectedTask ? "#FFF" : MyTheme.textMuted} />
+          <View style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.accent }]}>
+            <Icon name={selectedTask?.icon || "target"} size={20} color={selectedTask ? MyTheme.textOnAccent : MyTheme.textMuted} />
           </View>
           <View>
             <AppText type="caption">{t("Related task")}</AppText>

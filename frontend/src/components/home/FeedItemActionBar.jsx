@@ -26,7 +26,7 @@ const FeedItemActionBar = memo(({ handleLike, handleShare, isLiked, likesCount }
           accessibilityLabel={`${isLiked ? tc("Remove like") : tc("Like")}, ${likesLabel}`}
           accessibilityState={{ selected: isLiked }}
         >
-          <Icon outline={!isLiked} name="heart" color={isLiked ? "red" : undefined} />
+          <Icon outline={!isLiked} name="heart" color={isLiked ? MyTheme.accent : undefined} />
           <AppText bold style={styles.likesCount}>
             {likesCount}
           </AppText>

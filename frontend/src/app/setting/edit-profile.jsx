@@ -116,7 +116,7 @@ export default function EditProfileScreen() {
             >
               <Avatar source={avatarSource} name={avatarName} size={"big"} style={styles.avatar} />
               <View style={styles.editBadge}>
-                <Icon name="camera" size={18} color="#fff" />
+                <Icon name="camera" size={18} color={MyTheme.textOnAccent} />
               </View>
             </TouchableOpacity>
             <AppText type="caption" style={styles.avatarHint}>

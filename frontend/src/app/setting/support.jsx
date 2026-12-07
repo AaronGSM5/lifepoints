@@ -27,10 +27,10 @@ export default function SupportScreen() {
 
   const categories = useMemo(
     () => [
-      { id: "1", title: "Account", icon: "user", color: "#3b82f6" },
-      { id: "2", title: "LifePoints", icon: "wallet", color: "#f59e0b" },
-      { id: "3", title: "Tasks", icon: "tasks", color: "#10b981" },
-      { id: "4", title: "Rewards", icon: "giftCat", color: "#ef4444" }
+      { id: "1", title: "Account", icon: "user" },
+      { id: "2", title: "LifePoints", icon: "wallet" },
+      { id: "3", title: "Tasks", icon: "tasks" },
+      { id: "4", title: "Rewards", icon: "giftCat" }
     ],
     []
   );
@@ -59,7 +59,6 @@ export default function SupportScreen() {
         id: 1,
         title: "E-Mail",
         caption: "Response in 24h",
-        color: "#3b82f6",
         iconName: "mail",
         onPress: () => handleContactSupport("email")
       },
@@ -67,7 +66,6 @@ export default function SupportScreen() {
         id: 2,
         title: "Live-Chat",
         caption: "Mon-Fri, 9 a.m.-6 p.m.",
-        color: "#10b981",
         iconName: "chat"
       }
     ],
@@ -86,8 +84,8 @@ export default function SupportScreen() {
       <View style={styles.contactRow}>
         {contactRowData.map((entry) => (
           <BaseCard key={entry.id} style={styles.contactCard} onPress={entry.onPress ?? undefined}>
-            <View style={[styles.iconCircle, { backgroundColor: addOpacity(entry.color, 0.1) }]}>
-              <Icon name={entry.iconName} color={entry.color} />
+            <View style={styles.iconCircle}>
+              <Icon name={entry.iconName} color={MyTheme.accent} />
             </View>
             <AppText bold>{entry.title}</AppText>
             <AppText type="caption">{entry.caption}</AppText>
@@ -99,7 +97,7 @@ export default function SupportScreen() {
         <View style={styles.categoryGrid}>
           {categories.map((entry) => (
             <BaseCard key={entry.id} style={styles.categoryItem}>
-              <Icon name={entry.icon} size={28} color={entry.color} />
+              <Icon name={entry.icon} size={28} color={MyTheme.accent} />
               <AppText bold>{t(entry.title)}</AppText>
             </BaseCard>
           ))}
@@ -148,6 +146,7 @@ const getStyles = (theme) =>
       width: 50,
       height: 50,
       borderRadius: 25,
+      backgroundColor: addOpacity(theme.accent, 0.1),
       justifyContent: "center",
       alignItems: "center",
       marginBottom: Spacing.xs
@@ -182,6 +181,6 @@ const getStyles = (theme) =>
       width: 8,
       height: 8,
       borderRadius: 4,
-      backgroundColor: "#10b981"
+      backgroundColor: theme.success
     }
   });

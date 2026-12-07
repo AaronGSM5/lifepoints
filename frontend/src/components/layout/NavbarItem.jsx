@@ -45,7 +45,7 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
       testID={`tab-${route.name}`}
     >
       <Animated.View style={{ transform: [{ scale }] }}>
-        {showBadge && <View style={[styles.badge, { backgroundColor: MyTheme.error || "#ff0000" }]} />}
+        {showBadge && <View style={[styles.badge, { backgroundColor: MyTheme.error }]} />}
         <Icon
           name={route.name || "help"}
           size={26}

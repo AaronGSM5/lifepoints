@@ -37,7 +37,7 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
         <Icon
           name="trash"
           size={16}
-          color="#fff"
+          color={MyTheme.text}
           onPress={() => setMedia(null)}
           style={styles.removeBtn}
           accessibilityLabel={t("common:Remove media")}

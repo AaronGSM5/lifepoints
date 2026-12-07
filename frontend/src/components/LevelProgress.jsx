@@ -9,6 +9,7 @@ import AppSkeleton from "@/components/ui/AppSkeleton";
 import AppText from "@/components/ui/AppText";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { addOpacity } from "@/utils/colorHelpers";
 
 const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, style }) => {
   const MyTheme = useAppTheme();
@@ -71,7 +72,7 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
         ) : (
           <Animated.View style={[styles.progressBarFillContainer, { width: widthInterpolation }]}>
             <LinearGradient
-              colors={[MyTheme.accent, "#335399"]}
+              colors={[MyTheme.accent, addOpacity(MyTheme.accent, 0.75)]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
@@ -96,11 +97,11 @@ const getStyles = (theme) =>
     },
     progressBarBg: {
       height: 8,
-      backgroundColor: "#333",
+      backgroundColor: theme.surfaceRaised,
       borderWidth: 1,
       borderRadius: Spacing.borderRadius.full,
       overflow: "hidden",
-      borderColor: "#333"
+      borderColor: theme.surfaceRaised
     },
     progressBarFillContainer: {
       height: "100%",

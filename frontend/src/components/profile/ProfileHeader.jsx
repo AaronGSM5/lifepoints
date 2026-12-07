@@ -122,12 +122,12 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
               icon={
                 isExternUser ? (
                   isFriend ? (
-                    <Icon name="checkmark" size={16} color="black" />
+                    <Icon name="checkmark" size={16} color={MyTheme.textOnAccent} />
                   ) : (
-                    <Icon name="add" size={16} color="black" />
+                    <Icon name="add" size={16} color={MyTheme.textOnAccent} />
                   )
                 ) : (
-                  <Icon name="pencil" size={16} color="black" />
+                  <Icon name="pencil" size={16} color={MyTheme.textOnAccent} />
                 )
               }
               onPress={handlePrimaryAction}
@@ -135,8 +135,7 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
             <AppButton
               title={isExternUser ? t("Share Profile") : t("Share Stats")}
               icon={<Icon name="share" size={16} color={MyTheme.text} />}
-              bgColor={"#2a2a2acb"}
-              textStyle={{ color: MyTheme.text }}
+              variant="secondary"
             />
           </View>
         </>

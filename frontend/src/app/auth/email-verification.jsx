@@ -250,16 +250,6 @@ const getStyles = (theme) =>
       fontSize: 12,
       textAlign: "center"
     },
-    primaryButton: {
-      height: 50,
-      borderRadius: Spacing.borderRadius.md,
-      justifyContent: "center",
-      alignItems: "center"
-    },
-    primaryButtonText: {
-      color: "#FFFFFF",
-      fontSize: 16
-    },
     secondaryButton: {
       height: 44,
       justifyContent: "center",

@@ -11,7 +11,7 @@ const AppBadge = memo(
     label,
     emoji,
     iconNode,
-    variant = "glass", // primary, secondary, outline, glass
+    variant = "glass", // primary, outline, glass
     onPress,
     style,
     textStyle,
@@ -91,18 +91,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.accent
     },
     primaryText: {
-      color: "#000"
-    },
-
-    secondary: {
-      backgroundColor: "rgba(0, 255, 127, 0.2)",
-      paddingVertical: 2,
-      borderRadius: Spacing.borderRadius.sm,
-      marginBottom: Spacing.xs,
-      borderColor: "rgba(0, 255, 127, 0.8)"
-    },
-    secondaryText: {
-      color: "#00FF7F"
+      color: theme.textOnAccent
     },
 
     outline: {

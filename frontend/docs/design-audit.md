@@ -229,7 +229,8 @@ Jeder Schritt mit eigenem Commit; erst Vorschlag, dann OK, dann Umsetzung und Te
 
 1. ✅ Farb-Tokens: Namen und Rollen festlegen, `Colors.js` umbauen, Kontrast-Tests erweitern
    Ein Objekt `Colors`; Umbenennungen: `primary`→`surface`, `secondary`→`surfaceRaised`, `glas`→`glass`, `muted`→`textMuted`, `primaryAccent`/`primaryAccentText`→`accent`, `warning`→`error`, `separator`→`border`, `inputBorder`→`borderStrong`, neu `textOnAccent`. AppBadge-Variante `glas`→`glass`.
-2. Hardcodierte Farben auf Tokens umstellen
+2. ✅ Hardcodierte Farben auf Tokens umstellen
+   Weiß/Schwarz auf Akzent → `textOnAccent`, Weiß auf Fotos/Scrims → `text`, Tracks → `surfaceRaised`, Like-Herz und Support-Kategorien → `accent`, Support-Statuspunkt → `success`. Share-Button im Profil nutzt `variant="secondary"`, AppBadge-Variante `secondary` entfernt, tote Fallbacks und ungenutzte Styles gelöscht. `noHardcodedColors.test.js` verhindert neue Farbliterale; erlaubt sind nur noch Schatten, Scrims und Navbar-Glas (→ Schritt 4) und die Spotify-Markenfarbe.
 3. Typografie: Skala ergänzen, ungültige Typen und inline `fontSize` bereinigen
 4. Tokens für Radien, Schatten, Scrims, Motion-Dauern
 5. Komponenten vereinheitlichen (eigene Buttons, Press-Feedback, Reduce Motion)
