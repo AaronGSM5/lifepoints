@@ -38,7 +38,6 @@ const JournalPreview = ({ activities, isLoading, style }) => {
         title={t("My Impact Journal")}
         icon={"journal"}
         rightLabel={hasEntries ? t("More") : undefined}
-        rightLabelColor={MyTheme.accent}
         onRightPress={hasEntries ? () => router.push("/journal") : undefined}
       />
       {hasEntries ? (

@@ -1,12 +1,14 @@
 import React, { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LayoutAnimation, Platform, ScrollView, StyleSheet, TouchableOpacity, UIManager, View } from "react-native";
+import { LayoutAnimation, Platform, ScrollView, StyleSheet, UIManager, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import BaseCard from "../ui/BaseCard";
 import Separator from "../ui/Separator";
@@ -21,6 +23,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("tasks");
   const [expanded, setExpanded] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const availableTasks = tasks;
 
@@ -30,31 +33,34 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
   );
 
   const toggleExpand = useCallback(() => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpanded((prev) => !prev);
-  }, []);
+  }, [reduceMotion]);
 
   const handleSelect = useCallback(
     (taskId) => {
       onSelectTask(taskId);
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setExpanded(false);
     },
-    [onSelectTask]
+    [onSelectTask, reduceMotion]
   );
 
   return (
     <BaseCard padding={0}>
-      <TouchableOpacity
+      <AppPressable
         style={styles.header}
         onPress={toggleExpand}
-        activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
       >
         <View style={styles.headerLeft}>
           <View style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.accent }]}>
-            <Icon name={selectedTask?.icon || "target"} size={20} color={selectedTask ? MyTheme.textOnAccent : MyTheme.textMuted} />
+            <Icon
+              name={selectedTask?.icon || "target"}
+              size={20}
+              color={selectedTask ? MyTheme.textOnAccent : MyTheme.textMuted}
+            />
           </View>
           <View>
             <AppText type="caption">{t("Related task")}</AppText>
@@ -65,7 +71,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
         </View>
 
         <Icon name={expanded ? "up" : "down"} />
-      </TouchableOpacity>
+      </AppPressable>
       {expanded && (
         <>
           <Separator />
@@ -74,7 +80,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
               const isSelected = String(task.id) === String(selectedTaskId);
               return (
                 <Fragment key={String(task.id)}>
-                  <TouchableOpacity
+                  <AppPressable
                     style={styles.taskItem}
                     onPress={() => handleSelect(task.id)}
                     accessibilityRole="radio"
@@ -91,7 +97,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
                       </AppText>
                     </View>
                     {isSelected && <Icon name="checkmark" size={20} color={MyTheme.accent} />}
-                  </TouchableOpacity>
+                  </AppPressable>
                   <Separator />
                 </Fragment>
               );

@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -26,7 +27,11 @@ const AppBadge = memo(
     if (iconNode) {
       leftElement = <View style={[styles.iconContainer, label && { marginRight: Spacing.xs }]}>{iconNode}</View>;
     } else if (emoji) {
-      leftElement = <AppText type="bodySmall" style={label && { marginRight: Spacing.xs }}>{emoji}</AppText>;
+      leftElement = (
+        <AppText type="bodySmall" style={label && { marginRight: Spacing.xs }}>
+          {emoji}
+        </AppText>
+      );
     }
 
     const content = (
@@ -42,15 +47,14 @@ const AppBadge = memo(
 
     if (onPress) {
       return (
-        <TouchableOpacity
+        <AppPressable
           onPress={onPress}
-          activeOpacity={0.7}
           style={[styles.badge, styles[variant], style]}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel || label}
         >
           {content}
-        </TouchableOpacity>
+        </AppPressable>
       );
     }
 

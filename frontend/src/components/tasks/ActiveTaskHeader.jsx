@@ -1,13 +1,15 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { LayoutAnimation, StyleSheet, TouchableOpacity, View } from "react-native";
+import { LayoutAnimation, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import { Radius } from "@/constants/Radius";
 import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import ConfirmableIcon from "../ui/ConfirmableIcon";
 
@@ -15,11 +17,12 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("tasks");
+  const reduceMotion = useReducedMotion();
 
   const toggleExpand = useCallback(() => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setIsExpanded((prev) => !prev);
-  }, [setIsExpanded]);
+  }, [setIsExpanded, reduceMotion]);
 
   const safeProgress = Math.min(Math.max(progress, 0), 100);
 
@@ -35,8 +38,7 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
             confirmLabel={t("Tap again to confirm")}
           />
         )}
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <AppPressable
           onPress={toggleExpand}
           style={styles.expandableContainer}
           accessibilityRole="button"
@@ -52,7 +54,7 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
             </View>
           </View>
           <Icon name={isExpanded ? "down" : "right"} color={MyTheme.textMuted} />
-        </TouchableOpacity>
+        </AppPressable>
       </View>
       <View
         style={[

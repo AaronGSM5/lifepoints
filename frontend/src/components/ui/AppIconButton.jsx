@@ -2,6 +2,7 @@ import React, { memo } from "react";
 import { Platform, Pressable, StyleSheet } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import { Press } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -47,8 +48,9 @@ const AppIconButton = memo(
               borderRadius: Radius.full,
               padding: Spacing.sm
             },
-            pressed && Platform.OS === "ios" && { opacity: 0.6 },
-            disabled && { opacity: 0.4 },
+            // Android zeigt den Ripple, die anderen Plattformen dunkeln ab
+            pressed && Platform.OS !== "android" && { opacity: Press.opacity },
+            disabled && { opacity: Press.disabledOpacity },
             style
           ]}
           {...rest}

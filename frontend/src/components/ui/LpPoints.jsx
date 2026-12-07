@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppText from "./AppText";
@@ -40,15 +41,14 @@ const LpPoints = memo(
 
     if (onPress) {
       return (
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <AppPressable
           onPress={onPress}
           style={style}
           accessibilityRole="button"
           accessibilityState={{ disabled: false }}
         >
           {content}
-        </TouchableOpacity>
+        </AppPressable>
       );
     }
 

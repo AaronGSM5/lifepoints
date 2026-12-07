@@ -29,3 +29,12 @@ export const Spring = {
   reward: { friction: 4, tension: 50 }, // LP-Reward stapeln
   pop: { friction: 3 } // Doppeltipp-Herz
 };
+
+// Rückmeldung beim Drücken.
+export const Press = {
+  opacity: 0.7, // Zeilen, Links, Icons (AppPressable)
+  scaleButton: 0.95, // AppButton
+  scaleCard: 0.98, // BaseCard
+  cardOpacity: 0.8, // BaseCard
+  disabledOpacity: 0.4 // AppIconButton
+};

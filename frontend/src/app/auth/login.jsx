@@ -109,9 +109,8 @@ export default function LoginScreen() {
             <AppButton title={t("Log in")} disabled={isLoginDisabled} loading={isLoading} onPress={handleLogin} />
             <AppButton
               title={t("Forgot password?")}
-              variant="ghost"
+              variant="link"
               size="sm"
-              textStyle={{ color: MyTheme.accent }}
               onPress={() => router.push({ pathname: "/auth/forgot-password", params: { email: emailInput.trim() } })}
             />
           </BaseCard>

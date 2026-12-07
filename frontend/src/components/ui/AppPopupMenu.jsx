@@ -1,8 +1,9 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import { Radius } from "@/constants/Radius";
 import { Shadows } from "@/constants/Shadows";
@@ -22,7 +23,13 @@ const AppPopupMenu = memo(({ visible, onClose, items, placement = "bottom", cont
 
   return (
     <>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("close")} />
+      <AppPressable
+        feedback="none"
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t("close")}
+      />
 
       <View
         style={[
@@ -36,8 +43,9 @@ const AppPopupMenu = memo(({ visible, onClose, items, placement = "bottom", cont
         onAccessibilityEscape={onClose}
       >
         {items.map((item) => (
-          <TouchableOpacity
+          <AppPressable
             key={item.label}
+            feedback="highlight"
             style={[styles.menuItem, item.isDanger && { borderTopWidth: 1, borderTopColor: theme.border }]}
             accessibilityRole="menuitem"
             accessibilityLabel={item.label}
@@ -47,8 +55,10 @@ const AppPopupMenu = memo(({ visible, onClose, items, placement = "bottom", cont
             }}
           >
             {item.icon && <Icon name={item.icon} size={18} color={item.color || theme.text} />}
-            <AppText type="bodySmall" style={{ color: item.color || theme.text }}>{item.label}</AppText>
-          </TouchableOpacity>
+            <AppText type="bodySmall" style={{ color: item.color || theme.text }}>
+              {item.label}
+            </AppText>
+          </AppPressable>
         ))}
       </View>
     </>

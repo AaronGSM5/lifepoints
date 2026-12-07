@@ -1,7 +1,8 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -18,7 +19,7 @@ const FeedItemActionBar = memo(({ handleLike, handleShare, isLiked, likesCount }
   return (
     <View style={styles.actionBar}>
       <View style={styles.actionLeft}>
-        <Pressable
+        <AppPressable
           onPress={handleLike}
           style={styles.likeButton}
           hitSlop={8}
@@ -30,7 +31,7 @@ const FeedItemActionBar = memo(({ handleLike, handleShare, isLiked, likesCount }
           <AppText type="bodySmall" bold>
             {likesCount}
           </AppText>
-        </Pressable>
+        </AppPressable>
       </View>
 
       <View style={styles.actionRight}>

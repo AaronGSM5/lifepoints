@@ -1,8 +1,9 @@
 import React, { forwardRef, memo, useCallback, useMemo, useState } from "react";
-import { Platform, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, TextInput, View } from "react-native";
 
 import { BlurView } from "expo-blur";
 
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import { Radius } from "@/constants/Radius";
 import { Shadows } from "@/constants/Shadows";
@@ -96,7 +97,7 @@ const AppInput = memo(
           {rightContent ? (
             rightContent
           ) : rightIcon ? (
-            <TouchableOpacity
+            <AppPressable
               onPress={onRightIconPress}
               style={styles.rightIcon}
               accessibilityRole="button"
@@ -104,7 +105,7 @@ const AppInput = memo(
               hitSlop={12}
             >
               <Icon name={rightIcon} size={20} />
-            </TouchableOpacity>
+            </AppPressable>
           ) : null}
         </>
       );
@@ -124,7 +125,13 @@ const AppInput = memo(
       return (
         <View style={[styles.wrapper, containerStyle, { marginBottom: bottomMargin ? Spacing.lg : 0 }]}>
           {label && (
-            <AppText type="bodySmall" style={styles.label} bold importantForAccessibility="no" accessibilityElementsHidden>
+            <AppText
+              type="bodySmall"
+              style={styles.label}
+              bold
+              importantForAccessibility="no"
+              accessibilityElementsHidden
+            >
               {label}
             </AppText>
           )}
@@ -145,7 +152,12 @@ const AppInput = memo(
           {hasFooter && (
             <View style={styles.footerContainer}>
               {typeof error === "string" ? (
-                <AppText type="small" style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                <AppText
+                  type="small"
+                  style={styles.errorText}
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                >
                   {error}
                 </AppText>
               ) : (

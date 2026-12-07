@@ -15,7 +15,8 @@ const ALLOWED = {
   "app/setting/language.jsx": ["fontSize: 36"]
 };
 
-const INLINE_TYPOGRAPHY = /\b(?:fontSize|lineHeight|fontWeight|fontFamily)\s*:\s*(?!\s|Typography\.|FontFamily\.)[^,}\n]+/g;
+const INLINE_TYPOGRAPHY =
+  /\b(?:fontSize|lineHeight|fontWeight|fontFamily)\s*:\s*(?!\s|Typography\.|FontFamily\.)[^,}\n]+/g;
 
 const listSourceFiles = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

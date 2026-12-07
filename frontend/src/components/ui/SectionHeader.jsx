@@ -5,7 +5,6 @@ import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
 import { Spacing } from "@/constants/Spacing";
-import { useAppTheme } from "@/hooks/useAppTheme";
 
 import SectionHeaderSkeleton from "./SectionHeaderSkeleton";
 
@@ -18,15 +17,10 @@ const SectionHeader = memo(
     rightLabel,
     rightIcon,
     onRightPress,
-    rightLabelColor,
     style,
     textStyle,
     isLoading
   }) => {
-    const MyTheme = useAppTheme();
-
-    const resolvedRightLabelColor = rightLabelColor ?? MyTheme.accent;
-
     if (isLoading) return <SectionHeaderSkeleton style={style} icon={icon} rightLabel={rightLabel} styles={styles} />;
 
     return (
@@ -39,14 +33,7 @@ const SectionHeader = memo(
         </View>
 
         {((rightLabel && onRightPress) || rightIcon) && (
-          <AppButton
-            variant="ghost"
-            title={rightLabel}
-            icon={rightIcon || undefined}
-            size="sm"
-            textStyle={{ color: resolvedRightLabelColor }}
-            onPress={onRightPress}
-          />
+          <AppButton variant="link" title={rightLabel} icon={rightIcon || undefined} size="sm" onPress={onRightPress} />
         )}
       </View>
     );

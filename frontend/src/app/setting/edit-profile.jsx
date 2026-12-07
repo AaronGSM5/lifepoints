@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -12,6 +12,7 @@ import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import EditProfileSkeleton from "@/components/settings/edit-profile-skeleton";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import Avatar from "@/components/ui/Avatar";
 import ScreenTitle from "@/components/ui/ScreenTitle";
@@ -109,17 +110,27 @@ export default function EditProfileScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.avatarSection}>
-            <TouchableOpacity
+            <AppPressable
               onPress={handleChangeAvatar}
               style={styles.avatarContainer}
               accessibilityRole="button"
               accessibilityLabel={t("common:Change profile picture")}
             >
               <Avatar source={avatarSource} name={avatarName} size={"big"} style={styles.avatar} />
-              <View style={styles.editBadge}>
-                <Icon name="camera" size={18} color={MyTheme.textOnAccent} />
+              {/* Gleiche Aktion wie das Avatar-Feld: für Screenreader nur einmal ansagen */}
+              <View
+                style={styles.editBadge}
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+              >
+                <AppButton
+                  size="sm"
+                  icon={<Icon name="camera" size={18} color={MyTheme.textOnAccent} />}
+                  onPress={handleChangeAvatar}
+                  accessibilityLabel={t("common:Change profile picture")}
+                />
               </View>
-            </TouchableOpacity>
+            </AppPressable>
             <AppText type="caption" style={styles.avatarHint}>
               {!isLoading && t("Tap to change")}
             </AppText>
@@ -196,12 +207,7 @@ const getStyles = (theme) =>
       position: "absolute",
       bottom: 0,
       right: 0,
-      backgroundColor: theme.accent,
-      width: 36,
-      height: 36,
       borderRadius: Radius.full,
-      justifyContent: "center",
-      alignItems: "center",
       borderWidth: 3,
       borderColor: theme.background
     },

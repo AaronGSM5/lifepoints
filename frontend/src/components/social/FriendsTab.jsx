@@ -1,12 +1,13 @@
 import React, { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
 
 import InviteFriendCard from "@/components/profile/InviteFriendCard";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import Avatar from "@/components/ui/Avatar";
 import BaseCard from "@/components/ui/BaseCard";
@@ -25,7 +26,7 @@ const FriendRow = memo(({ user, isFollowing, onToggleFollow }) => {
 
   return (
     <View style={styles.row}>
-      <Pressable
+      <AppPressable
         style={styles.rowUser}
         onPress={() => router.push(`/user/${user.username}`)}
         accessibilityRole="link"
@@ -40,7 +41,7 @@ const FriendRow = memo(({ user, isFollowing, onToggleFollow }) => {
             @{user.username} • LVL {user.level}
           </AppText>
         </View>
-      </Pressable>
+      </AppPressable>
       <AppButton
         size="sm"
         variant={isFollowing ? "outline" : "primary"}

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
@@ -19,6 +19,7 @@ import { Radius } from "@/constants/Radius";
 import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { triggerHaptic } from "@/utils/haptics";
 
 import CloseButton from "./CloseButton";
@@ -31,6 +32,10 @@ const BaseBottomSheet = memo(
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
     const { t } = useTranslation("common");
     const [showModal, setShowModal] = useState(isVisible);
+    const reduceMotion = useReducedMotion();
+    // Als Ref, damit ein Wechsel der Einstellung das Öffnen/Schließen nicht erneut auslöst
+    const reduceMotionRef = useRef(reduceMotion);
+    reduceMotionRef.current = reduceMotion;
 
     const [slideAnim] = useState(() => new Animated.Value(Dimensions.get("window").height));
     const [fadeAnim] = useState(() => new Animated.Value(0));
@@ -39,6 +44,15 @@ const BaseBottomSheet = memo(
       Keyboard.dismiss();
       onClose();
     }, [onClose]);
+
+    // Zieht das Sheet nach einem abgebrochenen Wisch zurück nach oben
+    const snapBack = useCallback(() => {
+      if (reduceMotion) {
+        slideAnim.setValue(0);
+        return;
+      }
+      Animated.spring(slideAnim, { toValue: 0, ...Spring.sheet, useNativeDriver: Platform.OS !== "web" }).start();
+    }, [slideAnim, reduceMotion]);
 
     const panResponder = useMemo(
       () =>
@@ -55,26 +69,18 @@ const BaseBottomSheet = memo(
           onPanResponderTerminationRequest: () => false,
           onShouldBlockNativeResponder: () => true,
           onPanResponderTerminate: () => {
-            Animated.spring(slideAnim, {
-              toValue: 0,
-              ...Spring.sheet,
-                            useNativeDriver: Platform.OS !== "web"
-            }).start();
+            snapBack();
           },
           onPanResponderRelease: (_, gestureState) => {
             if (gestureState.dy > 150 || gestureState.vy > 1.5) {
               Keyboard.dismiss();
               onClose();
             } else {
-              Animated.spring(slideAnim, {
-                toValue: 0,
-                ...Spring.sheet,
-                                useNativeDriver: Platform.OS !== "web"
-              }).start();
+              snapBack();
             }
           }
         }),
-      [onClose, slideAnim]
+      [onClose, slideAnim, snapBack]
     );
 
     useEffect(() => {
@@ -84,6 +90,12 @@ const BaseBottomSheet = memo(
         triggerHaptic();
 
         setShowModal(true);
+        // Mit "Bewegung reduzieren" erscheint und verschwindet das Sheet ohne Gleiten
+        if (reduceMotionRef.current) {
+          fadeAnim.setValue(1);
+          slideAnim.setValue(0);
+          return;
+        }
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 1,
@@ -93,10 +105,22 @@ const BaseBottomSheet = memo(
           Animated.spring(slideAnim, {
             toValue: 0,
             ...Spring.sheet,
-                        useNativeDriver: Platform.OS !== "web"
+            useNativeDriver: Platform.OS !== "web"
           })
         ]).start();
       } else {
+        const finish = () => {
+          setShowModal(false);
+          if (onAnimationComplete) {
+            onAnimationComplete();
+          }
+        };
+        if (reduceMotionRef.current) {
+          fadeAnim.setValue(0);
+          slideAnim.setValue(currentScreenHeight);
+          finish();
+          return;
+        }
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 0,
@@ -108,12 +132,7 @@ const BaseBottomSheet = memo(
             duration: Duration.medium,
             useNativeDriver: Platform.OS !== "web"
           })
-        ]).start(() => {
-          setShowModal(false);
-          if (onAnimationComplete) {
-            onAnimationComplete();
-          }
-        });
+        ]).start(finish);
       }
     }, [isVisible, fadeAnim, slideAnim, onAnimationComplete]);
 

@@ -1,7 +1,8 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -24,7 +25,8 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
 
   return (
     <View style={styles.container}>
-      <Pressable
+      <AppPressable
+        feedback="highlight"
         onPress={handlePress}
         style={({ pressed }) => [styles.item, pressed && setting.type !== "info" && { backgroundColor: MyTheme.glass }]}
         disabled={setting.type === "info"}
@@ -61,7 +63,7 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
             <Icon name="right" color={MyTheme.textMuted} size={20} />
           )}
         </View>
-      </Pressable>
+      </AppPressable>
 
       {!isLast && <Separator />}
     </View>

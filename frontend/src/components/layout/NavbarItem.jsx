@@ -1,7 +1,8 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Platform, StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Duration } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -23,9 +24,11 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
 
   const animatePop = useCallback(() => {
     if (reduceMotion) return;
-    Animated.timing(scale, { toValue: 1.15, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start(() => {
-      Animated.timing(scale, { toValue: 1, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start();
-    });
+    Animated.timing(scale, { toValue: 1.15, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start(
+      () => {
+        Animated.timing(scale, { toValue: 1, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start();
+      }
+    );
   }, [scale, reduceMotion]);
 
   const handlePress = useCallback(() => {
@@ -37,7 +40,8 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
   const label = t(`tab_${route.name}`, { defaultValue: route.name });
 
   return (
-    <Pressable
+    <AppPressable
+      feedback="none"
       onPress={handlePress}
       style={styles.tabButton}
       accessibilityRole="tab"
@@ -54,7 +58,7 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
           outline={!isFocused}
         />
       </Animated.View>
-    </Pressable>
+    </AppPressable>
   );
 });
 NavbarItem.displayName = "NavbarItem";

@@ -3,8 +3,10 @@ import { StyleSheet, View } from "react-native";
 
 import { Image } from "expo-image";
 
+import { Duration } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import AppSkeleton from "./AppSkeleton";
 import { Icon } from "../icons/Icon";
@@ -36,6 +38,7 @@ const AppImage = memo(
     const theme = useAppTheme();
     const [isLoading, setIsLoading] = useState(true);
     const [hasError, setHasError] = useState(false);
+    const reduceMotion = useReducedMotion();
 
     const formattedSource = typeof source === "string" ? { uri: source } : source;
     const finalSource = hasError && fallbackSource ? fallbackSource : formattedSource;
@@ -58,7 +61,7 @@ const AppImage = memo(
           source={finalSource}
           contentFit={contentFit}
           placeholder={blurhash}
-          transition={300}
+          transition={reduceMotion ? 0 : Duration.normal}
           onLoadStart={() => setIsLoading(true)}
           onLoad={() => setIsLoading(false)}
           onError={() => {

@@ -44,7 +44,6 @@ const QuestItem = memo(({ quest, onStart }) => {
         size="sm"
         title={buttonTitle}
         variant={quest.completed ? "primary" : "outline"}
-        bgColor={quest.completed && !quest.collected ? MyTheme.accent : undefined}
         disabled={quest.completed && quest.collected}
         onPress={onStart}
       />

@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
-import { Animated, Pressable, Text } from "react-native";
+import { Animated, Text } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { FontFamily, Typography } from "@/constants/Typography";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -36,7 +37,7 @@ const AppText = memo(
 
     if (onPress) {
       return (
-        <Pressable
+        <AppPressable
           onPress={onPress}
           disabled={disabled}
           hitSlop={15}
@@ -44,7 +45,7 @@ const AppText = memo(
           accessibilityState={{ disabled }}
         >
           {content}
-        </Pressable>
+        </AppPressable>
       );
     }
 

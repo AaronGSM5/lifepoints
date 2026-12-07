@@ -11,6 +11,7 @@ import { Curve, Duration } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { addOpacity } from "@/utils/colorHelpers";
 
 const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, style }) => {
@@ -18,6 +19,7 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
   const [animatedWidth] = useState(() => new Animated.Value(0));
+  const reduceMotion = useReducedMotion();
 
   const safeMaxXp = maxXp > 0 ? maxXp : 1;
   const targetPercentage = Math.min((currentXp / safeMaxXp) * 100, 100);
@@ -31,6 +33,12 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
     useCallback(() => {
       if (isLoading) {
         animatedWidth.setValue(0);
+        return;
+      }
+
+      // Mit "Bewegung reduzieren" steht der Balken sofort auf dem Zielwert
+      if (reduceMotion) {
+        animatedWidth.setValue(targetPercentage);
         return;
       }
 
@@ -50,7 +58,7 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
         animation.stop();
         clearTimeout(timer);
       };
-    }, [targetPercentage, animatedWidth, isLoading])
+    }, [targetPercentage, animatedWidth, isLoading, reduceMotion])
   );
 
   return (

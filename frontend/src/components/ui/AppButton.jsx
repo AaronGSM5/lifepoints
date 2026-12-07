@@ -3,7 +3,7 @@ import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 
-import { Spring } from "@/constants/Motion";
+import { Press, Spring } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -17,7 +17,7 @@ const AppButton = memo(
   ({
     title,
     onPress,
-    variant = "primary", // 'primary' | 'secondary' | 'outline' | 'ghost'
+    variant = "primary", // 'primary' | 'secondary' | 'outline' | 'ghost' | 'link' | 'danger'
     size = "md", // 'sm' | 'md' | 'lg'
     icon, // z.B. <Ionicons ... />
     iconPosition = "left",
@@ -25,9 +25,6 @@ const AppButton = memo(
     disabled = false,
     style,
     fullWidth = false,
-    textStyle,
-    borderStyle,
-    bgColor,
     accessibilityLabel
   }) => {
     const MyTheme = useAppTheme();
@@ -38,7 +35,7 @@ const AppButton = memo(
     const handlePressIn = useCallback(() => {
       if (reduceMotion) return;
       Animated.spring(scaleAnim, {
-        toValue: 0.95,
+        toValue: Press.scaleButton,
         ...Spring.pressIn,
         useNativeDriver: Platform.OS !== "web"
       }).start();
@@ -57,6 +54,8 @@ const AppButton = memo(
     const isSecondary = variant === "secondary";
     const isOutline = variant === "outline";
     const isGhost = variant === "ghost";
+    const isLink = variant === "link";
+    const isDanger = variant === "danger";
     const isDisabled = disabled || loading;
     const isIconOnly = Boolean(icon) && !title;
 
@@ -75,6 +74,8 @@ const AppButton = memo(
       if (isSecondary) return MyTheme.text;
       if (isOutline) return MyTheme.accent;
       if (isGhost) return MyTheme.textMuted;
+      if (isLink) return MyTheme.accent;
+      if (isDanger) return MyTheme.text;
       return MyTheme.text;
     };
 
@@ -95,13 +96,12 @@ const AppButton = memo(
             isIconOnly && styles[`${size}IconOnly`],
             isSecondary && styles.secondary,
             isOutline && styles.outline,
-            isGhost && styles.ghost,
-            bgColor && { backgroundColor: bgColor },
-            borderStyle && borderStyle,
+            (isGhost || isLink) && styles.ghost,
+            isDanger && styles.danger,
             isDisabled && styles.disabled
           ]}
         >
-          {isPrimary && !isDisabled && !bgColor && (
+          {isPrimary && !isDisabled && (
             <LinearGradient
               colors={[addOpacity(MyTheme.accent, 1), addOpacity(MyTheme.accent, 0.75)]}
               start={{ x: 0, y: 0 }}
@@ -117,7 +117,7 @@ const AppButton = memo(
               {icon && icon}
 
               {Boolean(title) && (
-                <AppText bold type={size === "sm" ? "small" : "body"} style={[{ color: getTextColor() }, textStyle]}>
+                <AppText bold type={size === "sm" ? "small" : "body"} style={{ color: getTextColor() }}>
                   {title}
                 </AppText>
               )}
@@ -165,6 +165,10 @@ const getStyles = (theme) =>
     },
     ghost: {
       backgroundColor: "transparent"
+    },
+    danger: {
+      borderWidth: 1,
+      borderColor: theme.error
     },
     disabled: {
       backgroundColor: theme.border,

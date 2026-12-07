@@ -1,7 +1,8 @@
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -20,28 +21,24 @@ const FeedItemHeader = memo(
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
+          <AppPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
             <View style={styles.headerUser}>
               <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
                 <Avatar source={avatar} name={avatarName} />
               </Animated.View>
               {badge ? (
                 <View style={styles.badge}>
-                  <AppText bold>
-                    {username}
-                  </AppText>
+                  <AppText bold>{username}</AppText>
                   <StatusBadge id={badge} />
                 </View>
               ) : (
-                <AppText bold>
-                  {username}
-                </AppText>
+                <AppText bold>{username}</AppText>
               )}
             </View>
-          </Pressable>
+          </AppPressable>
         </View>
         {taskName && (
-          <Pressable
+          <AppPressable
             style={styles.taskRow}
             onPress={onTaskPress}
             disabled={!onTaskPress}
@@ -58,7 +55,7 @@ const FeedItemHeader = memo(
                 </>
               )}
             </AppText>
-          </Pressable>
+          </AppPressable>
         )}
       </View>
     );

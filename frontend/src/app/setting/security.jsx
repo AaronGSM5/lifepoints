@@ -140,7 +140,11 @@ export default function SecurityScreen() {
         <View style={{ height: Spacing.sm }} />
         <FormError message={passwordError} />
         {isPasswordChanged && (
-          <AppText type="small" style={[styles.successText, { color: MyTheme.accent }]} accessibilityLiveRegion="polite">
+          <AppText
+            type="small"
+            style={[styles.successText, { color: MyTheme.accent }]}
+            accessibilityLiveRegion="polite"
+          >
             {t("Your password has been updated.")}
           </AppText>
         )}
@@ -148,7 +152,9 @@ export default function SecurityScreen() {
           title={t("Update Password")}
           onPress={handlePasswordChange}
           style={{ marginTop: Spacing.md }}
-          disabled={!passwords.current || !passwords.new || passwords.new !== passwords.confirm || isSamePassword || isSaving}
+          disabled={
+            !passwords.current || !passwords.new || passwords.new !== passwords.confirm || isSamePassword || isSaving
+          }
           loading={isSaving}
           variant={"outline"}
         />
@@ -193,10 +199,8 @@ export default function SecurityScreen() {
               <AppButton
                 title={t("Delete forever")}
                 icon={<Icon name="trash" size={20} color={MyTheme.error} />}
-                variant={"outline"}
+                variant={"danger"}
                 style={styles.confirmButton}
-                borderStyle={{ borderWidth: 1, borderColor: MyTheme.error }}
-                textStyle={{ color: MyTheme.text }}
                 loading={isDeleting}
                 onPress={deleteAccount}
               />
@@ -208,9 +212,7 @@ export default function SecurityScreen() {
               title={t("Permanently delete account")}
               icon={<Icon name="trash" size={20} color={MyTheme.error} />}
               onPress={handleDeleteAccount}
-              borderStyle={{ borderWidth: 1, borderColor: addOpacity(MyTheme.error, 0.6) }}
-              textStyle={{ color: MyTheme.text }}
-              variant={"outline"}
+              variant={"danger"}
             />
             <FormError message={deleteError} />
           </>

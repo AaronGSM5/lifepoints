@@ -38,7 +38,12 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
   );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onTransitionEnd}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      onRequestClose={onTransitionEnd}
+    >
       <View style={styles.overlay}>
         {!reduceMotion && (
           <LottieView
@@ -115,7 +120,7 @@ const getStyles = (theme) =>
       marginBottom: Spacing.lg
     },
     badgeText: {
-      color: theme.background
+      color: theme.textOnAccent
     },
     subtitle: {
       marginBottom: Spacing.lg

@@ -127,9 +127,8 @@ export default function ResetPasswordScreen() {
             {!isDone && !isLinkValid && (
               <AppButton
                 title={t("Request a new link")}
-                variant="ghost"
+                variant="link"
                 size="sm"
-                textStyle={{ color: MyTheme.accent }}
                 onPress={() => router.replace("/auth/forgot-password")}
               />
             )}

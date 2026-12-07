@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Press } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
@@ -45,8 +46,8 @@ const getStyles = (theme) =>
       backgroundColor: addOpacity(theme.accent, 0.1)
     },
     pressed: {
-      opacity: 0.8,
-      transform: [{ scale: 0.98 }]
+      opacity: Press.cardOpacity,
+      transform: [{ scale: Press.scaleCard }]
     },
     disabled: {
       opacity: 0.6

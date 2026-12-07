@@ -1,7 +1,8 @@
 import React, { memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppPressable from "@/components/ui/AppPressable";
 import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -26,14 +27,9 @@ const AppCheckbox = memo(({ checked, onPress, borderColor, size = 24, style }) =
 
   if (onPress) {
     return (
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={onPress}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked }}
-      >
+      <AppPressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked }}>
         {content}
-      </TouchableOpacity>
+      </AppPressable>
     );
   }
 

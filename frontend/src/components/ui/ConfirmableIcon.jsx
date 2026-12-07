@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Platform, StyleSheet, TouchableOpacity } from "react-native";
+import { AccessibilityInfo, Animated, Platform, StyleSheet } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import { Duration } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
@@ -73,8 +74,7 @@ const ConfirmableIcon = memo(({ icon, actionIconName, onAction, accessibilityLab
   if (!icon) return null;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.9}
+    <AppPressable
       onPress={handlePress}
       style={styles.iconWrapper}
       accessibilityRole="button"
@@ -103,9 +103,9 @@ const ConfirmableIcon = memo(({ icon, actionIconName, onAction, accessibilityLab
           }
         ]}
       >
-        <Icon name={actionIconName} color={MyTheme.background} />
+        <Icon name={actionIconName} color={MyTheme.textOnAccent} />
       </Animated.View>
-    </TouchableOpacity>
+    </AppPressable>
   );
 });
 ConfirmableIcon.displayName = "ConfirmableIcon";
