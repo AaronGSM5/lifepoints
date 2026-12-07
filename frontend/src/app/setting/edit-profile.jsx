@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 
 import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 
 import { useUpdateProfile } from "@/api/profile/useUpdateProfile";
@@ -21,6 +22,7 @@ import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useProfileView } from "@/hooks/useProfileView";
 import useStore from "@/store/useStore";
+import { addOpacity } from "@/utils/colorHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 
 // Fehlercodes von PATCH /me → Übersetzungsschlüssel (Namespace settings)
@@ -117,18 +119,17 @@ export default function EditProfileScreen() {
               accessibilityLabel={t("common:Change profile picture")}
             >
               <Avatar source={avatarSource} name={avatarName} size={"big"} style={styles.avatar} />
-              {/* Gleiche Aktion wie das Avatar-Feld: für Screenreader nur einmal ansagen */}
-              <View
-                style={styles.editBadge}
-                importantForAccessibility="no-hide-descendants"
-                accessibilityElementsHidden
-              >
-                <AppButton
-                  size="sm"
-                  icon={<Icon name="camera" size={18} color={MyTheme.textOnAccent} />}
-                  onPress={handleChangeAvatar}
-                  accessibilityLabel={t("common:Change profile picture")}
-                />
+              {/* Reine Deko im Stil des primären AppButton: das ganze Avatar-Feld ist der Button.
+                  Ein eigener Button hier wäre im Web ein <button> im <button>. */}
+              <View style={styles.editBadge}>
+                <LinearGradient
+                  colors={[addOpacity(MyTheme.accent, 1), addOpacity(MyTheme.accent, 0.75)]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.editBadgeFill}
+                >
+                  <Icon name="camera" size={18} color={MyTheme.textOnAccent} />
+                </LinearGradient>
               </View>
             </AppPressable>
             <AppText type="caption" style={styles.avatarHint}>
@@ -209,7 +210,14 @@ const getStyles = (theme) =>
       right: 0,
       borderRadius: Radius.full,
       borderWidth: 3,
-      borderColor: theme.background
+      borderColor: theme.background,
+      overflow: "hidden"
+    },
+    editBadgeFill: {
+      width: 32,
+      height: 32,
+      justifyContent: "center",
+      alignItems: "center"
     },
     avatarHint: {
       marginTop: Spacing.sm,
