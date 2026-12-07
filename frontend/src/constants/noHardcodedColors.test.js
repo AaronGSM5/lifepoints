@@ -4,7 +4,7 @@ import path from "path";
 // Farben kommen aus Colors.js (über useAppTheme). Dieser Test findet Farbliterale im übrigen Code.
 const SRC = path.join(__dirname, "..");
 
-// Datenpaletten und Hilfsfunktionen, keine Theme-Farben (siehe docs/design-audit.md §2.4)
+// Datenpaletten und Hilfsfunktionen, keine Theme-Farben (siehe DESIGN.md §3.2)
 const IGNORED = [
   /^mocks\//,
   /^constants\/(Colors|Progression|MockData)\.js$/,

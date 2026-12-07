@@ -7,6 +7,7 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Two independent npm projects, no root `package.json`: run npm commands inside `backend/` or `frontend/`.
 - MVP scope only (`MVP-SCOPE.md`), no feature flags. Do not re-add removed features.
 - Code comments and log messages are German; UI supports `de` and `en`.
+- Design system (tokens, components, motion, a11y, product rules): `frontend/DESIGN.md`.
 
 ## Docker / Compose (development only)
 - Full stack from repo root: `docker compose -f docker-compose.dev.yml up --build` (includes `backend/docker-compose.yml`; network `lifepoints-dev`).
