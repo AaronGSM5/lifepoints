@@ -1,11 +1,9 @@
-import fs from "fs";
-import path from "path";
+import { findViolations, listSourceFiles } from "./sourceFiles.testUtils";
 
 // Schriftgrößen, Zeilenhöhen und Schnitte kommen aus Typography.js (über AppText type).
 // Dieser Test findet eigene Werte im übrigen Code. Werte aus Typography (z. B. Typography.body.fontSize) sind erlaubt.
-const SRC = path.join(__dirname, "..");
 
-const IGNORED = [/^constants\/Typography\.js$/, /\.test\.jsx?$/, /__tests__\//];
+const IGNORED = [/^constants\/Typography\.js$/];
 
 // Erlaubte Stellen je Datei: Emojis als Illustration, keine Schrift
 const ALLOWED = {
@@ -18,27 +16,20 @@ const ALLOWED = {
 const INLINE_TYPOGRAPHY =
   /\b(?:fontSize|lineHeight|fontWeight|fontFamily)\s*:\s*(?!\s|Typography\.|FontFamily\.)[^,}\n]+/g;
 
-const listSourceFiles = (dir) =>
-  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return listSourceFiles(full);
-    return /\.jsx?$/.test(entry.name) ? [full] : [];
-  });
-
-const files = listSourceFiles(SRC)
-  .map((file) => path.relative(SRC, file).split(path.sep).join("/"))
-  .filter((file) => !IGNORED.some((pattern) => pattern.test(file)));
-
+const files = listSourceFiles({ ignore: IGNORED });
 const sorted = (list) => [...list].sort();
 
 describe("keine eigene Typografie außerhalb von Typography.js", () => {
-  it.each(files)("%s", (file) => {
-    const source = fs.readFileSync(path.join(SRC, file), "utf8");
-    const found = (source.match(INLINE_TYPOGRAPHY) ?? []).map((match) => match.trim());
-    expect(sorted(found)).toEqual(sorted(ALLOWED[file] ?? []));
+  it("keine Schriftwerte außerhalb der Allowlist", () => {
+    const violations = findViolations(files, (source, file) => {
+      const found = sorted((source.match(INLINE_TYPOGRAPHY) ?? []).map((match) => match.trim()));
+      const allowed = sorted(ALLOWED[file] ?? []);
+      return JSON.stringify(found) === JSON.stringify(allowed) ? [] : found;
+    });
+    expect(violations).toEqual([]);
   });
 
   it("Allowlist enthält nur existierende Dateien", () => {
-    Object.keys(ALLOWED).forEach((file) => expect(files).toContain(file));
+    expect(Object.keys(ALLOWED).filter((file) => !files.includes(file))).toEqual([]);
   });
 });

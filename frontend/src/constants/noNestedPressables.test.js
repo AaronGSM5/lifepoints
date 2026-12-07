@@ -1,13 +1,10 @@
 import { parse } from "@babel/parser";
-import fs from "fs";
-import path from "path";
+
+import { findViolations, listSourceFiles } from "./sourceFiles.testUtils";
 
 // Ein drückbares Element darf kein weiteres drückbares Element enthalten: im Web wird daraus
 // ein <button> im <button> (ungültiges HTML, Hydration-Fehler), und Screenreader finden das
 // innere Element nicht zuverlässig. Geprüft wird die JSX-Verschachtelung innerhalb einer Datei.
-const SRC = path.join(__dirname, "..");
-
-const IGNORED = [/\.test\.jsx?$/, /__tests__\//, /__mocks__\//];
 
 // Immer drückbar
 const PRESSABLE = new Set([
@@ -57,16 +54,8 @@ const findNested = (source) => {
   return found;
 };
 
-const listSourceFiles = (dir) =>
-  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return listSourceFiles(full);
-    return /\.jsx$/.test(entry.name) ? [full] : [];
-  });
-
-const files = listSourceFiles(SRC)
-  .map((file) => path.relative(SRC, file).split(path.sep).join("/"))
-  .filter((file) => !IGNORED.some((pattern) => pattern.test(file)));
+// Nur .jsx: JSX steht in diesem Projekt ausschließlich in .jsx-Dateien
+const files = listSourceFiles({ extension: /\.jsx$/ });
 
 describe("keine drückbaren Elemente in drückbaren Elementen", () => {
   it("erkennt eine Verschachtelung", () => {
@@ -74,7 +63,7 @@ describe("keine drückbaren Elemente in drückbaren Elementen", () => {
     expect(findNested("<BaseCard><Icon name='x' onPress={f} /></BaseCard>")).toHaveLength(0);
   });
 
-  it.each(files)("%s", (file) => {
-    expect(findNested(fs.readFileSync(path.join(SRC, file), "utf8"))).toEqual([]);
+  it("keine Verschachtelung im Code", () => {
+    expect(findViolations(files, findNested)).toEqual([]);
   });
 });
