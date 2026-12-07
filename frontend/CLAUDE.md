@@ -10,6 +10,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Tests: `npm test`; coverage: `npm run test:coverage`
 - Single test: `npx jest src/store/slices/createQuestSlice.test.js` or `npx jest -t "test name"`
 - Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
+- TDD check (step 6 of the `tdd` skill, repo root): `node .claude/hooks/tdd-guard.mjs report`
 
 ## Architecture & reference patterns
 - Routing: file-based in `src/app/` (groups `(tabs)`, `(onboarding)`, `auth/`, `setting/`); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme, auth/onboarding redirects.
@@ -34,6 +35,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, `src/api/client/__mocks__/authClient.js`).
 
 ## Hard constraints
+- NEVER edit frozen files after a `TDD-Freeze` commit (`*.test.js(x)`, `__tests__/`, `__mocks__/`, `jest.config.js`, `jest.setup.js`, `jest.globalSetup.js`) unless the user explicitly says so; fix production code instead (`tdd` skill).
 - NEVER put test files in `src/app/`: expo-router loads every `.js`/`.jsx` there as a route.
 - NEVER call `fetch` for app endpoints; all backend calls go through `apiRequest`.
 - NEVER add TypeScript files; the frontend stays JavaScript.

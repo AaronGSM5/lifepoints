@@ -2,7 +2,11 @@
 
 Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both before planning any change that crosses the API boundary.
 
-Further rules live in `.claude/rules/` (TDD workflow, Git/PR workflow, verification, frontend, backend, Trello tickets, reviews). Every feature or bugfix follows the `tdd` skill (`.claude/skills/tdd/SKILL.md`), enforced by hooks in `.claude/hooks/tdd-guard.mjs`; shared permissions in `.claude/settings.json`. Personal overrides go in `.claude/settings.local.json` (git-ignored).
+## Claude Code setup
+- Further rules: `.claude/rules/` (TDD workflow, Git/PR workflow, verification, reviews, Trello tickets; `backend.md` / `frontend.md` load only for files in that folder).
+- Every feature or bugfix in code follows the `tdd` skill (`.claude/skills/tdd/SKILL.md`), even without `/tdd`. Exceptions: pure docs/config/tickets, or the user explicitly says "ohne TDD".
+- After a `TDD-Freeze` commit, tests, mocks and test setup are frozen; `.claude/hooks/tdd-guard.mjs` blocks edits (PreToolUse) and stopping with changed frozen files (Stop). NEVER bypass or disable it.
+- Shared permissions and hooks: `.claude/settings.json`; personal overrides: `.claude/settings.local.json` (git-ignored, never commit).
 
 ## Project
 - LifePoints: gamified social app (track good deeds → LP, XP, levels, quests, feed, following).
@@ -20,11 +24,12 @@ Further rules live in `.claude/rules/` (TDD workflow, Git/PR workflow, verificat
 - Sign-up / email-confirmation walkthrough: root `README.md`.
 
 ## Git
-- NEVER commit or push unless explicitly asked.
+- NEVER commit or push unless explicitly asked or a step of the `tdd` skill requires it (test, freeze and implementation commits).
 - Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
 - PRs target `develop`.
 - NEVER add npm dependencies (frontend or backend) without asking first.
 - CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
+- `.github/workflows/tdd-guard.yml` runs `node .claude/hooks/tdd-guard.mjs report` on every PR and fails if a frozen file changed after `TDD-Freeze` without `TDD-Unfreeze`.
 
 ## Architecture
 - `backend/`: Fastify modular monolith, one image, three processes (api, worker, migrate), PostgreSQL as the only store (pg-boss jobs live there too).
@@ -46,4 +51,4 @@ Further rules live in `.claude/rules/` (TDD workflow, Git/PR workflow, verificat
 - Lists are cursor-paginated: `{ data, pagination: { nextCursor, hasNextPage } }` (`backend/src/lib/pagination.ts`).
 
 ## Self-improvement
-After structural or repeated corrections by the user: at the end of the reply, propose a one-line rule for the matching CLAUDE.md and, if needed, name an outdated rule to delete.
+After structural or repeated corrections by the user: at the end of the reply, propose a one-line rule for the matching CLAUDE.md (or `.claude/rules/*.md`) and, if needed, name an outdated rule to delete.
