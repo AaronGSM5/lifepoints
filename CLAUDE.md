@@ -2,6 +2,12 @@
 
 Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both before planning any change that crosses the API boundary.
 
+## Claude Code setup
+- Further rules: `.claude/rules/` (TDD workflow, Git/PR workflow, verification, reviews, Trello tickets; `backend.md` / `frontend.md` load only for files in that folder).
+- The `tdd` skill (`.claude/skills/tdd/SKILL.md`) is fully optional: run it ONLY when the user invokes `/tdd`. Never start or suggest it on your own, not even for features or bugfixes.
+- While a `TDD-Freeze` is active (only after `/tdd`), the files in `PROTECTED` (`.claude/hooks/tdd-guard.mjs`: tests, snapshots, mocks, test setup, the guard itself) are frozen; change them only on the user's explicit instruction and only via the skill's `TDD-Unfreeze` flow. The guard blocks edits (PreToolUse) and stopping with changed frozen files (Stop). NEVER bypass or disable it.
+- Shared permissions and hooks: `.claude/settings.json`; personal overrides: `.claude/settings.local.json` (git-ignored, never commit).
+
 ## Project
 - LifePoints: gamified social app (track good deeds → LP, XP, levels, quests, feed, following).
 - Two independent npm projects, no root `package.json`: run npm commands inside `backend/` or `frontend/`.
@@ -18,11 +24,12 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Sign-up / email-confirmation walkthrough: root `README.md`.
 
 ## Git
-- NEVER commit or push unless explicitly asked.
-- Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
-- PRs target `develop`.
-- NEVER add npm dependencies (frontend or backend) without asking first.
+- NEVER commit or push unless explicitly asked or a step of a `/tdd` run requires it (test, freeze, implementation, unfreeze and done commits).
+- Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`); code comments stay German.
+- PRs target `develop`; a fix branch for another branch targets exactly that branch (e.g. `fix/mvp/fix-UI-review` → `mvp/fix-ui`).
+- NEVER install new npm dependencies (frontend or backend) without asking first; packages already in `package.json` may be used freely.
 - CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
+- `.github/workflows/tdd-guard.yml` runs `node .claude/hooks/tdd-guard.mjs report` on every PR and fails if a frozen file changed after `TDD-Freeze` without `TDD-Unfreeze`.
 
 ## Architecture
 - `backend/`: Fastify modular monolith, one image, three processes (api, worker, migrate), PostgreSQL as the only store (pg-boss jobs live there too).
@@ -44,4 +51,4 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Lists are cursor-paginated: `{ data, pagination: { nextCursor, hasNextPage } }` (`backend/src/lib/pagination.ts`).
 
 ## Self-improvement
-After structural or repeated corrections by the user: at the end of the reply, propose a one-line rule for the matching CLAUDE.md and, if needed, name an outdated rule to delete.
+After structural or repeated corrections by the user: at the end of the reply, propose a one-line rule for the matching CLAUDE.md (or `.claude/rules/*.md`) and, if needed, name an outdated rule to delete.
