@@ -1,0 +1,52 @@
+# frontend/CLAUDE.md
+
+Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · TanStack Query · better-auth client · i18next · Jest (`jest-expo`).
+
+## Commands (all from `frontend/`)
+- Dev server: `npm start` (or `npm run web` / `npm run android` / `npm run ios`); in Docker via the root dev stack.
+- Lint: `npx eslint .` (no npm script)
+- Typecheck: none (JavaScript project)
+- Build: none locally (no EAS/store build configured)
+- Tests: `npm test`; coverage: `npm run test:coverage`
+- Single test: `npx jest src/store/slices/createQuestSlice.test.js` or `npx jest -t "test name"`
+- Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
+
+## Architecture & reference patterns
+- Routing: file-based in `src/app/` (groups `(tabs)`, `(onboarding)`, `auth/`, `setting/`); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme, auth/onboarding redirects.
+- HTTP: `apiRequest(endpoint, options)` in `src/api/client/api.js`; base URL in `src/api/client/config.js`.
+- Server state per domain in `src/api/<domain>/`:
+  - query keys + `queryOptions` factories: `src/api/tasks/tasksOptions.js`
+  - query hook: `src/api/tasks/useTasks.js`; mutation hook: `src/api/profile/useUpdateProfile.js`
+  - DTO → app shape: `src/api/tasks/tasksMappers.js` (+ `tasksMappers.test.js`)
+- Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
+- Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`).
+- Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
+- Task track/complete: `src/hooks/useTaskActions.js` (store first, then backend run for UUID tasks, `isServerId`).
+- Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
+- UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + `src/constants/Colors.js`, `Spacing.js`, `Typography.js`.
+- i18n: `src/utils/i18n.js` statically imports namespaces from `public/locales/{de,en}/*.json`.
+- Mock/static data still in use: `src/mocks/`, `src/constants/` catalogs; game logic in `src/utils/*Helpers.js`.
+
+## Tests
+- Screen tests: `__tests__/<area>/` (pattern `__tests__/screens/tasks.test.jsx`: mock `@/store/useStore` with a selector fn, mock hooks).
+- Slice tests: isolated store via `createStore` from `zustand/vanilla`, stub cross-slice functions with `jest.fn()` (`src/store/slices/createQuestSlice.test.js`).
+- Component/hook/util tests sit next to the source file.
+- Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, `src/api/client/__mocks__/authClient.js`).
+
+## Hard constraints
+- NEVER put test files in `src/app/`: expo-router loads every `.js`/`.jsx` there as a route.
+- NEVER call `fetch` for app endpoints; all backend calls go through `apiRequest`.
+- NEVER add TypeScript files; the frontend stays JavaScript.
+- NEVER add a second state or HTTP layer (no Redux, axios, SWR): Zustand for client state, TanStack Query for server state.
+- NEVER map DTOs in components; use a `*Mappers.js` in `src/api/<domain>/`.
+- NEVER hard-code colors/spacing; use tokens. For values, `Colors.js`/`Spacing.js` beat `DESIGN.md` (DESIGN.md = brand intent only).
+- NEVER re-add non-MVP features or add feature flags (`MVP-SCOPE.md`).
+- IMPORTANT: set section spacing with `gap` on the parent, not margins inside each section.
+- IMPORTANT: product rules: never look like a survey app; no aggressive/flashing monetization.
+
+## Pitfalls
+- New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart.
+- `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
+- New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
+- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.
