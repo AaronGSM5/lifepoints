@@ -17,7 +17,7 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
   const { t } = useTranslation("common");
   const reduceMotion = useReducedMotion();
 
-  const activeColor = MyTheme.primaryAccent;
+  const activeColor = MyTheme.accent;
   const inactiveColor = MyTheme.text;
 
   const animatePop = useCallback(() => {
@@ -45,7 +45,7 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
       testID={`tab-${route.name}`}
     >
       <Animated.View style={{ transform: [{ scale }] }}>
-        {showBadge && <View style={[styles.badge, { backgroundColor: MyTheme.warning || "#ff0000" }]} />}
+        {showBadge && <View style={[styles.badge, { backgroundColor: MyTheme.error || "#ff0000" }]} />}
         <Icon
           name={route.name || "help"}
           size={26}

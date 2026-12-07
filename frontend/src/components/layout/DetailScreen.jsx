@@ -111,7 +111,7 @@ const getStyles = (theme) =>
     },
     hero: {
       width: "100%",
-      backgroundColor: theme.glas
+      backgroundColor: theme.glass
     },
     gradientOverlay: {
       position: "absolute",

@@ -4,12 +4,8 @@ export const createUISlice = (set, get) => ({
   isAppReady: false,
   hasCompletedOnboarding: false,
   isAuthenticated: false,
-  isDarkMode: true,
-  activeColorThemeId: "default_green",
   settings: settingsSections,
 
-  toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
-  setColorTheme: (themeId) => set({ activeColorThemeId: themeId }),
   setAppReady: (status) => set({ isAppReady: status }),
   setHasCompletedOnboarding: (value) => set({ hasCompletedOnboarding: value }),
   login: () => set({ isAuthenticated: true }),

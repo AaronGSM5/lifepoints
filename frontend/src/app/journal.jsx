@@ -57,12 +57,12 @@ const JournalPage = () => {
   const renderSectionHeader = useCallback(
     ({ section: { title } }) => (
       <View style={styles.sectionHeader}>
-        <AppText type="body" bold style={{ color: MyTheme.muted }}>
+        <AppText type="body" bold style={{ color: MyTheme.textMuted }}>
           {title}
         </AppText>
       </View>
     ),
-    [MyTheme.muted, styles.sectionHeader]
+    [MyTheme.textMuted, styles.sectionHeader]
   );
 
   if (isLoading) {

@@ -45,11 +45,11 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
               {t(title)}
             </AppText>
             <View style={styles.metaRow}>
-              <Icon name={"time"} size={13} color={MyTheme.muted} />
+              <Icon name={"time"} size={13} color={MyTheme.textMuted} />
               <AppText type={"caption"}>10m • Focus</AppText>
             </View>
           </View>
-          <Icon name={isExpanded ? "down" : "right"} color={MyTheme.muted} />
+          <Icon name={isExpanded ? "down" : "right"} color={MyTheme.textMuted} />
         </TouchableOpacity>
       </View>
       <View
@@ -59,7 +59,7 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
           isExpanded && styles.progressShadow
         ]}
       >
-        <View style={[styles.progressFill, { width: `${safeProgress}%`, backgroundColor: MyTheme.primaryAccent }]} />
+        <View style={[styles.progressFill, { width: `${safeProgress}%`, backgroundColor: MyTheme.accent }]} />
       </View>
     </View>
   );
@@ -93,7 +93,7 @@ const getStyles = (theme) =>
     },
     progressTrack: {
       height: 8,
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       marginHorizontal: -Spacing.md
     },
     progressShadow: {

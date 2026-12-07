@@ -36,7 +36,7 @@ const getStyles = (theme) =>
     imageContainer: {
       width: "100%",
       aspectRatio: 4 / 5,
-      backgroundColor: theme.primary,
+      backgroundColor: theme.surface,
       position: "relative",
       overflow: "hidden"
     },

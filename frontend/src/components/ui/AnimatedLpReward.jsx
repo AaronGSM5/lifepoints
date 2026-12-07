@@ -95,7 +95,7 @@ export default function AnimatedLpReward({ points }) {
           }
         ]}
       >
-        <AppText type={"caption"} bold style={[styles.pointsText, { color: MyTheme.primaryAccentText }]}>
+        <AppText type={"caption"} bold style={[styles.pointsText, { color: MyTheme.accent }]}>
           {points}
         </AppText>
       </Animated.View>

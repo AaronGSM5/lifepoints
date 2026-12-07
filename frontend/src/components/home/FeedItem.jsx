@@ -101,7 +101,7 @@ FeedItem.displayName = "FeedItem";
 const getStyles = (theme) =>
   StyleSheet.create({
     card: {
-      backgroundColor: theme.primary,
+      backgroundColor: theme.surface,
       paddingBottom: Spacing.sm
     }
   });

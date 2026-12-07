@@ -7,9 +7,9 @@ import { addOpacity } from "@/utils/colorHelpers";
 
 const AppCheckbox = memo(({ checked, onPress, borderColor, size = 24, style }) => {
   const MyTheme = useAppTheme();
-  borderColor = borderColor || MyTheme.muted;
+  borderColor = borderColor || MyTheme.textMuted;
   const styles = useMemo(() => getStyles(MyTheme, size), [MyTheme, size]);
-  const resolvedBorderColor = borderColor || MyTheme.muted;
+  const resolvedBorderColor = borderColor || MyTheme.textMuted;
 
   const content = (
     <View
@@ -19,7 +19,7 @@ const AppCheckbox = memo(({ checked, onPress, borderColor, size = 24, style }) =
         style
       ]}
     >
-      {checked && <Icon name="checkmark" size={size * 0.65} color={MyTheme.primaryAccentText} />}
+      {checked && <Icon name="checkmark" size={size * 0.65} color={MyTheme.accent} />}
     </View>
   );
 
@@ -59,8 +59,8 @@ const getStyles = (theme, size) => {
       backgroundColor: "transparent"
     },
     checked: {
-      borderColor: theme.primaryAccent,
-      backgroundColor: addOpacity(theme.primaryAccent, 0.1)
+      borderColor: theme.accent,
+      backgroundColor: addOpacity(theme.accent, 0.1)
     }
   });
 };

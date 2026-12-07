@@ -29,9 +29,9 @@ const AppText = memo(
       return {
         ...Typography[type],
         fontFamily,
-        color: type === "caption" || disabled ? MyTheme.muted : MyTheme.text
+        color: type === "caption" || disabled ? MyTheme.textMuted : MyTheme.text
       };
-    }, [MyTheme.muted, MyTheme.text, type, bold, disabled]);
+    }, [MyTheme.textMuted, MyTheme.text, type, bold, disabled]);
 
     const TextComponent = animated ? Animated.Text : Text;
 

@@ -61,18 +61,18 @@ export default function TermsScreen() {
             style={styles.listItem}
             onPress={() => router.push(`/setting/legal-detail?type=${item.id}`)}
           >
-            <View style={[styles.iconBackground, { backgroundColor: addOpacity(MyTheme.primaryAccent, 0.1) }]}>
-              <Icon name={item.icon} color={MyTheme.primaryAccentText} />
+            <View style={[styles.iconBackground, { backgroundColor: addOpacity(MyTheme.accent, 0.1) }]}>
+              <Icon name={item.icon} color={MyTheme.accent} />
             </View>
 
             <View style={styles.textContainer}>
               <AppText bold>{item.title}</AppText>
-              <AppText type="caption" style={{ color: MyTheme.muted }}>
+              <AppText type="caption" style={{ color: MyTheme.textMuted }}>
                 {item.description}
               </AppText>
             </View>
 
-            <Icon name="right" size={18} color={MyTheme.muted} />
+            <Icon name="right" size={18} color={MyTheme.textMuted} />
           </BaseCard>
         ))}
       </View>

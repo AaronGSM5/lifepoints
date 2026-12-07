@@ -25,7 +25,7 @@ const SectionHeader = memo(
   }) => {
     const MyTheme = useAppTheme();
 
-    const resolvedRightLabelColor = rightLabelColor ?? MyTheme.primaryAccent;
+    const resolvedRightLabelColor = rightLabelColor ?? MyTheme.accent;
 
     if (isLoading) return <SectionHeaderSkeleton style={style} icon={icon} rightLabel={rightLabel} styles={styles} />;
 

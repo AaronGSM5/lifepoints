@@ -29,7 +29,6 @@ const AppInput = memo(
         blur = false,
         blurIntensity = 65,
         blurTint,
-        isForm = false,
         onFocus,
         onBlur,
         value,
@@ -42,7 +41,6 @@ const AppInput = memo(
       const MyTheme = useAppTheme();
       const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
       const [isFocused, setIsFocused] = useState(false);
-      const isDarkMode = MyTheme.isDark;
 
       const isMultiline = props.multiline;
       const currentLength = value?.length || 0;
@@ -69,7 +67,7 @@ const AppInput = memo(
             <Icon
               name={icon}
               size={20}
-              color={isFocused ? MyTheme.primaryAccentText : MyTheme.muted}
+              color={isFocused ? MyTheme.accent : MyTheme.textMuted}
               style={styles.leftIcon}
             />
           )}
@@ -77,10 +75,10 @@ const AppInput = memo(
           <TextInput
             ref={ref}
             style={[styles.input, isMultiline && styles.inputMultiline, style]}
-            placeholderTextColor={MyTheme.muted}
-            selectionColor={MyTheme.primaryAccent}
+            placeholderTextColor={MyTheme.textMuted}
+            selectionColor={MyTheme.accent}
             underlineColorAndroid="transparent"
-            cursorColor={MyTheme.primaryAccent}
+            cursorColor={MyTheme.accent}
             textAlignVertical={isMultiline ? "top" : "center"}
             accessibilityLabel={label || props.placeholder}
             accessibilityHint={typeof error === "string" ? error : undefined}
@@ -110,11 +108,9 @@ const AppInput = memo(
 
       const containerStyles = [
         styles.container,
-        isFocused && { borderColor: MyTheme.primaryAccent, backgroundColor: addOpacity(MyTheme.primaryAccent, 0.05) },
-        !isDarkMode &&
-          isForm && { borderColor: MyTheme.primaryAccent, backgroundColor: addOpacity(MyTheme.primaryAccent, 0.05) },
+        isFocused && { borderColor: MyTheme.accent, backgroundColor: addOpacity(MyTheme.accent, 0.05) },
         error && styles.containerError,
-        isValid && !isFocused && { borderColor: MyTheme.primaryAccent },
+        isValid && !isFocused && { borderColor: MyTheme.accent },
         isMultiline && styles.containerMultiline,
         blur && { backgroundColor: "transparent" },
         inputStyle
@@ -133,7 +129,7 @@ const AppInput = memo(
           {blur ? (
             <BlurView
               intensity={Platform.OS === "android" ? 100 : blurIntensity}
-              tint={blurTint || (isDarkMode ? "dark" : "light")}
+              tint={blurTint || "dark"}
               experimentalBlurMethod="dimezisBlurView"
               style={[{ overflow: "hidden" }, ...containerStyles]}
             >
@@ -181,10 +177,10 @@ const getStyles = (theme) =>
     container: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: theme.glas,
+      backgroundColor: theme.glass,
       borderRadius: Spacing.borderRadius.lg,
       borderWidth: 1,
-      borderColor: theme.inputBorder,
+      borderColor: theme.borderStrong,
       minHeight: 54,
       paddingHorizontal: Spacing.md,
       boxShadow: "-2px 0px 5px rgba(0, 0, 0, 0.25)"
@@ -196,8 +192,8 @@ const getStyles = (theme) =>
       paddingVertical: Spacing.xs
     },
     containerError: {
-      borderColor: theme.warning,
-      backgroundColor: addOpacity(theme.warning, 0.05)
+      borderColor: theme.error,
+      backgroundColor: addOpacity(theme.error, 0.05)
     },
     input: {
       flex: 1,
@@ -224,7 +220,7 @@ const getStyles = (theme) =>
       marginRight: -Spacing.sm
     },
     errorText: {
-      color: theme.warning,
+      color: theme.error,
       fontSize: 12,
       marginTop: Spacing.xs,
       marginLeft: Spacing.xs
@@ -237,12 +233,12 @@ const getStyles = (theme) =>
       paddingHorizontal: Spacing.xs
     },
     charCount: {
-      color: theme.muted,
+      color: theme.textMuted,
       fontSize: 12,
       marginLeft: Spacing.sm
     },
     charCountWarning: {
-      color: theme.warning,
+      color: theme.error,
       fontWeight: "bold"
     }
   });

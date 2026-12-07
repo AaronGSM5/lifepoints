@@ -75,7 +75,7 @@ const AppImage = memo(
         )}
 
         {hasError && !fallbackSource && (
-          <View style={[StyleSheet.absoluteFillObject, styles.errorContainer, { backgroundColor: theme.separator }]}>
+          <View style={[StyleSheet.absoluteFillObject, styles.errorContainer, { backgroundColor: theme.border }]}>
             <Icon name={"fileDamage"} />
           </View>
         )}

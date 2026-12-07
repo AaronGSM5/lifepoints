@@ -11,7 +11,7 @@ const SelectableOptionCard = memo(({ children, label, isSelected, onPress }) => 
   const MyTheme = useAppTheme();
 
   return (
-    <BaseCard style={[styles.card, isSelected && { borderColor: MyTheme.primaryAccent }]} onPress={onPress}>
+    <BaseCard style={[styles.card, isSelected && { borderColor: MyTheme.accent }]} onPress={onPress}>
       {children}
       <AppText bold={isSelected} disabled={!isSelected} style={styles.cardText}>
         {label}

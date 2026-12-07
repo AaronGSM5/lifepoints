@@ -37,7 +37,7 @@ const JournalPreview = ({ activities, isLoading, style }) => {
         title={t("My Impact Journal")}
         icon={"journal"}
         rightLabel={hasEntries ? t("More") : undefined}
-        rightLabelColor={MyTheme.primaryAccent}
+        rightLabelColor={MyTheme.accent}
         onRightPress={hasEntries ? () => router.push("/journal") : undefined}
       />
       {hasEntries ? (
@@ -57,7 +57,7 @@ const JournalPreview = ({ activities, isLoading, style }) => {
       ) : (
         <EmptyView
           icon="calendar"
-          iconColor={MyTheme.primaryAccent}
+          iconColor={MyTheme.accent}
           iconSize={24}
           title={t("Your journal is still empty")}
           description={t("Complete your first task to fill this section.")}
@@ -84,7 +84,7 @@ const getStyles = (theme) =>
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: theme.secondary,
+      backgroundColor: theme.surfaceRaised,
       justifyContent: "center",
       alignItems: "center"
     },

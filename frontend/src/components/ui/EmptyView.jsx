@@ -35,7 +35,7 @@ const EmptyView = memo(
               iconSize !== 32 && { width: iconSize * 2, height: iconSize * 2 }
             ]}
           >
-            <Icon name={icon} size={iconSize} color={iconColor || MyTheme.muted} />
+            <Icon name={icon} size={iconSize} color={iconColor || MyTheme.textMuted} />
           </View>
         )}
 
@@ -78,7 +78,7 @@ const getStyles = (theme) =>
       width: 64,
       height: 64,
       borderRadius: Spacing.borderRadius.full,
-      backgroundColor: theme.glas,
+      backgroundColor: theme.glass,
       justifyContent: "center",
       alignItems: "center",
       marginBottom: Spacing.sm

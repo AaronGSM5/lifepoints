@@ -41,7 +41,7 @@ export const ErrorFallback = memo(({ error, resetError }) => {
     <ScreenWrapper variant="plain" scrollable={false}>
       <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.iconWrapper}>
-          <Icon name="infoCircle" size={72} color={MyTheme.warning} />
+          <Icon name="infoCircle" size={72} color={MyTheme.error} />
         </View>
 
         <AppText type="h2" style={styles.title} bold>
@@ -88,7 +88,7 @@ const getStyles = (theme) =>
       marginBottom: Spacing.lg,
       padding: Spacing.md,
       borderRadius: Spacing.borderRadius.full,
-      backgroundColor: theme.separator
+      backgroundColor: theme.border
     },
     title: {
       textAlign: "center",
@@ -101,17 +101,17 @@ const getStyles = (theme) =>
       lineHeight: 22
     },
     errorBox: {
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       padding: Spacing.md,
       borderRadius: Spacing.borderRadius.md,
       maxHeight: 200,
       width: "100%",
       marginBottom: Spacing.xl,
       borderWidth: 1,
-      borderColor: addOpacity(theme.warning, 0.5)
+      borderColor: addOpacity(theme.error, 0.5)
     },
     errorText: {
-      color: theme.warning
+      color: theme.error
     },
     buttonGroup: {
       width: "100%",

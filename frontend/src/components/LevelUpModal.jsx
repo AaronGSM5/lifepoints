@@ -29,9 +29,9 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
       unlockedItems.length > 0
         ? unlockedItems
         : [
-            { id: 1, icon: "sun", color: MyTheme.glas },
+            { id: 1, icon: "sun", color: MyTheme.glass },
             { id: 2, icon: "sun", color: MyTheme.gold },
-            { id: 3, icon: "sun", color: MyTheme.primaryAccent }
+            { id: 3, icon: "sun", color: MyTheme.accent }
           ],
     [unlockedItems, MyTheme]
   );
@@ -93,23 +93,23 @@ const getStyles = (theme) =>
     card: {
       width: "80%",
       maxWidth: 400,
-      backgroundColor: theme.primary || "#1e293b",
+      backgroundColor: theme.surface || "#1e293b",
       borderRadius: Spacing.borderRadius.lg,
       padding: Spacing.lg,
       alignItems: "center",
       borderWidth: 2,
-      borderColor: theme.secondary
+      borderColor: theme.surfaceRaised
     },
     title: {
       fontSize: 40,
-      color: theme.primaryAccentText,
+      color: theme.accent,
       marginBottom: Spacing.lg
     },
     badge: {
       width: 100,
       height: 100,
       borderRadius: 50,
-      backgroundColor: theme.primaryAccent,
+      backgroundColor: theme.accent,
       justifyContent: "center",
       alignItems: "center",
       marginBottom: Spacing.lg

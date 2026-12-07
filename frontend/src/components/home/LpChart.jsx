@@ -40,7 +40,7 @@ LpChart.displayName = "LpChart";
 const getStyles = (theme) =>
   StyleSheet.create({
     chartCard: {
-      backgroundColor: theme.primary,
+      backgroundColor: theme.surface,
       borderRadius: Spacing.borderRadius.lg,
       padding: Spacing.lg,
       minHeight: 200
@@ -59,7 +59,7 @@ const getStyles = (theme) =>
     },
     chartBar: {
       width: "70%",
-      backgroundColor: theme.primaryAccent,
+      backgroundColor: theme.accent,
       borderTopLeftRadius: Spacing.borderRadius.sm,
       borderTopRightRadius: Spacing.borderRadius.sm
     },

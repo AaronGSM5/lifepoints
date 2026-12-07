@@ -37,7 +37,7 @@ const AnimatedRule = memo(({ rule, isMet, theme, styles }) => {
       <Icon
         name={isMet ? "checkmark" : "close"}
         size={20}
-        color={isMet ? theme.success : theme.warning}
+        color={isMet ? theme.success : theme.error}
         style={{ marginRight: Spacing.sm }}
       />
       <Animated.View style={[{ transform: [{ scale }], opacity, transformOrigin: "left center" }]}>

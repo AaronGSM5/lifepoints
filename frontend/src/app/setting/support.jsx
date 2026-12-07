@@ -112,7 +112,7 @@ export default function SupportScreen() {
             <View style={{ flex: 1 }}>
               <AppText bold>{entry.q}</AppText>
             </View>
-            <Icon name="right" size={18} color={MyTheme.muted} />
+            <Icon name="right" size={18} color={MyTheme.textMuted} />
           </BaseCard>
         ))}
       </SettingsSection>
@@ -130,7 +130,7 @@ export default function SupportScreen() {
 const getStyles = (theme) =>
   StyleSheet.create({
     subtitle: {
-      color: theme.muted,
+      color: theme.textMuted,
       marginTop: Spacing.xs
     },
     contactRow: {
@@ -172,7 +172,7 @@ const getStyles = (theme) =>
       justifyContent: "center",
       backgroundColor: theme.background,
       borderWidth: 1,
-      borderColor: addOpacity(theme.primaryAccent, 0.5),
+      borderColor: addOpacity(theme.accent, 0.5),
       padding: Spacing.md,
       borderRadius: Spacing.borderRadius.full,
       gap: Spacing.sm,

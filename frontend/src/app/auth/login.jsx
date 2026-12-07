@@ -79,7 +79,7 @@ export default function LoginScreen() {
 
           <BaseCard
             style={{
-              backgroundColor: MyTheme.glas,
+              backgroundColor: MyTheme.glass,
               borderWidth: 0,
               marginHorizontal: Spacing.lg,
               paddingVertical: Spacing.xl,
@@ -111,7 +111,7 @@ export default function LoginScreen() {
               title={t("Forgot password?")}
               variant="ghost"
               size="sm"
-              textStyle={{ color: MyTheme.primaryAccentText }}
+              textStyle={{ color: MyTheme.accent }}
               onPress={() => router.push({ pathname: "/auth/forgot-password", params: { email: emailInput.trim() } })}
             />
           </BaseCard>

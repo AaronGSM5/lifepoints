@@ -52,10 +52,8 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
         accessibilityState={{ expanded }}
       >
         <View style={styles.headerLeft}>
-          <View
-            style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.primaryAccent || selectedTask.color }]}
-          >
-            <Icon name={selectedTask?.icon || "target"} size={20} color={selectedTask ? "#FFF" : MyTheme.muted} />
+          <View style={[styles.iconBox, selectedTask && { backgroundColor: MyTheme.accent || selectedTask.color }]}>
+            <Icon name={selectedTask?.icon || "target"} size={20} color={selectedTask ? "#FFF" : MyTheme.textMuted} />
           </View>
           <View>
             <AppText type="caption">{t("Related task")}</AppText>
@@ -85,13 +83,13 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
                       <Icon
                         name={task.icon || "checkmark"}
                         size={20}
-                        color={isSelected ? MyTheme.primaryAccentText : MyTheme.text}
+                        color={isSelected ? MyTheme.accent : MyTheme.text}
                       />
-                      <AppText bold style={[styles.taskTitle, isSelected && { color: MyTheme.primaryAccentText }]}>
+                      <AppText bold style={[styles.taskTitle, isSelected && { color: MyTheme.accent }]}>
                         {t(task.title)}
                       </AppText>
                     </View>
-                    {isSelected && <Icon name="checkmark" size={20} color={MyTheme.primaryAccentText} />}
+                    {isSelected && <Icon name="checkmark" size={20} color={MyTheme.accent} />}
                   </TouchableOpacity>
                   <Separator />
                 </Fragment>
@@ -121,7 +119,7 @@ const getStyles = (theme) =>
       width: 40,
       height: 40,
       borderRadius: 8,
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       justifyContent: "center",
       alignItems: "center"
     },

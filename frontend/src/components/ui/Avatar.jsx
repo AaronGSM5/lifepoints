@@ -44,7 +44,7 @@ const Avatar = memo(
             {
               width: currentDimensions.width,
               height: currentDimensions.height,
-              backgroundColor: MyTheme.primary
+              backgroundColor: MyTheme.surface
             },
             style
           ]}
@@ -52,7 +52,7 @@ const Avatar = memo(
           <AppText
             type={"title"}
             accessibilityRole="text"
-            style={{ fontSize: currentDimensions.fontSize, color: MyTheme.primaryAccentText }}
+            style={{ fontSize: currentDimensions.fontSize, color: MyTheme.accent }}
           >
             {getInitial(name)}
           </AppText>

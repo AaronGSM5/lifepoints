@@ -26,15 +26,15 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
     <View style={styles.container}>
       <Pressable
         onPress={handlePress}
-        style={({ pressed }) => [styles.item, pressed && setting.type !== "info" && { backgroundColor: MyTheme.glas }]}
+        style={({ pressed }) => [styles.item, pressed && setting.type !== "info" && { backgroundColor: MyTheme.glass }]}
         disabled={setting.type === "info"}
         accessibilityRole={setting.type === "toggle" ? "switch" : setting.type === "info" ? "text" : "button"}
         accessibilityLabel={setting.value ? `${t(setting.label)}, ${setting.value}` : t(setting.label)}
         accessibilityState={setting.type === "toggle" ? { checked: !!value } : undefined}
       >
         <View style={styles.itemLeft}>
-          <Icon name={setting.icon} color={setting.danger ? MyTheme.warning : MyTheme.text} />
-          <AppText type="title" style={setting.danger ? { color: MyTheme.warning } : {}}>
+          <Icon name={setting.icon} color={setting.danger ? MyTheme.error : MyTheme.text} />
+          <AppText type="title" style={setting.danger ? { color: MyTheme.error } : {}}>
             {t(setting.label)}
           </AppText>
         </View>
@@ -52,13 +52,13 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
               importantForAccessibility="no-hide-descendants"
               value={!!value}
               onValueChange={onToggle}
-              trackColor={{ false: "#3f3f46", true: MyTheme.primaryAccent }}
+              trackColor={{ false: "#3f3f46", true: MyTheme.accent }}
               thumbColor={"#fff"}
             />
           )}
 
           {(setting.type === "link" || setting.type === "bottom-sheet") && (
-            <Icon name="right" color={MyTheme.muted} size={20} />
+            <Icon name="right" color={MyTheme.textMuted} size={20} />
           )}
         </View>
       </Pressable>

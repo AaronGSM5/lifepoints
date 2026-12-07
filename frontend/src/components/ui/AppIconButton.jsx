@@ -41,7 +41,7 @@ const AppIconButton = memo(
           style={({ pressed }) => [
             styles.button,
             withBackground && {
-              backgroundColor: MyTheme.isDark ? "rgba(0,0,0,0.4)" : MyTheme.glas,
+              backgroundColor: "rgba(0,0,0,0.4)",
               borderRadius: Spacing.borderRadius.full,
               padding: Spacing.sm
             },

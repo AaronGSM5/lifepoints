@@ -3,7 +3,6 @@ import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 
-import { LightTheme } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -71,11 +70,11 @@ const AppButton = memo(
     }, [isIconOnly, accessibilityLabel, icon]);
 
     const getTextColor = () => {
-      if (disabled) return MyTheme.muted;
-      if (isPrimary) return LightTheme.text;
+      if (disabled) return MyTheme.textMuted;
+      if (isPrimary) return MyTheme.textOnAccent;
       if (isSecondary) return MyTheme.text;
-      if (isOutline) return MyTheme.primaryAccent;
-      if (isGhost) return MyTheme.muted;
+      if (isOutline) return MyTheme.accent;
+      if (isGhost) return MyTheme.textMuted;
       return MyTheme.text;
     };
 
@@ -104,7 +103,7 @@ const AppButton = memo(
         >
           {isPrimary && !isDisabled && !bgColor && (
             <LinearGradient
-              colors={[addOpacity(MyTheme.primaryAccent, 1), addOpacity(MyTheme.primaryAccent, 0.75)]}
+              colors={[addOpacity(MyTheme.accent, 1), addOpacity(MyTheme.accent, 0.75)]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}
@@ -112,7 +111,7 @@ const AppButton = memo(
           )}
 
           {loading ? (
-            <AppLoadingSpinner size={"small"} color={isPrimary ? LightTheme.text : undefined} />
+            <AppLoadingSpinner size={"small"} color={isPrimary ? MyTheme.textOnAccent : undefined} />
           ) : (
             <View style={[styles.content, iconPosition === "right" && styles.contentReverse]}>
               {icon && icon}
@@ -166,17 +165,17 @@ const getStyles = (theme) =>
     mdIconOnly: { width: 42, height: 42, paddingHorizontal: 0, paddingVertical: 0 },
     lgIconOnly: { width: 52, height: 52, paddingHorizontal: 0, paddingVertical: 0 },
     secondary: {
-      backgroundColor: theme.glas
+      backgroundColor: theme.glass
     },
     outline: {
       borderWidth: 1,
-      borderColor: theme.primaryAccent
+      borderColor: theme.accent
     },
     ghost: {
       backgroundColor: "transparent"
     },
     disabled: {
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       opacity: 0.7
     }
   });

@@ -189,13 +189,13 @@ const getStyles = (theme) =>
     },
     avatar: {
       borderWidth: 1,
-      borderColor: theme.secondary
+      borderColor: theme.surfaceRaised
     },
     editBadge: {
       position: "absolute",
       bottom: 0,
       right: 0,
-      backgroundColor: theme.primaryAccent,
+      backgroundColor: theme.accent,
       width: 36,
       height: 36,
       borderRadius: 18,
@@ -206,7 +206,7 @@ const getStyles = (theme) =>
     },
     avatarHint: {
       marginTop: Spacing.sm,
-      color: theme.muted
+      color: theme.textMuted
     },
     formSection: {
       marginBottom: Spacing.xl

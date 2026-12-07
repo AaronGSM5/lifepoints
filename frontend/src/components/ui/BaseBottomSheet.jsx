@@ -199,7 +199,7 @@ const getStyles = (theme) =>
       width: 40,
       height: 4,
       borderRadius: 2,
-      backgroundColor: theme.muted,
+      backgroundColor: theme.textMuted,
       opacity: 0.5
     },
     header: {

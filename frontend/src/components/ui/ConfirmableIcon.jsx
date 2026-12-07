@@ -97,7 +97,7 @@ const ConfirmableIcon = memo(({ icon, actionIconName, onAction, accessibilityLab
           {
             opacity: backOpacity,
             transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
-            backgroundColor: MyTheme.primaryAccent
+            backgroundColor: MyTheme.accent
           }
         ]}
       >

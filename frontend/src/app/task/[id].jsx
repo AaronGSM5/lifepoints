@@ -83,7 +83,7 @@ export default function TaskDetailScreen() {
             <AppButton
               variant="ghost"
               size="lg"
-              icon={<Icon name={"checkmark"} size={28} color={MyTheme.primaryAccentText} />}
+              icon={<Icon name={"checkmark"} size={28} color={MyTheme.accent} />}
               accessibilityLabel={t("Complete task")}
               onPress={handleComplete}
             />
@@ -101,8 +101,8 @@ export default function TaskDetailScreen() {
         {task.isLocked && (
           <AppBadge
             label={t("LOCKED")}
-            textStyle={{ fontSize: 10, color: MyTheme.muted }}
-            style={{ backgroundColor: MyTheme.glas }}
+            textStyle={{ fontSize: 10, color: MyTheme.textMuted }}
+            style={{ backgroundColor: MyTheme.glass }}
           />
         )}
       </View>
@@ -114,7 +114,7 @@ export default function TaskDetailScreen() {
 
       <View>
         <SectionHeader title={t("Description")} />
-        <AppText type="body" style={{ color: MyTheme.muted, lineHeight: 22 }}>
+        <AppText type="body" style={{ color: MyTheme.textMuted, lineHeight: 22 }}>
           {t(task.description)}
         </AppText>
       </View>
@@ -130,14 +130,14 @@ export default function TaskDetailScreen() {
               points={item.points}
               type="earn"
               pointsSuffix="LP"
-              iconNode={<Icon name="checkmark" size={16} color={MyTheme.primaryAccentText} />}
+              iconNode={<Icon name="checkmark" size={16} color={MyTheme.accent} />}
               containerStyle={{
-                backgroundColor: MyTheme.glas,
-                borderColor: MyTheme.glas,
+                backgroundColor: MyTheme.glass,
+                borderColor: MyTheme.glass,
                 borderWidth: 1
               }}
               iconContainerStyle={{
-                backgroundColor: MyTheme.glas,
+                backgroundColor: MyTheme.glass,
                 width: 32,
                 height: 32,
                 borderRadius: 16
@@ -145,7 +145,7 @@ export default function TaskDetailScreen() {
             />
           ))
         ) : (
-          <AppText type="body" style={{ color: MyTheme.muted }}>
+          <AppText type="body" style={{ color: MyTheme.textMuted }}>
             {t("No entries yet.")}
           </AppText>
         )}

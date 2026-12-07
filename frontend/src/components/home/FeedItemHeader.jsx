@@ -47,7 +47,7 @@ const FeedItemHeader = memo(
             accessibilityRole={onTaskPress ? "link" : undefined}
             accessibilityState={{ disabled: !onTaskPress }}
           >
-            <Icon name="target" size={14} color={MyTheme.muted} />
+            <Icon name="target" size={14} color={MyTheme.textMuted} />
             <AppText style={styles.taskText} numberOfLines={1}>
               {taskName}
               {typeof taskPoints === "number" && (
@@ -85,10 +85,10 @@ const getStyles = (theme) =>
     // Rahmen liegt außen am Avatar an; ohne feste Größe wird das 40px-Bild nicht von der Border beschnitten
     avatar: {
       borderWidth: 1,
-      borderColor: addOpacity(theme.primaryAccent, 0.6),
+      borderColor: addOpacity(theme.accent, 0.6),
       borderRadius: Spacing.borderRadius.full,
       // gleiche Farbe wie der Rahmen, damit keine dunkle Haarlinie zwischen Rahmen und Bild entsteht
-      backgroundColor: addOpacity(theme.primaryAccent, 0.6),
+      backgroundColor: addOpacity(theme.accent, 0.6),
       justifyContent: "center",
       alignItems: "center"
     },
@@ -108,12 +108,12 @@ const getStyles = (theme) =>
       gap: Spacing.sm,
       borderTopWidth: 1,
       borderBottomWidth: 1,
-      borderBottomColor: theme.glas,
-      borderTopColor: theme.glas
+      borderBottomColor: theme.glass,
+      borderTopColor: theme.glass
     },
     taskText: {
       fontSize: 13,
-      color: theme.muted,
+      color: theme.textMuted,
       flexShrink: 1
     }
   });

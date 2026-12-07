@@ -102,8 +102,8 @@ const EmailVerification = () => {
       <View style={styles.container}>
         <View style={{ flex: 1, justifyContent: "space-between" }}>
           <View>
-            <View style={[styles.iconContainer, { backgroundColor: addOpacity(theme.primaryAccent, 0.1) }]}>
-              <Icon name="mail" size={48} color={theme.primaryAccentText} />
+            <View style={[styles.iconContainer, { backgroundColor: addOpacity(theme.accent, 0.1) }]}>
+              <Icon name="mail" size={48} color={theme.accent} />
             </View>
 
             <View style={styles.textContainer}>
@@ -121,7 +121,7 @@ const EmailVerification = () => {
           <View style={styles.timerWrapper}>
             <Svg width={size} height={size} style={{ transform: [{ rotate: "-90deg" }] }}>
               <Circle
-                stroke={addOpacity(theme.muted, 0.2)}
+                stroke={addOpacity(theme.textMuted, 0.2)}
                 cx={size / 2}
                 cy={size / 2}
                 r={radius}
@@ -129,7 +129,7 @@ const EmailVerification = () => {
                 fill="none"
               />
               <AnimatedCircle
-                stroke={theme.primaryAccent}
+                stroke={theme.accent}
                 cx={size / 2}
                 cy={size / 2}
                 r={radius}
@@ -142,7 +142,7 @@ const EmailVerification = () => {
             </Svg>
 
             <View style={styles.timerTextContainer}>
-              <AppText bold style={[styles.timerText, { color: timeLeft > 0 ? theme.text : theme.primaryAccentText }]}>
+              <AppText bold style={[styles.timerText, { color: timeLeft > 0 ? theme.text : theme.accent }]}>
                 {timeLeft > 0 ? timeLeft : "0"}
               </AppText>
               <AppText style={styles.timerLabel}>{t("sec")}</AppText>
@@ -153,7 +153,7 @@ const EmailVerification = () => {
         <View style={styles.buttonContainer}>
           <FormError message={resendError} />
           {isResent && (
-            <AppText style={[styles.resentText, { color: theme.primaryAccentText }]} accessibilityLiveRegion="polite">
+            <AppText style={[styles.resentText, { color: theme.accent }]} accessibilityLiveRegion="polite">
               {t("We've sent you a new verification email.")}
             </AppText>
           )}
@@ -176,7 +176,7 @@ const EmailVerification = () => {
             onPress={() => router.replace("/auth/register")}
             accessibilityRole="button"
           >
-            <AppText style={[styles.secondaryButtonText, { color: theme.muted }]}>
+            <AppText style={[styles.secondaryButtonText, { color: theme.textMuted }]}>
               {t("Use a different email address")}
             </AppText>
           </TouchableOpacity>
@@ -215,7 +215,7 @@ const getStyles = (theme) =>
     },
     subtitle: {
       textAlign: "center",
-      color: theme.muted,
+      color: theme.textMuted,
       lineHeight: 20,
       paddingHorizontal: Spacing.md
     },
@@ -238,7 +238,7 @@ const getStyles = (theme) =>
     },
     timerLabel: {
       fontSize: 14,
-      color: theme.muted,
+      color: theme.textMuted,
       marginTop: -4
     },
     buttonContainer: {

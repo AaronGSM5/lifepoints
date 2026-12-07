@@ -215,18 +215,20 @@ Ohne Mock/Katalog-Daten rund 50 Literale in ~25 Dateien. Die wichtigsten Gruppen
 
 ---
 
-## 15. Offene Entscheidungen (vor Schritt 1 klären)
+## 15. Entscheidungen (geklärt am 2026-12-07)
 
-1. **Light Mode**: Nur Dark dokumentieren und Light als „nicht unterstützt“ markieren, oder Light als Ziel mit aufnehmen?
-2. **Akzent-Themes (V1.1)**: Akzent als variabel dokumentieren (immer `theme.primaryAccent`), oder Mint als feste Markenfarbe?
-3. **Pink (`secondaryAccent`)**: behalten, als „geplant“ markieren oder entfernen?
-4. **Umfang/Sprache der DESIGN.md**: Produktvision drin lassen oder nur Design und die zwei Produktregeln? Englisch oder Deutsch? Gibt es externe Design-Quellen (Figma, Stitch)?
+1. **Light Mode**: Nur Dark. `LightTheme`, `isDarkMode`/`toggleDarkMode` und alle `isDark`-Zweige werden entfernt (bleiben in der Git-History).
+2. **Akzent-Themes**: Mint ist feste Markenfarbe; `colorThemes`/`setColorTheme` entfallen. Komponenten lesen den Akzent weiter über `useAppTheme()`, damit V1.1 Farbthemes dort einhängen kann.
+3. **Pink (`secondaryAccent`)**: entfernt (ebenso `darkBg`).
+4. **DESIGN.md**: Nur Design (Tokens, Komponenten, Motion, A11y) plus die zwei Produktregeln, keine Produktvision. Englisch. Keine externen Design-Quellen, der Code ist die einzige Quelle.
+5. **`success`**: bleibt eigene Rolle mit eigenem Wert (nicht auf `accent` gemappt).
 
 ## 16. Arbeitsplan (Branch `feature/design-system`)
 
 Jeder Schritt mit eigenem Commit; erst Vorschlag, dann OK, dann Umsetzung und Tests.
 
-1. Farb-Tokens: Namen und Rollen festlegen, `Colors.js` umbauen, Kontrast-Tests erweitern
+1. ✅ Farb-Tokens: Namen und Rollen festlegen, `Colors.js` umbauen, Kontrast-Tests erweitern
+   Ein Objekt `Colors`; Umbenennungen: `primary`→`surface`, `secondary`→`surfaceRaised`, `glas`→`glass`, `muted`→`textMuted`, `primaryAccent`/`primaryAccentText`→`accent`, `warning`→`error`, `separator`→`border`, `inputBorder`→`borderStrong`, neu `textOnAccent`. AppBadge-Variante `glas`→`glass`.
 2. Hardcodierte Farben auf Tokens umstellen
 3. Typografie: Skala ergänzen, ungültige Typen und inline `fontSize` bereinigen
 4. Tokens für Radien, Schatten, Scrims, Motion-Dauern

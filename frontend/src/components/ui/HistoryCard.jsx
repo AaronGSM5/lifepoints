@@ -26,7 +26,7 @@ const HistoryCard = memo(
     const { t } = useTranslation("tasks");
 
     const isSpend = type === "spend";
-    const pointColor = isSpend ? MyTheme.muted : MyTheme.primaryAccent;
+    const pointColor = isSpend ? MyTheme.textMuted : MyTheme.accent;
     const prefix = isSpend ? "-" : "+";
 
     const displaySubtitle = time || subtitle;
@@ -73,7 +73,7 @@ const getStyles = (theme) =>
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: theme.secondary,
+      backgroundColor: theme.surfaceRaised,
       justifyContent: "center",
       alignItems: "center"
     },

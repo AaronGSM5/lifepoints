@@ -36,7 +36,7 @@ const FriendRow = memo(({ user, isFollowing, onToggleFollow }) => {
           <AppText bold numberOfLines={1}>
             {user.name}
           </AppText>
-          <AppText type="caption" numberOfLines={1} style={{ color: MyTheme.muted }}>
+          <AppText type="caption" numberOfLines={1} style={{ color: MyTheme.textMuted }}>
             @{user.username} • LVL {user.level}
           </AppText>
         </View>
@@ -117,7 +117,7 @@ export default function FriendsTab() {
           {searchResults.length === 0 ? (
             <EmptyView
               icon="search"
-              iconColor={MyTheme.primaryAccent}
+              iconColor={MyTheme.accent}
               iconSize={24}
               title={t("No users found")}
               description={t("Check the spelling or invite your friends to LifePoints.")}
@@ -142,7 +142,7 @@ export default function FriendsTab() {
             {followedUsers.length === 0 ? (
               <EmptyView
                 icon="profile"
-                iconColor={MyTheme.primaryAccent}
+                iconColor={MyTheme.accent}
                 iconSize={24}
                 title={t("You are not following anyone yet")}
                 description={t("Follow friends to see their good deeds in your feed.")}

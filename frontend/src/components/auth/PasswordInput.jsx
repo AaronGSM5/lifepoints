@@ -104,16 +104,10 @@ const PasswordInput = memo(
                 size="sm"
                 variant="ghost"
                 accessibilityLabel={isVisible ? t("Hide password") : t("Show password")}
-                icon={
-                  <Icon
-                    name={isVisible ? "eyeClosed" : "eyeOpen"}
-                    size={22}
-                    color={MyTheme.isDark ? MyTheme.text : "gray"}
-                  />
-                }
+                icon={<Icon name={isVisible ? "eyeClosed" : "eyeOpen"} size={22} color={MyTheme.text} />}
               />
               {variant === "new" && allRulesPassed && (
-                <Icon name={"checkmarkCircle"} size={22} color={MyTheme.primaryAccentText} />
+                <Icon name={"checkmarkCircle"} size={22} color={MyTheme.accent} />
               )}
             </View>
           }

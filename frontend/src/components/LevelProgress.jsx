@@ -19,14 +19,6 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
   const safeMaxXp = maxXp > 0 ? maxXp : 1;
   const targetPercentage = Math.min((currentXp / safeMaxXp) * 100, 100);
 
-  const progressBarStyles = useMemo(
-    () => ({
-      backgroundColor: !MyTheme.isDark ? MyTheme.background : "#333",
-      borderWidth: !MyTheme.isDark ? 0 : 1
-    }),
-    [MyTheme.isDark, MyTheme.background]
-  );
-
   const widthInterpolation = animatedWidth.interpolate({
     inputRange: [0, 100],
     outputRange: ["0%", "100%"]
@@ -61,7 +53,7 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
   return (
     <View style={[styles.xpContainer, style]}>
       <View style={styles.xpHeader}>
-        <AppText bold type="caption" style={!MyTheme.isDark && styles.text}>
+        <AppText bold type="caption">
           {t("XP PROGRESS")}
         </AppText>
         {isLoading ? (
@@ -73,13 +65,13 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
         )}
       </View>
 
-      <View style={[styles.progressBarBg, progressBarStyles]}>
+      <View style={styles.progressBarBg}>
         {isLoading ? (
           <AppSkeleton height={8} />
         ) : (
           <Animated.View style={[styles.progressBarFillContainer, { width: widthInterpolation }]}>
             <LinearGradient
-              colors={[MyTheme.primaryAccent, "#335399"]}
+              colors={[MyTheme.accent, "#335399"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
@@ -104,6 +96,8 @@ const getStyles = (theme) =>
     },
     progressBarBg: {
       height: 8,
+      backgroundColor: "#333",
+      borderWidth: 1,
       borderRadius: Spacing.borderRadius.full,
       overflow: "hidden",
       borderColor: "#333"

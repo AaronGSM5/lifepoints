@@ -24,8 +24,8 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
           <AppImage source={media.uri} variant={"fill"} />
         ) : (
           <View style={styles.placeholderContent}>
-            <Icon name="camera" size={32} color={MyTheme.muted} />
-            <AppText style={{ color: MyTheme.muted, marginTop: Spacing.sm }}>
+            <Icon name="camera" size={32} color={MyTheme.textMuted} />
+            <AppText style={{ color: MyTheme.textMuted, marginTop: Spacing.sm }}>
               {isPublic ? t("Upload photo (Required)") : t("Upload photo (Optional)")}
             </AppText>
           </View>
@@ -61,10 +61,10 @@ const getStyles = (theme) =>
       overflow: "hidden"
     },
     placeholder: {
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       justifyContent: "center",
       alignItems: "center",
-      borderColor: theme.separator,
+      borderColor: theme.border,
       borderStyle: "dashed"
     },
     placeholderContent: {

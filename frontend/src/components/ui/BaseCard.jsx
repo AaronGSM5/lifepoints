@@ -31,16 +31,16 @@ BaseCard.displayName = "BaseCard";
 const getStyles = (theme) =>
   StyleSheet.create({
     card: {
-      backgroundColor: addOpacity(theme.primary, 0.6),
+      backgroundColor: addOpacity(theme.surface, 0.6),
       borderRadius: Spacing.borderRadius.lg,
       borderWidth: 1,
-      borderColor: addOpacity(theme.secondary, 0.7),
+      borderColor: addOpacity(theme.surfaceRaised, 0.7),
       overflow: "hidden",
       boxShadow: "-2px 0px 5px rgba(0, 0, 0, 0.2)"
     },
     selected: {
-      borderColor: theme.primaryAccent,
-      backgroundColor: addOpacity(theme.primaryAccent, 0.1)
+      borderColor: theme.accent,
+      backgroundColor: addOpacity(theme.accent, 0.1)
     },
     pressed: {
       opacity: 0.8,

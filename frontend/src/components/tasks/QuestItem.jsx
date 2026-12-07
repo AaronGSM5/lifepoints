@@ -43,7 +43,7 @@ const QuestItem = memo(({ quest, onStart }) => {
         size="sm"
         title={buttonTitle}
         variant={quest.completed ? "primary" : "outline"}
-        bgColor={quest.completed && !quest.collected ? MyTheme.primaryAccent : undefined}
+        bgColor={quest.completed && !quest.collected ? MyTheme.accent : undefined}
         disabled={quest.completed && quest.collected}
         onPress={onStart}
       />
@@ -83,13 +83,13 @@ const getStyles = (theme) =>
     progressTrack: {
       flex: 1,
       height: 6,
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       borderRadius: Spacing.borderRadius.lg,
       overflow: "hidden"
     },
     progressFill: {
       height: "100%",
-      backgroundColor: theme.primaryAccent,
+      backgroundColor: theme.accent,
       borderRadius: Spacing.borderRadius.lg
     }
   });

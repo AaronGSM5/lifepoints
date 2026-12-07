@@ -25,7 +25,7 @@ const AppPopupMenu = memo(({ visible, onClose, items, placement = "bottom", cont
       <View
         style={[
           styles.menuCard,
-          { backgroundColor: theme.background, borderColor: theme.separator },
+          { backgroundColor: theme.background, borderColor: theme.border },
           placementStyle,
           containerStyle
         ]}
@@ -36,7 +36,7 @@ const AppPopupMenu = memo(({ visible, onClose, items, placement = "bottom", cont
         {items.map((item) => (
           <TouchableOpacity
             key={item.label}
-            style={[styles.menuItem, item.isDanger && { borderTopWidth: 1, borderTopColor: theme.separator }]}
+            style={[styles.menuItem, item.isDanger && { borderTopWidth: 1, borderTopColor: theme.border }]}
             accessibilityRole="menuitem"
             accessibilityLabel={item.label}
             onPress={() => {

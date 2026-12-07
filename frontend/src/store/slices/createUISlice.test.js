@@ -29,22 +29,6 @@ describe("createUISlice", () => {
     expect(state.isAppReady).toBeFalsy()
     expect(state.hasCompletedOnboarding).toBeFalsy()
     expect(state.isAuthenticated).toBeFalsy()
-    expect(state.isDarkMode).toBeTruthy()
-    expect(state.activeColorThemeId).toBe("default_green")
-  });
-
-  it("should toggle dark mode via toggleDarkMode", () => {
-    expect(store.getState().isDarkMode).toBeTruthy()
-
-    store.getState().toggleDarkMode()
-
-    expect(store.getState().isDarkMode).toBeFalsy()
-  });
-
-  it("should set the active color theme via setColorTheme", () => {
-    store.getState().setColorTheme("testTheme")
-
-    expect(store.getState().activeColorThemeId).toBe("testTheme")
   });
 
   it("should update app readiness via setAppReady", () => {

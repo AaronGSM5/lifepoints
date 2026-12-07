@@ -87,7 +87,7 @@ const NavigationRow = memo(({ tabs, activeIndex, onTabChange }) => {
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
             >
-              <AppText style={{ color: isActive ? MyTheme.primaryAccentText : undefined }} bold={isActive}>
+              <AppText style={{ color: isActive ? MyTheme.accent : undefined }} bold={isActive}>
                 {t(tab)}
               </AppText>
             </TouchableOpacity>
@@ -115,7 +115,7 @@ const getStyles = (theme) =>
       height: 44,
       flexDirection: "row",
       borderWidth: 1,
-      borderColor: theme.primary,
+      borderColor: theme.surface,
       borderRadius: Spacing.borderRadius.full,
       padding: 2,
       backgroundColor: theme.background
@@ -125,7 +125,7 @@ const getStyles = (theme) =>
       top: 2,
       bottom: 2,
       left: 2,
-      backgroundColor: theme.glas,
+      backgroundColor: theme.glass,
       borderRadius: Spacing.borderRadius.full,
       boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.15)"
     },
