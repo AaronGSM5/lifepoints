@@ -25,6 +25,7 @@ import os from "node:os";
 import path from "node:path";
 
 // Eingefroren: Tests und alles, womit sich ein Test grün machen ließe, ohne ihn selbst zu ändern.
+// Einzige vollständige Liste: SKILL.md und die CLAUDE.md-Dateien verweisen hierher.
 // Zu jedem Muster die Pathspecs, die es im Produktions-Diff des Reports ausblenden.
 const PROTECTED_RULES = [
   [/\.test\.[cm]?[jt]sx?$/, [":(exclude,glob)**/*.test.*"]], // *.test.js(x), *.test.ts, *.int.test.ts

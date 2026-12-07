@@ -9,6 +9,6 @@ Vor jedem Commit die Checks des betroffenen Projekts ausführen und das Ergebnis
 - **Frontend** (`frontend/`): `npx jest` und `npx eslint .`
 
 Regeln:
-- Features und Bugfixes folgen dem TDD-Ablauf (`.claude/rules/tdd-workflow.md`): Der Test schlägt vor der Implementierung nachweislich fehl.
+- Features und Bugfixes, die Logik ändern, folgen dem TDD-Ablauf (`.claude/rules/tdd-workflow.md`): Der Test schlägt vor der Implementierung nachweislich fehl.
 - Klar sagen, was nicht geprüft wurde, z. B. „App nicht auf iOS/Android/Web gestartet“.
 - Tests, die schon vorher rot waren, nicht stillschweigend übergehen: reparieren oder benennen.

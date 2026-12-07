@@ -32,7 +32,7 @@ Fastify 5 · PostgreSQL (Drizzle ORM) · better-auth · pg-boss · zod 4 · Type
 - Pure core with unit tests: `points/formula.ts`, `progression/level.ts`, `progression/streak.ts`, `quests/catalog.ts`, `runs/rules.ts`.
 
 ## Hard constraints
-- NEVER edit frozen files after a `TDD-Freeze` commit (`*.test.ts`, `*.int.test.ts`, `src/test/`, `vitest.config.ts`) unless the user explicitly says so; fix production code instead (`tdd` skill).
+- NEVER edit frozen files after a `TDD-Freeze` commit (tests, snapshots, mocks, test setup; full list: `PROTECTED` in `.claude/hooks/tdd-guard.mjs`); fix production code instead. Change them only on the user's explicit instruction and only via the `TDD-Unfreeze` flow of the `tdd` skill.
 - NEVER import another module's internals: cross-module calls only via its `index.ts` default object (`import Runs from "../runs/index.js"` → `Runs.startRun(...)`); types via `import type`. Foreign tables only for FK references.
 - NEVER create import cycles between modules (current graph: `runs → points, progression, tasks`; `quests → runs, points`; `social → runs, media, users, tasks`).
 - NEVER write points outside the `points` module; the ledger `point_transactions` is append-only with a unique `idempotency_key`.

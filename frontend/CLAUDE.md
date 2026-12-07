@@ -35,7 +35,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, `src/api/client/__mocks__/authClient.js`).
 
 ## Hard constraints
-- NEVER edit frozen files after a `TDD-Freeze` commit (`*.test.js(x)`, `__tests__/`, `__mocks__/`, `jest.config.js`, `jest.setup.js`, `jest.globalSetup.js`) unless the user explicitly says so; fix production code instead (`tdd` skill).
+- NEVER edit frozen files after a `TDD-Freeze` commit (tests, snapshots, mocks, test setup; full list: `PROTECTED` in `.claude/hooks/tdd-guard.mjs`); fix production code instead. Change them only on the user's explicit instruction and only via the `TDD-Unfreeze` flow of the `tdd` skill.
 - NEVER put test files in `src/app/`: expo-router loads every `.js`/`.jsx` there as a route.
 - NEVER call `fetch` for app endpoints; all backend calls go through `apiRequest`.
 - NEVER add TypeScript files; the frontend stays JavaScript.

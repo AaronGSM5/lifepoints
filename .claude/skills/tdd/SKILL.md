@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-Driven-Development-Ablauf von LifePoints mit eingefrorenen Tests. Bei JEDER Feature-Anfrage und JEDEM Bugfix im Code (Frontend oder Backend) verwenden, auch ohne /tdd. Nicht für reine Doku, Tickets, Konfiguration oder wenn der User ausdrücklich „ohne TDD“ sagt.
+description: Test-Driven-Development-Ablauf von LifePoints mit eingefrorenen Tests. Bei JEDEM Feature und JEDEM Bugfix, der Logik ändert (Backend-Code; Frontend in src/store, src/api, src/hooks, src/utils), verwenden, auch ohne /tdd. Nicht für reine Darstellung (Layout, Abstände, Farben, Styles, Texte, Übersetzungen), Doku, Tickets, Konfiguration oder wenn der User ausdrücklich „ohne TDD“ sagt.
 ---
 
 # TDD mit eingefrorenen Tests
@@ -13,12 +13,22 @@ Rollen: 🧑 = User, 🤖 = du. Bei 🧑-Schritten **stoppst du** und wartest au
 
 Melde dem User am Anfang jeder Antwort den aktuellen Schritt, z. B. „**TDD Schritt 2/7: Tests schreiben**“.
 
+## Wann TDD gilt
+
+Diese Abgrenzung ist die einzige; CLAUDE.md und `.claude/rules/` verweisen hierher.
+
+- **Pflicht** für jedes Feature und jeden Bugfix, der Logik ändert:
+  - Backend-Code (`backend/src/`)
+  - Frontend-Logik: `frontend/src/store/`, `src/api/`, `src/hooks/`, `src/utils/`
+- **Ausgenommen**:
+  - Reine Darstellung im Frontend: Layout, Abstände, Farben, Styles, Icons/Bilder, Texte und Übersetzungen (`public/locales/`), Aufbau von Screens und Komponenten ohne neue Logik
+  - Doku, Konfiguration, Tickets
+  - Der User sagt ausdrücklich „ohne TDD“
+- Ändert eine Aufgabe beides, gilt TDD für den Logik-Teil. Steckt neue Logik in einem Screen oder einer Komponente (Bedingungen, Berechnungen, Datenaufbereitung), gehört sie in eine der Logik-Ordner und läuft über TDD. Im Zweifel den User fragen, bevor du ohne TDD beginnst.
+
 ## Was eingefroren ist
 
-Ab Schritt 4 sind alle folgenden Dateien schreibgeschützt (`.claude/hooks/tdd-guard.mjs`, Liste `PROTECTED`):
-- Testdateien: `*.test.js(x)`, `*.test.ts`, `*.int.test.ts`, alles in `__tests__/`, Snapshots (`__snapshots__/`, `*.snap`)
-- Mocks und Test-Infrastruktur: `__mocks__/`, `backend/src/test/` (Helfer, globalSetup), `frontend/jest.config.js`, `jest.setup.js`, `jest.globalSetup.js`, `backend/vitest.config.ts`
-- Der Wächter selbst: `.claude/hooks/`, `.claude/settings.json`, `.claude/settings.local.json`, `~/.claude/settings.json`, `.claude/skills/tdd/`, `.claude/rules/tdd-workflow.md`, `.github/workflows/tdd-guard.yml`
+Ab Schritt 4 sind Tests, Snapshots, Mocks, Test-Setup und der Wächter selbst schreibgeschützt. Die verbindliche Liste ist `PROTECTED` in `.claude/hooks/tdd-guard.mjs`; sie steht nur dort.
 
 Auch Umwege zählen als Änderung am Test: `.skip`, `.only`, Testfilter in `package.json`-Skripten, geänderte Timeouts, Snapshots aktualisieren. Nichts davon ohne Anweisung des Users.
 
