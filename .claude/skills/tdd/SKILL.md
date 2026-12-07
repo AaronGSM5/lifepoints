@@ -16,9 +16,9 @@ Melde dem User am Anfang jeder Antwort den aktuellen Schritt, z. B. „**TDD Sch
 ## Was eingefroren ist
 
 Ab Schritt 4 sind alle folgenden Dateien schreibgeschützt (`.claude/hooks/tdd-guard.mjs`, Liste `PROTECTED`):
-- Testdateien: `*.test.js(x)`, `*.test.ts`, `*.int.test.ts`, alles in `__tests__/`
+- Testdateien: `*.test.js(x)`, `*.test.ts`, `*.int.test.ts`, alles in `__tests__/`, Snapshots (`__snapshots__/`, `*.snap`)
 - Mocks und Test-Infrastruktur: `__mocks__/`, `backend/src/test/` (Helfer, globalSetup), `frontend/jest.config.js`, `jest.setup.js`, `jest.globalSetup.js`, `backend/vitest.config.ts`
-- Der Wächter selbst: `.claude/hooks/`, `.claude/settings.json`, `.claude/skills/tdd/`, `.claude/rules/tdd-workflow.md`, `.github/workflows/tdd-guard.yml`
+- Der Wächter selbst: `.claude/hooks/`, `.claude/settings.json`, `.claude/settings.local.json`, `~/.claude/settings.json`, `.claude/skills/tdd/`, `.claude/rules/tdd-workflow.md`, `.github/workflows/tdd-guard.yml`
 
 Auch Umwege zählen als Änderung am Test: `.skip`, `.only`, Testfilter in `package.json`-Skripten, geänderte Timeouts, Snapshots aktualisieren. Nichts davon ohne Anweisung des Users.
 
