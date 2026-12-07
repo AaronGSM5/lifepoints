@@ -8,6 +8,7 @@ import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -100,7 +101,7 @@ const getStyles = () =>
     iconBackground: {
       width: 40,
       height: 40,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       justifyContent: "center",
       alignItems: "center",
       marginRight: Spacing.md

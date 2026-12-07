@@ -14,6 +14,9 @@ import {
 } from "react-native";
 
 import AppText from "@/components/ui/AppText";
+import { Duration, Spring } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { triggerHaptic } from "@/utils/haptics";
@@ -54,9 +57,8 @@ const BaseBottomSheet = memo(
           onPanResponderTerminate: () => {
             Animated.spring(slideAnim, {
               toValue: 0,
-              tension: 65,
-              friction: 11,
-              useNativeDriver: Platform.OS !== "web"
+              ...Spring.sheet,
+                            useNativeDriver: Platform.OS !== "web"
             }).start();
           },
           onPanResponderRelease: (_, gestureState) => {
@@ -66,9 +68,8 @@ const BaseBottomSheet = memo(
             } else {
               Animated.spring(slideAnim, {
                 toValue: 0,
-                tension: 65,
-                friction: 11,
-                useNativeDriver: Platform.OS !== "web"
+                ...Spring.sheet,
+                                useNativeDriver: Platform.OS !== "web"
               }).start();
             }
           }
@@ -86,26 +87,25 @@ const BaseBottomSheet = memo(
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 1,
-            duration: 300,
+            duration: Duration.normal,
             useNativeDriver: Platform.OS !== "web"
           }),
           Animated.spring(slideAnim, {
             toValue: 0,
-            tension: 65,
-            friction: 11,
-            useNativeDriver: Platform.OS !== "web"
+            ...Spring.sheet,
+                        useNativeDriver: Platform.OS !== "web"
           })
         ]).start();
       } else {
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 0,
-            duration: 250,
+            duration: Duration.medium,
             useNativeDriver: Platform.OS !== "web"
           }),
           Animated.timing(slideAnim, {
             toValue: currentScreenHeight,
-            duration: 250,
+            duration: Duration.medium,
             useNativeDriver: Platform.OS !== "web"
           })
         ]).start(() => {
@@ -174,22 +174,22 @@ const getStyles = (theme) =>
     },
     backdrop: {
       ...StyleSheet.absoluteFillObject,
-      backgroundColor: theme.backdrop
+      backgroundColor: theme.scrimSheet
     },
     sheetContainer: {
       backgroundColor: theme.background,
-      borderTopLeftRadius: Spacing.borderRadius.lg,
-      borderTopRightRadius: Spacing.borderRadius.lg,
+      borderTopLeftRadius: Radius.lg,
+      borderTopRightRadius: Radius.lg,
       overflow: "hidden",
       maxHeight: "80%",
       width: "100%",
       paddingBottom: Platform.OS === "ios" ? 20 : 0,
-      boxShadow: "0px -6px 10px rgba(0, 0, 0, 0.6)"
+      boxShadow: Shadows.sheet
     },
     panResponderArea: {
       backgroundColor: theme.background,
-      borderTopLeftRadius: Spacing.borderRadius.lg,
-      borderTopRightRadius: Spacing.borderRadius.lg
+      borderTopLeftRadius: Radius.lg,
+      borderTopRightRadius: Radius.lg
     },
     dragHandleContainer: {
       alignItems: "center",
@@ -198,7 +198,7 @@ const getStyles = (theme) =>
     dragHandle: {
       width: 40,
       height: 4,
-      borderRadius: 2,
+      borderRadius: Radius.full,
       backgroundColor: theme.textMuted,
       opacity: 0.5
     },

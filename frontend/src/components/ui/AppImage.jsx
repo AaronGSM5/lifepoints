@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Image } from "expo-image";
 
-import { Spacing } from "@/constants/Spacing";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppSkeleton from "./AppSkeleton";
@@ -13,9 +13,9 @@ const blurhash =
   "|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj[";
 
 const VARIANT_STYLES = {
-  avatarSmall: { width: 36, height: 36, borderRadius: Spacing.borderRadius.full },
-  avatarMedium: { width: 40, height: 40, borderRadius: Spacing.borderRadius.full },
-  avatarBig: { width: 120, height: 120, borderRadius: Spacing.borderRadius.full },
+  avatarSmall: { width: 36, height: 36, borderRadius: Radius.full },
+  avatarMedium: { width: 40, height: 40, borderRadius: Radius.full },
+  avatarBig: { width: 120, height: 120, borderRadius: Radius.full },
   communityBanner: { width: "100%", height: 180 },
   fill: { flex: 1, width: "100%", height: "100%" },
   lootGameTrigger: { width: 90, height: 90 },

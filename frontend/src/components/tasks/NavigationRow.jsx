@@ -2,6 +2,9 @@ import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, PanResponder, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 
+import { Spring } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -31,9 +34,8 @@ const NavigationRow = memo(({ tabs, activeIndex, onTabChange }) => {
     if (tabWidth > 0) {
       Animated.spring(panX, {
         toValue: activeIndex * tabWidth,
-        useNativeDriver: Platform.OS !== "web",
-        bounciness: 4,
-        speed: 12
+        ...Spring.segment,
+        useNativeDriver: Platform.OS !== "web"
       }).start();
     }
   }, [activeIndex, tabWidth, panX]);
@@ -116,7 +118,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       borderWidth: 1,
       borderColor: theme.surface,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       padding: 2,
       backgroundColor: theme.background
     },
@@ -126,8 +128,8 @@ const getStyles = (theme) =>
       bottom: 2,
       left: 2,
       backgroundColor: theme.glass,
-      borderRadius: Spacing.borderRadius.full,
-      boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.15)"
+      borderRadius: Radius.full,
+      boxShadow: Shadows.raised
     },
     tabButton: {
       flex: 1,

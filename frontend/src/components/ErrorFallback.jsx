@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -87,7 +88,7 @@ const getStyles = (theme) =>
     iconWrapper: {
       marginBottom: Spacing.lg,
       padding: Spacing.md,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       backgroundColor: theme.border
     },
     title: {
@@ -102,7 +103,7 @@ const getStyles = (theme) =>
     errorBox: {
       backgroundColor: theme.border,
       padding: Spacing.md,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       maxHeight: 200,
       width: "100%",
       marginBottom: Spacing.xl,

@@ -7,6 +7,7 @@ import LottieView from "lottie-react-native";
 
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -83,7 +84,7 @@ const getStyles = (theme) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.8)",
+      backgroundColor: theme.scrimStrong,
       justifyContent: "center",
       alignItems: "center"
     },
@@ -94,7 +95,7 @@ const getStyles = (theme) =>
       width: "80%",
       maxWidth: 400,
       backgroundColor: theme.surface,
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       padding: Spacing.lg,
       alignItems: "center",
       borderWidth: 2,
@@ -107,7 +108,7 @@ const getStyles = (theme) =>
     badge: {
       width: 100,
       height: 100,
-      borderRadius: 50,
+      borderRadius: Radius.full,
       backgroundColor: theme.accent,
       justifyContent: "center",
       alignItems: "center",
@@ -127,7 +128,7 @@ const getStyles = (theme) =>
     itemBox: {
       width: 40,
       height: 40,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       alignItems: "center",
       justifyContent: "center"
     }

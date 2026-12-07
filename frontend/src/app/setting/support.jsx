@@ -9,6 +9,7 @@ import AppInput from "@/components/ui/AppInput";
 import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -145,7 +146,7 @@ const getStyles = (theme) =>
     iconCircle: {
       width: 50,
       height: 50,
-      borderRadius: 25,
+      borderRadius: Radius.full,
       backgroundColor: addOpacity(theme.accent, 0.1),
       justifyContent: "center",
       alignItems: "center",
@@ -173,14 +174,14 @@ const getStyles = (theme) =>
       borderWidth: 1,
       borderColor: addOpacity(theme.accent, 0.5),
       padding: Spacing.md,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       gap: Spacing.sm,
       marginBottom: Spacing.xl
     },
     statusIndicator: {
       width: 8,
       height: 8,
-      borderRadius: 4,
+      borderRadius: Radius.full,
       backgroundColor: theme.success
     }
   });

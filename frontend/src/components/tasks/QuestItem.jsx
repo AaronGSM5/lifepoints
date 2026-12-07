@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -84,13 +85,13 @@ const getStyles = (theme) =>
       flex: 1,
       height: 6,
       backgroundColor: theme.border,
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       overflow: "hidden"
     },
     progressFill: {
       height: "100%",
       backgroundColor: theme.accent,
-      borderRadius: Spacing.borderRadius.lg
+      borderRadius: Radius.lg
     }
   });
 

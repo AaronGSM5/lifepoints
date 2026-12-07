@@ -20,8 +20,14 @@ export const Colors = {
   error: "rgb(255, 90, 90)", // Fehler, destruktive Aktionen, Unread-Punkt
   gold: "#FFD700", // Level und Belohnungen
 
-  // Ränder und Overlays
+  // Ränder
   border: "rgba(255, 255, 255, 0.08)",
   borderStrong: "rgba(255, 255, 255, 0.1)", // Inputs
-  backdrop: "rgba(0, 0, 0, 0.3)"
+
+  // Schatten und Overlays
+  shadow: "rgb(0, 0, 0)", // Basis für Schatten (Deckkraft über addOpacity, siehe Shadows.js)
+  scrim: "rgba(0, 0, 0, 0.5)", // hinter Modals
+  scrimSheet: "rgba(0, 0, 0, 0.3)", // hinter Bottom Sheets
+  scrimStrong: "rgba(0, 0, 0, 0.8)", // hinter dem LevelUp-Modal
+  overlay: "rgba(0, 0, 0, 0.4)" // Hintergrund von Bedienelementen auf Fotos
 };

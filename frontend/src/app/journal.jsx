@@ -10,6 +10,7 @@ import AppText from "@/components/ui/AppText";
 import EmptyView from "@/components/ui/EmptyView";
 import HistoryCard from "@/components/ui/HistoryCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useProfileView } from "@/hooks/useProfileView";
@@ -121,7 +122,7 @@ const getStyles = () =>
     iconContainer: {
       width: 46,
       height: 46,
-      borderRadius: 23
+      borderRadius: Radius.full
     },
     centerContent: {
       flex: 1,

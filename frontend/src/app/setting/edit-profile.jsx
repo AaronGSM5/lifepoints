@@ -15,6 +15,7 @@ import AppInput from "@/components/ui/AppInput";
 import AppText from "@/components/ui/AppText";
 import Avatar from "@/components/ui/Avatar";
 import ScreenTitle from "@/components/ui/ScreenTitle";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useProfileView } from "@/hooks/useProfileView";
@@ -198,7 +199,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.accent,
       width: 36,
       height: 36,
-      borderRadius: 18,
+      borderRadius: Radius.full,
       justifyContent: "center",
       alignItems: "center",
       borderWidth: 3,

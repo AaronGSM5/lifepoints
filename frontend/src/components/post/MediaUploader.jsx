@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -74,9 +75,9 @@ const getStyles = (theme) =>
       position: "absolute",
       top: Spacing.sm,
       right: Spacing.sm,
-      backgroundColor: "rgba(0,0,0,0.7)",
+      backgroundColor: theme.overlay,
       padding: Spacing.sm,
-      borderRadius: Spacing.borderRadius.full
+      borderRadius: Radius.full
     }
   });
 

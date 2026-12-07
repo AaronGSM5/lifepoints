@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import BaseCard from "@/components/ui/BaseCard";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 
 import ActiveTaskHeader from "./ActiveTaskHeader";
@@ -30,7 +31,7 @@ const ActiveTaskCard = memo(
     }, [id]);
 
     if (isLoading) {
-      return <AppSkeleton height={70} radius={Spacing.borderRadius.lg} />;
+      return <AppSkeleton height={70} radius={Radius.lg} />;
     }
 
     return (

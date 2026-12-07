@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -41,7 +42,7 @@ const getStyles = (theme) =>
   StyleSheet.create({
     chartCard: {
       backgroundColor: theme.surface,
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       padding: Spacing.lg,
       minHeight: 200
     },
@@ -60,8 +61,8 @@ const getStyles = (theme) =>
     chartBar: {
       width: "70%",
       backgroundColor: theme.accent,
-      borderTopLeftRadius: Spacing.borderRadius.sm,
-      borderTopRightRadius: Spacing.borderRadius.sm
+      borderTopLeftRadius: Radius.sm,
+      borderTopRightRadius: Radius.sm
     },
     chartDay: {
       color: theme.textMuted,

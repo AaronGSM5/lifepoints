@@ -12,6 +12,7 @@ import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -24,6 +25,9 @@ CircleWithoutCollapsable.displayName = "CircleWithoutCollapsable";
 const AnimatedCircle = Animated.createAnimatedComponent(CircleWithoutCollapsable);
 
 // Nach der Registrierung bzw. bei Login mit unbestätigter E-Mail (E-Mail kommt als Parameter)
+// Countdown läuft in Sekunden; der Ring füllt sich im selben Takt
+const TICK_MS = 1000;
+
 const EmailVerification = () => {
   const { email } = useLocalSearchParams();
   const theme = useAppTheme();
@@ -45,7 +49,7 @@ const EmailVerification = () => {
 
     Animated.timing(progressAnim, {
       toValue: nextProgress,
-      duration: 1000,
+      duration: TICK_MS,
       easing: Easing.linear,
       useNativeDriver: false
     }).start();
@@ -56,7 +60,7 @@ const EmailVerification = () => {
 
     const intervalId = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    }, TICK_MS);
 
     return () => clearInterval(intervalId);
   }, [timeLeft]);
@@ -197,7 +201,7 @@ const getStyles = (theme) =>
     iconContainer: {
       width: 96,
       height: 96,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       justifyContent: "center",
       alignItems: "center",
       alignSelf: "center",

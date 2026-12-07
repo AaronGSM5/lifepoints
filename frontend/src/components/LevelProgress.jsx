@@ -1,12 +1,14 @@
 import React, { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
 
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import AppText from "@/components/ui/AppText";
+import { Curve, Duration } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -35,8 +37,8 @@ const LevelProgress = memo(({ currentXp = 0, maxXp = 1000, isLoading = false, st
       animatedWidth.setValue(0);
       const animation = Animated.timing(animatedWidth, {
         toValue: targetPercentage,
-        duration: 1800,
-        easing: Easing.bezier(0.4, 0, 0.2, 1),
+        duration: Duration.progress,
+        easing: Curve.standard,
         useNativeDriver: false
       });
 
@@ -99,13 +101,13 @@ const getStyles = (theme) =>
       height: 8,
       backgroundColor: theme.surfaceRaised,
       borderWidth: 1,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       overflow: "hidden",
       borderColor: theme.surfaceRaised
     },
     progressBarFillContainer: {
       height: "100%",
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       overflow: "hidden"
     },
     text: {

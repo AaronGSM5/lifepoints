@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -61,13 +63,9 @@ const styles = StyleSheet.create({
   },
   menuCard: {
     position: "absolute",
-    borderRadius: 12,
+    borderRadius: Radius.md,
     padding: Spacing.xs,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
+    boxShadow: Shadows.floating,
     minWidth: 180,
     zIndex: 100,
     borderWidth: 1

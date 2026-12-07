@@ -15,6 +15,7 @@ import AppInput from "@/components/ui/AppInput";
 import AppText from "@/components/ui/AppText";
 import ScreenTitle from "@/components/ui/ScreenTitle";
 import Separator from "@/components/ui/Separator";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -241,7 +242,7 @@ const getStyles = (theme) =>
     },
     confirmBox: {
       borderWidth: 1,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       padding: Spacing.md,
       gap: Spacing.md
     },

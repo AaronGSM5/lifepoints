@@ -2,7 +2,8 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 
-import { Spacing } from "@/constants/Spacing";
+import { Duration } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import useStore from "@/store/useStore";
@@ -22,8 +23,8 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
 
   const animatePop = useCallback(() => {
     if (reduceMotion) return;
-    Animated.timing(scale, { toValue: 1.15, duration: 150, useNativeDriver: Platform.OS !== "web" }).start(() => {
-      Animated.timing(scale, { toValue: 1, duration: 150, useNativeDriver: Platform.OS !== "web" }).start();
+    Animated.timing(scale, { toValue: 1.15, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start(() => {
+      Animated.timing(scale, { toValue: 1, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start();
     });
   }, [scale, reduceMotion]);
 
@@ -73,7 +74,7 @@ const getStyles = () =>
       zIndex: 1,
       width: 8,
       height: 8,
-      borderRadius: Spacing.borderRadius.full
+      borderRadius: Radius.full
     }
   });
 

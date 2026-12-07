@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -26,12 +27,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: Spacing.xl,
     paddingHorizontal: Spacing.md,
-    borderRadius: Spacing.borderRadius.lg,
+    borderRadius: Radius.lg,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "transparent",
-    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.05)"
+    borderColor: "transparent"
   },
   cardText: {
     marginTop: Spacing.md

@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -70,7 +71,7 @@ const getStyles = (theme) =>
       alignSelf: "flex-start",
       paddingHorizontal: Spacing.sm,
       paddingVertical: 4,
-      borderRadius: Spacing.borderRadius?.full || 99,
+      borderRadius: Radius.full,
       borderWidth: 1,
       borderColor: "transparent"
     },

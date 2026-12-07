@@ -9,6 +9,8 @@ import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
 import { getLeagueData } from "@/constants/Progression";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useAvatarFrames } from "@/hooks/useAvatarFrames";
@@ -46,7 +48,7 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
     return {
       borderColor: activeFrame.color,
       borderWidth: activeFrame.borderWidth,
-      boxShadow: activeFrame.glow ? `0px 0px 10px ${activeFrame.color}` : "none"
+      boxShadow: activeFrame.glow ? Shadows.glow(activeFrame.color) : "none"
     };
   }, [activeFrame]);
 
@@ -151,7 +153,7 @@ const getStyles = (theme) =>
     frameWrapper: {
       width: 110,
       height: 110,
-      borderRadius: 55,
+      borderRadius: Radius.full,
       justifyContent: "center",
       alignItems: "center",
       backgroundColor: "transparent"

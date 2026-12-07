@@ -1,6 +1,8 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -32,11 +34,11 @@ const getStyles = (theme) =>
   StyleSheet.create({
     card: {
       backgroundColor: addOpacity(theme.surface, 0.6),
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       borderWidth: 1,
       borderColor: addOpacity(theme.surfaceRaised, 0.7),
       overflow: "hidden",
-      boxShadow: "-2px 0px 5px rgba(0, 0, 0, 0.2)"
+      boxShadow: Shadows.card
     },
     selected: {
       borderColor: theme.accent,

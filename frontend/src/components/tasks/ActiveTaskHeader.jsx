@@ -4,6 +4,8 @@ import { LayoutAnimation, StyleSheet, TouchableOpacity, View } from "react-nativ
 
 import { Icon } from "@/components/icons/Icon";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -97,12 +99,12 @@ const getStyles = (theme) =>
       marginHorizontal: -Spacing.md
     },
     progressShadow: {
-      boxShadow: "0px 4px 5px rgba(0, 0, 0, 0.15)"
+      boxShadow: Shadows.raised
     },
     progressFill: {
       height: "100%",
-      borderTopRightRadius: 4,
-      borderBottomRightRadius: 4
+      borderTopRightRadius: Radius.xs,
+      borderBottomRightRadius: Radius.xs
     }
   });
 

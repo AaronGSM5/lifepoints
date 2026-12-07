@@ -3,6 +3,8 @@ import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 
+import { Spring } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -37,8 +39,7 @@ const AppButton = memo(
       if (reduceMotion) return;
       Animated.spring(scaleAnim, {
         toValue: 0.95,
-        speed: 500,
-        bounciness: 10,
+        ...Spring.pressIn,
         useNativeDriver: Platform.OS !== "web"
       }).start();
     }, [scaleAnim, reduceMotion]);
@@ -47,8 +48,7 @@ const AppButton = memo(
       if (reduceMotion) return;
       Animated.spring(scaleAnim, {
         toValue: 1,
-        speed: 20,
-        bounciness: 10,
+        ...Spring.pressOut,
         useNativeDriver: Platform.OS !== "web"
       }).start();
     }, [scaleAnim, reduceMotion]);
@@ -133,7 +133,7 @@ AppButton.displayName = "AppButton";
 const getStyles = (theme) =>
   StyleSheet.create({
     base: {
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       justifyContent: "center",
       alignItems: "center",
       overflow: "hidden",

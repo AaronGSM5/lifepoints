@@ -97,7 +97,6 @@ export const IconMap = {
   userX: ({ outline, ...props }) => <Icon name={getName("user-unfollow", outline)} {...props} />,
   bicycle: ({ outline, ...props }) => <Icon name={getName("riding", outline)} {...props} />,
   camera: ({ outline, ...props }) => <Icon name={getName("camera-4", outline)} {...props} />,
-  spotify: ({ outline, ...props }) => <Icon name={getName("spotify", outline)} {...props} color="#1DB954" />,
   at: ({ outline, ...props }) => <Icon name={getName("at", outline)} {...props} />,
   journal: ({ outline, ...props }) => <Icon name={getName("leaf", outline)} {...props} />,
   water: ({ outline, ...props }) => <Icon name={getName("drop", outline)} {...props} />,

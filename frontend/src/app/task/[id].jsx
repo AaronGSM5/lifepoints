@@ -14,6 +14,7 @@ import AppText from "@/components/ui/AppText";
 import HistoryCard from "@/components/ui/HistoryCard";
 import LpPoints from "@/components/ui/LpPoints";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useTaskActions } from "@/hooks/useTaskActions";
@@ -140,7 +141,7 @@ export default function TaskDetailScreen() {
                 backgroundColor: MyTheme.glass,
                 width: 32,
                 height: 32,
-                borderRadius: 16
+                borderRadius: Radius.full
               }}
             />
           ))

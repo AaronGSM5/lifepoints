@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Spacing } from "@/constants/Spacing";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppImage from "./AppImage";
@@ -68,7 +68,7 @@ Avatar.displayName = "Avatar";
 
 const styles = StyleSheet.create({
   fallbackContainer: {
-    borderRadius: Spacing.borderRadius.full,
+    borderRadius: Radius.full,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden"

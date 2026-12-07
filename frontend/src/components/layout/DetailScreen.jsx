@@ -10,8 +10,10 @@ import ScreenFooter from "@/components/layout/ScreenFooter";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import BackButton from "@/components/ui/BackButton";
 import EmptyView from "@/components/ui/EmptyView";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { addOpacity } from "@/utils/colorHelpers";
 
 const DEFAULT_HERO_HEIGHT = 350;
 
@@ -43,7 +45,7 @@ export default function DetailScreen({
         <ScrollView scrollEnabled={false} testID="detail-screen-skeleton">
           <AppSkeleton height={heroHeight} radius={0} />
           <View style={styles.content}>
-            <AppSkeleton width={90} height={24} radius={Spacing.borderRadius.full} />
+            <AppSkeleton width={90} height={24} radius={Radius.full} />
             <AppSkeleton width="75%" height={32} />
             <AppSkeleton width={80} height={24} />
             <View style={styles.skeletonParagraph}>
@@ -77,7 +79,7 @@ export default function DetailScreen({
           <View style={[styles.hero, { height: heroHeight }]}>
             {hero}
             <LinearGradient
-              colors={["transparent", "rgba(18,18,18,0.6)", MyTheme.background]}
+              colors={["transparent", addOpacity(MyTheme.backgroundBottom, 0.6), MyTheme.background]}
               style={styles.gradientOverlay}
               pointerEvents="none"
             />

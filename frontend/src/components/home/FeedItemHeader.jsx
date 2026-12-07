@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -86,7 +87,7 @@ const getStyles = (theme) =>
     avatar: {
       borderWidth: 1,
       borderColor: addOpacity(theme.accent, 0.6),
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       // gleiche Farbe wie der Rahmen, damit keine dunkle Haarlinie zwischen Rahmen und Bild entsteht
       backgroundColor: addOpacity(theme.accent, 0.6),
       justifyContent: "center",

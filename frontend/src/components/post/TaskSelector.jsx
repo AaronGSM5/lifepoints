@@ -4,6 +4,7 @@ import { LayoutAnimation, Platform, ScrollView, StyleSheet, TouchableOpacity, UI
 
 import { Icon } from "@/components/icons/Icon";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -118,7 +119,7 @@ const getStyles = (theme) =>
     iconBox: {
       width: 40,
       height: 40,
-      borderRadius: 8,
+      borderRadius: Radius.sm,
       backgroundColor: theme.border,
       justifyContent: "center",
       alignItems: "center"

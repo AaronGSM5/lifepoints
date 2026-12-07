@@ -2,6 +2,7 @@ import React, { memo, useMemo } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
 
@@ -50,7 +51,7 @@ const getStyles = (theme, size) => {
     checkbox: {
       width: size,
       height: size,
-      borderRadius: 7,
+      borderRadius: Radius.sm,
       borderWidth: 2,
       justifyContent: "center",
       alignItems: "center"

@@ -4,6 +4,8 @@ import { Platform, StyleSheet, TextInput, TouchableOpacity, View } from "react-n
 import { BlurView } from "expo-blur";
 
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { Typography } from "@/constants/Typography";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -182,12 +184,12 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.glass,
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       borderWidth: 1,
       borderColor: theme.borderStrong,
       minHeight: 54,
       paddingHorizontal: Spacing.md,
-      boxShadow: "-2px 0px 5px rgba(0, 0, 0, 0.25)"
+      boxShadow: Shadows.card
     },
     containerMultiline: {
       height: "auto",
@@ -220,7 +222,7 @@ const getStyles = (theme) =>
     rightIcon: {
       width: 40,
       height: 40,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       alignItems: "center",
       justifyContent: "center",
       marginRight: -Spacing.sm

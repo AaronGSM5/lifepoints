@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { Animated, Platform, StyleSheet, View } from "react-native";
 
 import AppText from "@/components/ui/AppText";
+import { Duration } from "@/constants/Motion";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -13,7 +14,7 @@ const AnimatedRule = memo(({ rule, isMet, theme, styles }) => {
   useEffect(() => {
     Animated.timing(animValue, {
       toValue: isMet ? 1 : 0,
-      duration: 300,
+      duration: Duration.normal,
       useNativeDriver: Platform.OS !== "web"
     }).start();
   }, [isMet, animValue]);
