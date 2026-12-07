@@ -25,9 +25,9 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 
 ## Git
 - NEVER commit or push unless explicitly asked or a step of the `tdd` skill requires it (test, freeze and implementation commits).
-- Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
-- PRs target `develop`.
-- NEVER add npm dependencies (frontend or backend) without asking first.
+- Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`); code comments stay German.
+- PRs target `develop`; a fix branch for another branch targets exactly that branch (e.g. `fix/mvp/fix-UI-review` → `mvp/fix-ui`).
+- NEVER install new npm dependencies (frontend or backend) without asking first; packages already in `package.json` may be used freely.
 - CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
 - `.github/workflows/tdd-guard.yml` runs `node .claude/hooks/tdd-guard.mjs report` on every PR and fails if a frozen file changed after `TDD-Freeze` without `TDD-Unfreeze`.
 
