@@ -52,11 +52,11 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
         )}
 
         <View style={styles.card} accessibilityViewIsModal>
-          <AppText type="h1" bold style={styles.title}>
+          <AppText type="display" style={styles.title}>
             LEVEL UP!
           </AppText>
           <View style={styles.badge}>
-            <AppText bold style={styles.badgeText}>
+            <AppText type="display" style={styles.badgeText}>
               {level}
             </AppText>
           </View>
@@ -101,7 +101,6 @@ const getStyles = (theme) =>
       borderColor: theme.surfaceRaised
     },
     title: {
-      fontSize: 40,
       color: theme.accent,
       marginBottom: Spacing.lg
     },
@@ -115,7 +114,6 @@ const getStyles = (theme) =>
       marginBottom: Spacing.lg
     },
     badgeText: {
-      fontSize: 48,
       color: theme.background
     },
     subtitle: {

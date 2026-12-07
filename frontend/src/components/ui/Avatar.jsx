@@ -14,9 +14,9 @@ const SIZE_TO_VARIANT = {
 };
 
 const DIMENSIONS = {
-  small: { width: 36, height: 36, fontSize: 14 },
-  medium: { width: 40, height: 40, fontSize: 16 },
-  big: { width: 120, height: 120, fontSize: 40 }
+  small: { width: 36, height: 36, textType: "bodySmall" },
+  medium: { width: 40, height: 40, textType: "body" },
+  big: { width: 120, height: 120, textType: "display" }
 };
 
 const getInitial = (name) => {
@@ -50,9 +50,10 @@ const Avatar = memo(
           ]}
         >
           <AppText
-            type={"title"}
+            type={currentDimensions.textType}
+            bold
             accessibilityRole="text"
-            style={{ fontSize: currentDimensions.fontSize, color: MyTheme.accent }}
+            style={{ color: MyTheme.accent }}
           >
             {getInitial(name)}
           </AppText>

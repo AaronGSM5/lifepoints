@@ -101,7 +101,7 @@ export default function TaskDetailScreen() {
         {task.isLocked && (
           <AppBadge
             label={t("LOCKED")}
-            textStyle={{ fontSize: 10, color: MyTheme.textMuted }}
+            textStyle={{ color: MyTheme.textMuted }}
             style={{ backgroundColor: MyTheme.glass }}
           />
         )}
@@ -114,7 +114,7 @@ export default function TaskDetailScreen() {
 
       <View>
         <SectionHeader title={t("Description")} />
-        <AppText type="body" style={{ color: MyTheme.textMuted, lineHeight: 22 }}>
+        <AppText type="body" style={{ color: MyTheme.textMuted }}>
           {t(task.description)}
         </AppText>
       </View>

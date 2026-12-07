@@ -106,7 +106,7 @@ Ohne Mock/Katalog-Daten rund 50 Literale in ~25 Dateien. Die wichtigsten Gruppen
 
 ### 3.2 Abweichungen
 
-- 🔎 **Ungültige Typen**: `type="heading"` (`auth/email-verification.jsx:110`) und `type="earn"` (`task/[id].jsx:131`) – existieren in `Typography` nicht, fallen auf Systemgröße ohne Zeilenhöhe zurück.
+- 🔎 **Ungültiger Typ**: `type="heading"` (`auth/email-verification.jsx:110`) existiert in `Typography` nicht, fällt auf Systemgröße ohne Zeilenhöhe zurück. (Korrektur: `type="earn"` in `task/[id].jsx` ist die Prop von `HistoryCard` (earn/spend), kein AppText-Typ.)
 - 🔎 **~50 inline `fontSize`-Werte**: 9, 10, 12, 13, 14, 15, 16, 18, 22, 28, 32, 36, 40, 48, 80. Häufigste: 14 (11×), 16 (9×), 12 (8×). 14 und 12 fehlen in der Skala, werden aber oft gebraucht (Button `sm` = 12, Badge = 13 uppercase, Avatar-Initialen).
 - 🔎 Roher `<Text>` statt `AppText` nur für Emojis (privacy, language) – unkritisch.
 - ⚠️ Alte DESIGN.md: 9 Stufen (`headline-xl` 48 … `caption` 12) mit Letter-Spacing und Gewichten; der Code hat 5 Stufen, kein Letter-Spacing (außer Badge 0.5). Doc enthält zudem einen YAML-Fehler (`fontWeight` doppelt bei `headline-md`).
@@ -231,7 +231,8 @@ Jeder Schritt mit eigenem Commit; erst Vorschlag, dann OK, dann Umsetzung und Te
    Ein Objekt `Colors`; Umbenennungen: `primary`→`surface`, `secondary`→`surfaceRaised`, `glas`→`glass`, `muted`→`textMuted`, `primaryAccent`/`primaryAccentText`→`accent`, `warning`→`error`, `separator`→`border`, `inputBorder`→`borderStrong`, neu `textOnAccent`. AppBadge-Variante `glas`→`glass`.
 2. ✅ Hardcodierte Farben auf Tokens umstellen
    Weiß/Schwarz auf Akzent → `textOnAccent`, Weiß auf Fotos/Scrims → `text`, Tracks → `surfaceRaised`, Like-Herz und Support-Kategorien → `accent`, Support-Statuspunkt → `success`. Share-Button im Profil nutzt `variant="secondary"`, AppBadge-Variante `secondary` entfernt, tote Fallbacks und ungenutzte Styles gelöscht. `noHardcodedColors.test.js` verhindert neue Farbliterale; erlaubt sind nur noch Schatten, Scrims und Navbar-Glas (→ Schritt 4) und die Spotify-Markenfarbe.
-3. Typografie: Skala ergänzen, ungültige Typen und inline `fontSize` bereinigen
+3. ✅ Typografie: Skala ergänzen, ungültige Typen und inline `fontSize` bereinigen
+   `Typography.js` enthält `FontFamily` (regular/semiBold/bold) und je Stufe Größe, Zeilenhöhe und Schnitt: neu `display` 40/48, `bodySmall` 14/20, `small` 12/16; `body` bleibt 16/22. `AppText` liest den Schnitt aus der Skala, fällt bei unbekanntem `type` auf `body` zurück und warnt im Dev-Build. `heading` → `h2`; 12 → `small`, 14 → `bodySmall`, 15 → `body`, 9 (LpChart) → `small`, 22/28 → `h2`, Countdown → `h1`, LevelUp → `display`. LpPoints und Avatar mappen Größen auf Typ-Namen. AppInput-Text nutzt jetzt Inter statt Systemschrift, `fontWeight` ersetzt durch `bold`. `noInlineTypography.test.js` verhindert neue `fontSize`/`lineHeight`/`fontWeight`/`fontFamily`-Werte; erlaubt sind nur Emoji-Größen (Onboarding, privacy, language, InviteFriendCard).
 4. Tokens für Radien, Schatten, Scrims, Motion-Dauern
 5. Komponenten vereinheitlichen (eigene Buttons, Press-Feedback, Reduce Motion)
 6. Neue `frontend/DESIGN.md` schreiben, Design-Abschnitt der `CLAUDE.md` anpassen, diese Datei löschen

@@ -107,7 +107,7 @@ const EmailVerification = () => {
             </View>
 
             <View style={styles.textContainer}>
-              <AppText bold type="heading" style={styles.title}>
+              <AppText type="h2" style={styles.title}>
                 {t("Verify your email")}
               </AppText>
               <AppText type="body" style={styles.subtitle}>
@@ -142,10 +142,10 @@ const EmailVerification = () => {
             </Svg>
 
             <View style={styles.timerTextContainer}>
-              <AppText bold style={[styles.timerText, { color: timeLeft > 0 ? theme.text : theme.accent }]}>
+              <AppText type="h1" style={{ color: timeLeft > 0 ? theme.text : theme.accent }}>
                 {timeLeft > 0 ? timeLeft : "0"}
               </AppText>
-              <AppText style={styles.timerLabel}>{t("sec")}</AppText>
+              <AppText type="bodySmall" style={styles.timerLabel}>{t("sec")}</AppText>
             </View>
           </View>
         </View>
@@ -153,7 +153,7 @@ const EmailVerification = () => {
         <View style={styles.buttonContainer}>
           <FormError message={resendError} />
           {isResent && (
-            <AppText style={[styles.resentText, { color: theme.accent }]} accessibilityLiveRegion="polite">
+            <AppText type="small" style={[styles.resentText, { color: theme.accent }]} accessibilityLiveRegion="polite">
               {t("We've sent you a new verification email.")}
             </AppText>
           )}
@@ -176,7 +176,7 @@ const EmailVerification = () => {
             onPress={() => router.replace("/auth/register")}
             accessibilityRole="button"
           >
-            <AppText style={[styles.secondaryButtonText, { color: theme.textMuted }]}>
+            <AppText type="bodySmall" style={{ color: theme.textMuted }}>
               {t("Use a different email address")}
             </AppText>
           </TouchableOpacity>
@@ -208,7 +208,6 @@ const getStyles = (theme) =>
       marginBottom: Spacing.xl
     },
     title: {
-      fontSize: 22,
       textAlign: "center",
       marginBottom: Spacing.sm,
       color: theme.text
@@ -216,7 +215,6 @@ const getStyles = (theme) =>
     subtitle: {
       textAlign: "center",
       color: theme.textMuted,
-      lineHeight: 20,
       paddingHorizontal: Spacing.md
     },
     timerWrapper: {
@@ -232,12 +230,7 @@ const getStyles = (theme) =>
       justifyContent: "center",
       alignItems: "center"
     },
-    timerText: {
-      fontSize: 32,
-      lineHeight: 36
-    },
     timerLabel: {
-      fontSize: 14,
       color: theme.textMuted,
       marginTop: -4
     },
@@ -247,16 +240,12 @@ const getStyles = (theme) =>
       marginBottom: Spacing.md
     },
     resentText: {
-      fontSize: 12,
       textAlign: "center"
     },
     secondaryButton: {
       height: 44,
       justifyContent: "center",
       alignItems: "center"
-    },
-    secondaryButtonText: {
-      fontSize: 15
     }
   });
 

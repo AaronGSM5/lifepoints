@@ -5,6 +5,7 @@ import { BlurView } from "expo-blur";
 
 import AppText from "@/components/ui/AppText";
 import { Spacing } from "@/constants/Spacing";
+import { Typography } from "@/constants/Typography";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
 
@@ -121,7 +122,7 @@ const AppInput = memo(
       return (
         <View style={[styles.wrapper, containerStyle, { marginBottom: bottomMargin ? Spacing.lg : 0 }]}>
           {label && (
-            <AppText style={styles.label} bold importantForAccessibility="no" accessibilityElementsHidden>
+            <AppText type="bodySmall" style={styles.label} bold importantForAccessibility="no" accessibilityElementsHidden>
               {label}
             </AppText>
           )}
@@ -142,7 +143,7 @@ const AppInput = memo(
           {hasFooter && (
             <View style={styles.footerContainer}>
               {typeof error === "string" ? (
-                <AppText style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                <AppText type="small" style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">
                   {error}
                 </AppText>
               ) : (
@@ -150,7 +151,11 @@ const AppInput = memo(
               )}
 
               {showCharCount && maxLength && (
-                <AppText style={[styles.charCount, currentLength >= maxLength && styles.charCountWarning]}>
+                <AppText
+                  type="small"
+                  bold={currentLength >= maxLength}
+                  style={[styles.charCount, currentLength >= maxLength && styles.charCountWarning]}
+                >
                   {currentLength} / {maxLength}
                 </AppText>
               )}
@@ -170,7 +175,6 @@ const getStyles = (theme) =>
       width: "100%"
     },
     label: {
-      fontSize: 14,
       marginBottom: Spacing.xs,
       marginLeft: Spacing.xs
     },
@@ -197,8 +201,10 @@ const getStyles = (theme) =>
     },
     input: {
       flex: 1,
+      // ohne Zeilenhöhe: die verschiebt in einzeiligen TextInputs auf iOS den Text vertikal
+      fontSize: Typography.body.fontSize,
+      fontFamily: Typography.body.fontFamily,
       color: theme.text,
-      fontSize: 16,
       height: "100%",
       ...Platform.select({ web: { outlineStyle: "none" } })
     },
@@ -221,7 +227,6 @@ const getStyles = (theme) =>
     },
     errorText: {
       color: theme.error,
-      fontSize: 12,
       marginTop: Spacing.xs,
       marginLeft: Spacing.xs
     },
@@ -234,12 +239,10 @@ const getStyles = (theme) =>
     },
     charCount: {
       color: theme.textMuted,
-      fontSize: 12,
       marginLeft: Spacing.sm
     },
     charCountWarning: {
-      color: theme.error,
-      fontWeight: "bold"
+      color: theme.error
     }
   });
 

@@ -27,7 +27,7 @@ const FeedItemActionBar = memo(({ handleLike, handleShare, isLiked, likesCount }
           accessibilityState={{ selected: isLiked }}
         >
           <Icon outline={!isLiked} name="heart" color={isLiked ? MyTheme.accent : undefined} />
-          <AppText bold style={styles.likesCount}>
+          <AppText type="bodySmall" bold>
             {likesCount}
           </AppText>
         </Pressable>
@@ -60,9 +60,6 @@ const getStyles = () =>
       flexDirection: "row",
       alignItems: "center",
       gap: Spacing.sm
-    },
-    likesCount: {
-      fontSize: 14
     },
     actionRight: {
       flexDirection: "row",

@@ -52,7 +52,7 @@ const HistoryCard = memo(
             {points} {pointsSuffix}
           </AppText>
           {rightSubtitle && (
-            <AppText type="caption" style={styles.rightSubtitle}>
+            <AppText type="small" style={styles.rightSubtitle}>
               {rightSubtitle}
             </AppText>
           )}
@@ -89,7 +89,7 @@ const getStyles = (theme) =>
       alignItems: "flex-end"
     },
     rightSubtitle: {
-      fontSize: 12,
+      color: theme.textMuted,
       marginTop: Spacing.xs
     }
   });

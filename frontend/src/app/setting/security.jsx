@@ -139,7 +139,7 @@ export default function SecurityScreen() {
         <View style={{ height: Spacing.sm }} />
         <FormError message={passwordError} />
         {isPasswordChanged && (
-          <AppText style={[styles.successText, { color: MyTheme.accent }]} accessibilityLiveRegion="polite">
+          <AppText type="small" style={[styles.successText, { color: MyTheme.accent }]} accessibilityLiveRegion="polite">
             {t("Your password has been updated.")}
           </AppText>
         )}
@@ -234,7 +234,6 @@ const getStyles = (theme) =>
       flex: 1
     },
     successText: {
-      fontSize: 12,
       marginHorizontal: Spacing.xs
     },
     deleteSection: {

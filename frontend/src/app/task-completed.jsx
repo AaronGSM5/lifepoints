@@ -89,9 +89,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     borderRadius: Spacing.borderRadius.full,
     borderWidth: 1
-  },
-  badgeText: {
-    fontSize: 14
   }
   // footer: {
   //   width: "100%",

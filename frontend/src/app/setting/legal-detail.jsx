@@ -105,7 +105,7 @@ export default function LegalDetailScreen() {
             <AppText type="title" style={styles.heading}>
               {section.heading}
             </AppText>
-            <AppText style={styles.bodyText}>{section.body}</AppText>
+            <AppText type="bodySmall">{section.body}</AppText>
           </View>
         ))}
 
@@ -134,9 +134,6 @@ const getStyles = (theme) =>
     },
     heading: {
       marginBottom: Spacing.sm
-    },
-    bodyText: {
-      fontSize: 14
     },
     spacer: {
       height: Spacing.xl * 2

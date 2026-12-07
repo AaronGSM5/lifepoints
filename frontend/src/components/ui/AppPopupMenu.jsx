@@ -45,7 +45,7 @@ const AppPopupMenu = memo(({ visible, onClose, items, placement = "bottom", cont
             }}
           >
             {item.icon && <Icon name={item.icon} size={18} color={item.color || theme.text} />}
-            <AppText style={[styles.menuText, { color: item.color || theme.text }]}>{item.label}</AppText>
+            <AppText type="bodySmall" style={{ color: item.color || theme.text }}>{item.label}</AppText>
           </TouchableOpacity>
         ))}
       </View>
@@ -78,9 +78,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
     gap: Spacing.sm
-  },
-  menuText: {
-    fontSize: 14
   }
 });
 

@@ -48,7 +48,7 @@ export const ErrorFallback = memo(({ error, resetError }) => {
           {t("Oops, that didn't go as planned.")}
         </AppText>
 
-        <AppText type="caption" style={styles.description}>
+        <AppText type="bodySmall" style={styles.description}>
           {t(
             "An unexpected error occurred. Don't worry, your progress in LifePoints is safely stored."
           )}
@@ -95,10 +95,9 @@ const getStyles = (theme) =>
       marginBottom: Spacing.sm
     },
     description: {
-      fontSize: 14,
+      color: theme.textMuted,
       textAlign: "center",
-      marginBottom: Spacing.xl,
-      lineHeight: 22
+      marginBottom: Spacing.xl
     },
     errorBox: {
       backgroundColor: theme.border,

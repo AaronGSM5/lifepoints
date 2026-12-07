@@ -25,7 +25,7 @@ const LpChart = memo(({ lp = 0, data = [] }) => {
           {data.map((h, i) => (
             <View key={i} style={styles.chartColumnWrapper}>
               <View style={[styles.chartBar, { height: `${h}%`, opacity: Math.max(0.25, h / 100) }]} />
-              <AppText bold type="caption" style={styles.chartDay}>
+              <AppText bold type="small" style={styles.chartDay}>
                 {WEEK_DAYS[i]}
               </AppText>
             </View>
@@ -64,7 +64,7 @@ const getStyles = (theme) =>
       borderTopRightRadius: Spacing.borderRadius.sm
     },
     chartDay: {
-      fontSize: 9,
+      color: theme.textMuted,
       marginTop: Spacing.sm
     }
   });

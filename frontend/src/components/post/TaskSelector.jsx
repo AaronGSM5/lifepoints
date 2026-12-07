@@ -57,7 +57,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
           </View>
           <View>
             <AppText type="caption">{t("Related task")}</AppText>
-            <AppText bold style={{ fontSize: 16, marginTop: 2 }}>
+            <AppText bold style={{ marginTop: 2 }}>
               {selectedTask ? t(selectedTask.title) : t("Select task")}
             </AppText>
           </View>
@@ -85,7 +85,7 @@ export default function TaskSelector({ tasks = [], selectedTaskId, onSelectTask 
                         size={20}
                         color={isSelected ? MyTheme.accent : MyTheme.text}
                       />
-                      <AppText bold style={[styles.taskTitle, isSelected && { color: MyTheme.accent }]}>
+                      <AppText bold style={isSelected && { color: MyTheme.accent }}>
                         {t(task.title)}
                       </AppText>
                     </View>
@@ -137,8 +137,5 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: Spacing.sm
-    },
-    taskTitle: {
-      fontSize: 15
     }
   });

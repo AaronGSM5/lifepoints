@@ -51,8 +51,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md
   },
   description: {
-    textAlign: "center",
-    lineHeight: 24
+    textAlign: "center"
   }
 });
 

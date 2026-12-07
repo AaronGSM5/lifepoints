@@ -65,8 +65,7 @@ const styles = StyleSheet.create({
   },
   description: {
     textAlign: "center",
-    marginBottom: Spacing.md,
-    lineHeight: 20
+    marginBottom: Spacing.md
   },
   closeButton: {
     position: "absolute",

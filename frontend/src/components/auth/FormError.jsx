@@ -12,7 +12,8 @@ const FormError = memo(({ message }) => {
 
   return (
     <AppText
-      style={{ color: MyTheme.error, fontSize: 12, marginHorizontal: Spacing.xs }}
+      type="small"
+      style={{ color: MyTheme.error, marginHorizontal: Spacing.xs }}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >

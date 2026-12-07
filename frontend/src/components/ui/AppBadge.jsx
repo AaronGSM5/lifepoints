@@ -25,7 +25,7 @@ const AppBadge = memo(
     if (iconNode) {
       leftElement = <View style={[styles.iconContainer, label && { marginRight: Spacing.xs }]}>{iconNode}</View>;
     } else if (emoji) {
-      leftElement = <AppText style={[styles.emoji, label && { marginRight: Spacing.xs }]}>{emoji}</AppText>;
+      leftElement = <AppText type="bodySmall" style={label && { marginRight: Spacing.xs }}>{emoji}</AppText>;
     }
 
     const content = (
@@ -78,11 +78,7 @@ const getStyles = (theme) =>
       justifyContent: "center",
       alignItems: "center"
     },
-    emoji: {
-      fontSize: 14
-    },
     text: {
-      fontSize: 13,
       letterSpacing: 0.5,
       textTransform: "uppercase"
     },

@@ -117,15 +117,7 @@ const AppButton = memo(
               {icon && icon}
 
               {Boolean(title) && (
-                <AppText
-                  bold
-                  style={[
-                    { color: getTextColor() },
-                    size === "sm" && { fontSize: 12 },
-                    size === "lg" && { fontSize: 16 },
-                    textStyle
-                  ]}
-                >
+                <AppText bold type={size === "sm" ? "small" : "body"} style={[{ color: getTextColor() }, textStyle]}>
                   {title}
                 </AppText>
               )}

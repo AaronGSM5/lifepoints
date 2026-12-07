@@ -24,7 +24,7 @@ const TaskItem = memo(({ title, lp, icon, onNavigate, isLoading }) => {
         <Icon name={icon} size={20} />
         <LpPoints points={lp} size="small" />
       </View>
-      <AppText type="body" bold style={styles.title} numberOfLines={2}>
+      <AppText type="body" bold numberOfLines={2}>
         {t(title)}
       </AppText>
     </BaseCard>
@@ -43,10 +43,6 @@ const getStyles = () =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between"
-    },
-    title: {
-      fontSize: 16,
-      lineHeight: 22
     }
   });
 

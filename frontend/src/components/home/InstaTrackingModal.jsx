@@ -36,7 +36,7 @@ const InstaTrackingModal = memo(({ visible, onClose, onConfirm }) => {
           accessibilityState={{ checked: dontShowAgain }}
         >
           <AppCheckbox checked={dontShowAgain} />
-          <AppText style={styles.checkboxText}>Nicht wieder anzeigen</AppText>
+          <AppText type="bodySmall" style={styles.checkboxText}>Nicht wieder anzeigen</AppText>
         </Pressable>
 
         <AppButton title="Verstanden" onPress={handleConfirm} />
@@ -62,8 +62,7 @@ const getStyles = () =>
       paddingVertical: Spacing.xs
     },
     checkboxText: {
-      marginLeft: Spacing.sm,
-      fontSize: 14
+      marginLeft: Spacing.sm
     }
   });
 

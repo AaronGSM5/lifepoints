@@ -95,7 +95,7 @@ export default function AnimatedLpReward({ points }) {
           }
         ]}
       >
-        <AppText type={"caption"} bold style={[styles.pointsText, { color: MyTheme.accent }]}>
+        <AppText type="h2" style={[styles.pointsText, { color: MyTheme.accent }]}>
           {points}
         </AppText>
       </Animated.View>
@@ -142,8 +142,6 @@ const styles = StyleSheet.create({
     zIndex: -1
   },
   pointsText: {
-    letterSpacing: 0.5,
-    fontSize: 22,
-    lineHeight: 28
+    letterSpacing: 0.5
   }
 });

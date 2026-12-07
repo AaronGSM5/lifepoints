@@ -26,13 +26,13 @@ const FeedItemHeader = memo(
               </Animated.View>
               {badge ? (
                 <View style={styles.badge}>
-                  <AppText bold style={styles.username}>
+                  <AppText bold>
                     {username}
                   </AppText>
                   <StatusBadge id={badge} />
                 </View>
               ) : (
-                <AppText bold style={styles.username}>
+                <AppText bold>
                   {username}
                 </AppText>
               )}
@@ -48,7 +48,7 @@ const FeedItemHeader = memo(
             accessibilityState={{ disabled: !onTaskPress }}
           >
             <Icon name="target" size={14} color={MyTheme.textMuted} />
-            <AppText style={styles.taskText} numberOfLines={1}>
+            <AppText type="caption" style={styles.taskText} numberOfLines={1}>
               {taskName}
               {typeof taskPoints === "number" && (
                 <>
@@ -92,9 +92,6 @@ const getStyles = (theme) =>
       justifyContent: "center",
       alignItems: "center"
     },
-    username: {
-      fontSize: 15
-    },
     badge: {
       flexDirection: "row",
       alignItems: "center",
@@ -112,8 +109,6 @@ const getStyles = (theme) =>
       borderTopColor: theme.glass
     },
     taskText: {
-      fontSize: 13,
-      color: theme.textMuted,
       flexShrink: 1
     }
   });
