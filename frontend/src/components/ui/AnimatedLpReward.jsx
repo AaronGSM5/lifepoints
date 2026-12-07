@@ -95,7 +95,7 @@ export default function AnimatedLpReward({ points }) {
           }
         ]}
       >
-        <AppText type="h2" style={[styles.pointsText, { color: MyTheme.accent }]}>
+        <AppText type="h2" accessibilityRole="text" style={[styles.pointsText, { color: MyTheme.accent }]}>
           {points}
         </AppText>
       </Animated.View>

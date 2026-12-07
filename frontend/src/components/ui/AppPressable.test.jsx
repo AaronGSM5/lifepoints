@@ -22,6 +22,11 @@ describe("AppPressable", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("hat ohne onPress und ohne Rolle keine Button-Rolle", async () => {
+    const { getByTestId } = await render(<AppPressable testID="target" accessibilityRole={undefined} />);
+    expect(getByTestId("target").props.accessibilityRole).toBeUndefined();
+  });
+
   it("übernimmt eine eigene Rolle", async () => {
     const { getByRole } = await render(<AppPressable accessibilityRole="link" accessibilityLabel="Profil" />);
     expect(getByRole("link")).toBeTruthy();

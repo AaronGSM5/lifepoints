@@ -50,7 +50,7 @@ const getStyles = (theme) =>
       transform: [{ scale: Press.scaleCard }]
     },
     disabled: {
-      opacity: 0.6
+      opacity: Press.disabledCardOpacity
     }
   });
 

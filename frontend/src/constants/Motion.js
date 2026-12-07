@@ -36,5 +36,7 @@ export const Press = {
   scaleButton: 0.95, // AppButton
   scaleCard: 0.98, // BaseCard
   cardOpacity: 0.8, // BaseCard
-  disabledOpacity: 0.4 // AppIconButton
+  disabledOpacity: 0.4, // AppIconButton
+  disabledButtonOpacity: 0.7, // AppButton (zusätzlich gedämpfter Text und Fläche)
+  disabledCardOpacity: 0.6 // BaseCard
 };

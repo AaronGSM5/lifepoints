@@ -155,7 +155,7 @@ const EmailVerification = () => {
             </Svg>
 
             <View style={styles.timerTextContainer}>
-              <AppText type="h1" style={{ color: timeLeft > 0 ? theme.text : theme.accent }}>
+              <AppText type="h1" accessibilityRole="text" style={{ color: timeLeft > 0 ? theme.text : theme.accent }}>
                 {timeLeft > 0 ? timeLeft : "0"}
               </AppText>
               <AppText type="bodySmall" style={styles.timerLabel}>

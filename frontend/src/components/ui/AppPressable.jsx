@@ -15,16 +15,19 @@ import { useAppTheme } from "@/hooks/useAppTheme";
 const AppPressable = memo(
   forwardRef(
     (
-      { feedback = "opacity", disabled = false, style, accessibilityRole = "button", accessibilityState, ...rest },
+      { feedback = "opacity", disabled = false, style, accessibilityRole, accessibilityState, onPress, ...rest },
       ref
     ) => {
       const MyTheme = useAppTheme();
+      // "button" nur, wenn das Element auch drückbar ist; ohne onPress und ohne Rolle bleibt die Rolle leer
+      const role = accessibilityRole ?? (onPress ? "button" : undefined);
 
       return (
         <Pressable
           ref={ref}
           disabled={disabled}
-          accessibilityRole={accessibilityRole}
+          onPress={onPress}
+          accessibilityRole={role}
           accessibilityState={{ disabled, ...accessibilityState }}
           style={(state) => [
             typeof style === "function" ? style(state) : style,

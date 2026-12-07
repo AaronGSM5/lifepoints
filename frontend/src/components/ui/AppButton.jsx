@@ -172,7 +172,7 @@ const getStyles = (theme) =>
     },
     disabled: {
       backgroundColor: theme.border,
-      opacity: 0.7
+      opacity: Press.disabledButtonOpacity
     }
   });
 

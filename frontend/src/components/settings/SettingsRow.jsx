@@ -28,7 +28,7 @@ const SettingsRow = memo(({ setting, isLast, onPress, onToggle, value }) => {
       <AppPressable
         feedback="highlight"
         onPress={handlePress}
-        style={({ pressed }) => [styles.item, pressed && setting.type !== "info" && { backgroundColor: MyTheme.glass }]}
+        style={styles.item}
         disabled={setting.type === "info"}
         accessibilityRole={setting.type === "toggle" ? "switch" : setting.type === "info" ? "text" : "button"}
         accessibilityLabel={setting.value ? `${t(setting.label)}, ${setting.value}` : t(setting.label)}

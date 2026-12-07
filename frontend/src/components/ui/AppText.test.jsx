@@ -48,9 +48,18 @@ describe("AppText", () => {
     warn.mockRestore();
   });
 
-  it.each(["h1", "h2", "title"])("markiert %s als Überschrift", async (type) => {
+  it.each(["display", "h1", "h2", "title"])("markiert %s als Überschrift", async (type) => {
     const { getByRole } = await render(<AppText type={type}>Text</AppText>);
     expect(getByRole("header")).toBeTruthy();
+  });
+
+  it("lässt die Überschrift-Rolle per accessibilityRole überschreiben", async () => {
+    const { queryByRole } = await render(
+      <AppText type="h1" accessibilityRole="text">
+        Text
+      </AppText>
+    );
+    expect(queryByRole("header")).toBeNull();
   });
 
   it("markiert body nicht als Überschrift", async () => {

@@ -23,7 +23,7 @@ const AppText = memo(
 
     const TextComponent = animated ? Animated.Text : Text;
 
-    const isHeading = type === "h1" || type === "h2" || type === "title";
+    const isHeading = type === "display" || type === "h1" || type === "h2" || type === "title";
 
     const content = (
       <TextComponent

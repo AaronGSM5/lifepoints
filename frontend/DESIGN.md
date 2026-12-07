@@ -253,6 +253,8 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `scaleCard` | 0.98 | `BaseCard` |
 | `cardOpacity` | 0.8 | `BaseCard` |
 | `disabledOpacity` | 0.4 | `AppIconButton` |
+| `disabledButtonOpacity` | 0.7 | `AppButton` (on top of muted text and `border` fill) |
+| `disabledCardOpacity` | 0.6 | `BaseCard` |
 
 Rules:
 

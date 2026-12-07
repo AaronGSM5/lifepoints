@@ -62,7 +62,7 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
             LEVEL UP!
           </AppText>
           <View style={styles.badge}>
-            <AppText type="display" style={styles.badgeText}>
+            <AppText type="display" accessibilityRole="text" style={styles.badgeText}>
               {level}
             </AppText>
           </View>
