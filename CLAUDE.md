@@ -4,8 +4,8 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 
 ## Claude Code setup
 - Further rules: `.claude/rules/` (TDD workflow, Git/PR workflow, verification, reviews, Trello tickets; `backend.md` / `frontend.md` load only for files in that folder).
-- Every feature or bugfix that changes logic (backend code; frontend `src/store`, `src/api`, `src/hooks`, `src/utils`) follows the `tdd` skill (`.claude/skills/tdd/SKILL.md`), even without `/tdd`. Exempt: pure presentation (layout, spacing, colors, styles, texts, translations), docs/config/tickets, or the user explicitly says "ohne TDD". Details: section "Wann TDD gilt" in the skill.
-- After a `TDD-Freeze` commit, the files in `PROTECTED` (`.claude/hooks/tdd-guard.mjs`: tests, snapshots, mocks, test setup, the guard itself) are frozen; change them only on the user's explicit instruction and only via the skill's `TDD-Unfreeze` flow. The guard blocks edits (PreToolUse) and stopping with changed frozen files (Stop). NEVER bypass or disable it.
+- The `tdd` skill (`.claude/skills/tdd/SKILL.md`) is fully optional: run it ONLY when the user invokes `/tdd`. Never start or suggest it on your own, not even for features or bugfixes.
+- While a `TDD-Freeze` is active (only after `/tdd`), the files in `PROTECTED` (`.claude/hooks/tdd-guard.mjs`: tests, snapshots, mocks, test setup, the guard itself) are frozen; change them only on the user's explicit instruction and only via the skill's `TDD-Unfreeze` flow. The guard blocks edits (PreToolUse) and stopping with changed frozen files (Stop). NEVER bypass or disable it.
 - Shared permissions and hooks: `.claude/settings.json`; personal overrides: `.claude/settings.local.json` (git-ignored, never commit).
 
 ## Project
@@ -24,7 +24,7 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Sign-up / email-confirmation walkthrough: root `README.md`.
 
 ## Git
-- NEVER commit or push unless explicitly asked or a step of the `tdd` skill requires it (test, freeze, implementation, unfreeze and done commits).
+- NEVER commit or push unless explicitly asked or a step of a `/tdd` run requires it (test, freeze, implementation, unfreeze and done commits).
 - Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`); code comments stay German.
 - PRs target `develop`; a fix branch for another branch targets exactly that branch (e.g. `fix/mvp/fix-UI-review` → `mvp/fix-ui`).
 - NEVER install new npm dependencies (frontend or backend) without asking first; packages already in `package.json` may be used freely.

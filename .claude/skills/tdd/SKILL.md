@@ -1,6 +1,7 @@
 ---
 name: tdd
-description: Test-Driven-Development-Ablauf von LifePoints mit eingefrorenen Tests. Bei JEDEM Feature und JEDEM Bugfix, der Logik ändert (Backend-Code; Frontend in src/store, src/api, src/hooks, src/utils), verwenden, auch ohne /tdd. Nicht für reine Darstellung (Layout, Abstände, Farben, Styles, Texte, Übersetzungen), Doku, Tickets, Konfiguration oder wenn der User ausdrücklich „ohne TDD“ sagt.
+description: Optionaler Test-Driven-Development-Ablauf von LifePoints mit eingefrorenen Tests. Läuft nur, wenn der User ihn ausdrücklich mit /tdd startet.
+disable-model-invocation: true
 ---
 
 # TDD mit eingefrorenen Tests
@@ -15,16 +16,9 @@ Melde dem User am Anfang jeder Antwort den aktuellen Schritt, z. B. „**TDD Sch
 
 ## Wann TDD gilt
 
-Diese Abgrenzung ist die einzige; CLAUDE.md und `.claude/rules/` verweisen hierher.
+Dieser Ablauf ist **optional**. Er läuft nur, wenn der User ihn ausdrücklich mit `/tdd` startet; Claude startet ihn nie selbst und schlägt ihn auch nicht von sich aus vor. Ohne `/tdd` gilt der normale Ablauf (Änderung umsetzen, Checks aus `.claude/rules/verification.md`).
 
-- **Pflicht** für jedes Feature und jeden Bugfix, der Logik ändert:
-  - Backend-Code (`backend/src/`)
-  - Frontend-Logik: `frontend/src/store/`, `src/api/`, `src/hooks/`, `src/utils/`
-- **Ausgenommen**:
-  - Reine Darstellung im Frontend: Layout, Abstände, Farben, Styles, Icons/Bilder, Texte und Übersetzungen (`public/locales/`), Aufbau von Screens und Komponenten ohne neue Logik
-  - Doku, Konfiguration, Tickets
-  - Der User sagt ausdrücklich „ohne TDD“
-- Ändert eine Aufgabe beides, gilt TDD für den Logik-Teil. Steckt neue Logik in einem Screen oder einer Komponente (Bedingungen, Berechnungen, Datenaufbereitung), gehört sie in eine der Logik-Ordner und läuft über TDD. Im Zweifel den User fragen, bevor du ohne TDD beginnst.
+Ist `/tdd` gestartet, gilt der Ablauf für die ganze Aufgabe, bis der User ihn mit `TDD-Done` abnimmt oder ausdrücklich abbricht.
 
 ## Was eingefroren ist
 
