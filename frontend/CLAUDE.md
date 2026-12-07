@@ -39,7 +39,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - NEVER add TypeScript files; the frontend stays JavaScript.
 - NEVER add a second state or HTTP layer (no Redux, axios, SWR): Zustand for client state, TanStack Query for server state.
 - NEVER map DTOs in components; use a `*Mappers.js` in `src/api/<domain>/`.
-- NEVER hard-code design values (colors, font sizes/weights, radii, shadows, durations, springs, easing); use the tokens in `src/constants/`. Read `DESIGN.md` before UI work; if it disagrees with the code, the code wins and `DESIGN.md` gets fixed. New tokens must be added to `DESIGN.md` (`designDocCoverage.test.js`).
+- NEVER hard-code design values (colors, font sizes/weights, radii, shadows, durations, springs, easing); use the tokens in `src/constants/`. Read `DESIGN.md` before UI work; if it disagrees with the code, the code wins and `DESIGN.md` gets fixed. Every token change (new token or new value) must be mirrored in the tables of `DESIGN.md` (`designDocCoverage.test.js` checks names and values).
 - NEVER use `TouchableOpacity` or a raw `Pressable`; use `AppPressable`, `AppButton`, `BaseCard` or `AppIconButton`, and never nest pressables (guard tests in `src/constants/`).
 - NEVER add a timed animation without `useReducedMotion` (`reducedMotionCoverage.test.js`).
 - NEVER re-add non-MVP features or add feature flags (`MVP-SCOPE.md`).

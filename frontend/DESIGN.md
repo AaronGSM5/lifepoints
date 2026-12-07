@@ -1,6 +1,6 @@
 # LifePoints Design System
 
-This file describes the design of the LifePoints app as it is built. **The code is the source of truth**: values live in the token files below, and if this file and the code disagree, the code wins and this file must be fixed. `src/constants/designDocCoverage.test.js` fails when a token exists in code but is missing here.
+This file describes the design of the LifePoints app as it is built. **The code is the source of truth**: values live in the token files below, and if this file and the code disagree, the code wins and this file must be fixed. `src/constants/designDocCoverage.test.js` fails when a token is missing here or its value in a table differs from the code (function values such as `Curve` and `glow(color)` are checked by name only).
 
 ## 1. Principles
 
@@ -284,4 +284,4 @@ All in `src/constants/`:
 | `noRawPressables.test.js` | `TouchableOpacity` and raw `Pressable` outside the building blocks |
 | `noNestedPressables.test.js` | Pressables inside pressables |
 | `reducedMotionCoverage.test.js` | Timed animations without `useReducedMotion` |
-| `designDocCoverage.test.js` | Tokens missing from this file |
+| `designDocCoverage.test.js` | Tokens missing from this file or documented with a wrong value |
