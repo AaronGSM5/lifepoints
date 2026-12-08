@@ -7,7 +7,6 @@ import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import { Spacing } from "@/constants/Spacing";
 import { publicProfiles } from "@/mocks/PublicProfile";
-import { DEBUG_FORCE_LOADING } from "@/utils/debugForceLoading";
 
 export default function PublicProfileScreen() {
   const { username, sourceId } = useLocalSearchParams();
@@ -25,7 +24,7 @@ export default function PublicProfileScreen() {
 
   return (
     <ScreenWrapper variant="stack" style={styles.sections}>
-      <ProfileHeader isLoading={DEBUG_FORCE_LOADING || isLoading} isExternUser sourceId={sourceId} profileData={activePublicProfile} />
+      <ProfileHeader isLoading={isLoading} isExternUser sourceId={sourceId} profileData={activePublicProfile} />
     </ScreenWrapper>
   );
 }
