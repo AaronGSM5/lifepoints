@@ -1,6 +1,7 @@
 import useStore from "@/store/useStore";
 
 import { apiRequest } from "./api";
+import { authHeaders } from "./authClient";
 import { clearLocalSession } from "./session";
 
 jest.mock("./session", () => ({ clearLocalSession: jest.fn() }));
@@ -20,6 +21,13 @@ describe("apiRequest", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     global.fetch = originalFetch;
+  });
+
+  it("sends the awaited session cookie as a string header", async () => {
+    authHeaders.mockResolvedValueOnce({ Cookie: "lifepoints.session_token=abc" });
+    global.fetch = jest.fn(() => respond(200, { ok: true }));
+    await apiRequest("/me");
+    expect(global.fetch.mock.calls[0][1].headers.Cookie).toBe("lifepoints.session_token=abc");
   });
 
   it("clears the local session on 401", async () => {

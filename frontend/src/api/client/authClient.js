@@ -28,10 +28,11 @@ export const authClient = createAuthClient({
 // Wird als Ziel für Links in Bestätigungs- und Passwort-Mails verwendet.
 export const appLink = (path) => Linking.createURL(path);
 
-// Header für eigene API-Aufrufe: native Apps schicken das gespeicherte Session-Cookie selbst mit
-export const authHeaders = () => {
+// Header für eigene API-Aufrufe: native Apps schicken das gespeicherte Session-Cookie selbst mit.
+// getCookie() ist asynchron (liest aus dem SecureStore), ohne await stünde ein Promise im Header.
+export const authHeaders = async () => {
   if (Platform.OS === "web") return {};
-  const cookie = authClient.getCookie();
+  const cookie = await authClient.getCookie();
   return cookie ? { Cookie: cookie } : {};
 };
 

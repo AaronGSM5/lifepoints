@@ -11,10 +11,10 @@ export const authClient = {
   resetPassword: jest.fn().mockResolvedValue({ data: {}, error: null }),
   changePassword: jest.fn().mockResolvedValue({ data: {}, error: null }),
   deleteUser: jest.fn().mockResolvedValue({ data: {}, error: null }),
-  getCookie: jest.fn(() => "")
+  getCookie: jest.fn(async () => "")
 };
 
 export const appLink = jest.fn((path) => `lifepoints://${path.replace(/^\//, "")}`);
-export const authHeaders = jest.fn(() => ({}));
+export const authHeaders = jest.fn(async () => ({}));
 export const authCredentials = "omit";
 export const authErrorKey = jest.fn(() => "Something went wrong. Please try again.");

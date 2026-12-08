@@ -22,7 +22,7 @@ export async function apiRequest(endpoint, options = {}) {
   try {
     const headers = {
       "Content-Type": "application/json",
-      ...authHeaders(),
+      ...(await authHeaders()),
       ...options.headers
     };
 

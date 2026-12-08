@@ -1,7 +1,6 @@
 import React, { memo } from "react";
 import { View } from "react-native";
 
-// eslint-disable-next-line import/no-unresolved
 import { Ionicons } from "@expo/vector-icons";
 
 import AppPressable from "@/components/ui/AppPressable";
