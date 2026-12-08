@@ -50,5 +50,5 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart.
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
-- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` (`src/api/tasks/tasksMappers.js`) before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.

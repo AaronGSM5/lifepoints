@@ -32,7 +32,7 @@ Fastify 5 · PostgreSQL (Drizzle ORM) · better-auth · pg-boss · zod 4 · Type
 
 ## Hard constraints
 - NEVER import another module's internals: cross-module calls only via its `index.ts` default object (`import Runs from "../runs/index.js"` → `Runs.startRun(...)`); types via `import type`. Foreign tables only for FK references.
-- NEVER create import cycles between modules (current graph: `runs → points, progression, tasks`; `quests → runs, points`; `social → runs, media, users, tasks`).
+- NEVER create new import cycles between modules. Check the current graph before adding a dependency: `grep -rn 'from "\.\./.*/index\.js"' src/modules`. Known existing cycle: `users ↔ social` (`users/routes.ts` ↔ `social/posts.ts`); do not extend it.
 - NEVER write points outside the `points` module; the ledger `point_transactions` is append-only with a unique `idempotency_key`.
 - NEVER throw for expected failures; return `err("snake_case_code")` and map the code in `src/http/errors.ts`.
 - NEVER read the clock in business rules (runs, points, streaks, quests); take `now` (and `db`/`tx`, `sql`, `storage`) as parameters so tests can pin time via `setNow`.
