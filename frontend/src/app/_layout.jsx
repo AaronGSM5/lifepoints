@@ -105,8 +105,8 @@ export default function RootLayout() {
     const hideNavigationBar = async () => {
       if (Platform.OS === "android") {
         try {
+          // setBehaviorAsync gibt es seit SDK 58 nicht mehr (Edge-to-Edge: Wischgeste blendet die Leiste ein)
           await NavigationBar.setVisibilityAsync("hidden");
-          await NavigationBar.setBehaviorAsync("overlay-swipe");
         } catch (e) {
           console.warn("Konnte Android NavBar nicht verstecken", e);
         }

@@ -40,7 +40,10 @@ export default [
         typescript: {
           project: './jsconfig.json',
         },
-      }
+      },
+      // Build-Dateien setzen `export` hinter Kommentare in dieselbe Zeile; eslint-plugin-import erkennt sie
+      // deshalb nicht als ES-Modul und meldet fälschlich fehlende Exporte (import/namespace)
+      'import/ignore': ['node_modules[\\/]+@?react-native', 'node_modules/expo-splash-screen/'],
     },
 
     rules: {
@@ -74,6 +77,11 @@ export default [
         }
       ],
       'simple-import-sort/exports': 'error',
+      // Neu mit eslint-config-expo 58 (React-Compiler-Regeln): bestehender Code verstößt dagegen,
+      // vorerst nur Warnungen statt Fehler
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
     },
   },
   {

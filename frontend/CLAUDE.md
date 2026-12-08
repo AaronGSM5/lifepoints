@@ -1,6 +1,6 @@
 # frontend/CLAUDE.md
 
-Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · TanStack Query · better-auth client · i18next · Jest (`jest-expo`).
+Expo 58 · React Native 0.88 · expo-router 58 · JavaScript (JSX) · Zustand · TanStack Query · better-auth client · i18next · Jest (`jest-expo`).
 
 ## Commands (all from `frontend/`)
 - Dev server: `npm start` (or `npm run web` / `npm run android` / `npm run ios`); in Docker via the root dev stack.

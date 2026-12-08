@@ -1,5 +1,6 @@
 module.exports = {
   preset: 'jest-expo',
+  resolver: './jest.resolver.js',
   maxWorkers: 3,
   globalSetup: './jest.globalSetup.js',
   setupFilesAfterEnv: ['./jest.setup.js'],
