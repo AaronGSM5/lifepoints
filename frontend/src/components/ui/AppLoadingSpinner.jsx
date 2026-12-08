@@ -5,7 +5,7 @@ import { useAppTheme } from "@/hooks/useAppTheme";
 
 const AppLoadingSpinner = memo(({ size = "large", color, centered = false, style }) => {
   const MyTheme = useAppTheme();
-  const spinnerColor = color ?? MyTheme.primaryAccent;
+  const spinnerColor = color ?? MyTheme.accent;
 
   const spinner = <ActivityIndicator size={size} color={spinnerColor} style={style} />;
 

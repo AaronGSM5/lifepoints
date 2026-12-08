@@ -10,7 +10,7 @@ const Separator = memo(
 
     const dynamicStyles = useMemo(
       () => ({
-        backgroundColor: color || theme.separator,
+        backgroundColor: color || theme.border,
         ...(isHorizontal
           ? {
               height: thickness,
@@ -23,7 +23,7 @@ const Separator = memo(
               marginHorizontal: margin
             })
       }),
-      [color, isHorizontal, margin, theme.separator, thickness]
+      [color, isHorizontal, margin, theme.border, thickness]
     );
 
     return <View style={[dynamicStyles, style]} />;

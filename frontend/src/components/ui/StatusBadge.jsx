@@ -2,6 +2,7 @@ import React, { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
 
+import { useAppTheme } from "@/hooks/useAppTheme";
 import { mockCustomizables } from "@/mocks/Customizables";
 
 import { Icon } from "../icons/Icon";
@@ -9,6 +10,7 @@ import { Icon } from "../icons/Icon";
 const hexagonPoints = "50,0 100,25 100,75 50,100 0,75 0,25";
 
 const StatusBadge = memo(({ size = 16, id, iconColor, style }) => {
+  const MyTheme = useAppTheme();
   const badgeData = useMemo(() => mockCustomizables?.badges?.find((badge) => badge.id === id), [id]);
 
   if (!badgeData) return null;
@@ -23,7 +25,7 @@ const StatusBadge = memo(({ size = 16, id, iconColor, style }) => {
       </Svg>
 
       <View style={styles.iconContainer}>
-        <Icon name={icon} size={iconSize} color={iconColor ?? "#fff"} />
+        <Icon name={icon} size={iconSize} color={iconColor ?? MyTheme.text} />
       </View>
     </View>
   );

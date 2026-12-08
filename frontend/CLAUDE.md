@@ -24,7 +24,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
 - Task track/complete: `src/hooks/useTaskActions.js` (store first, then backend run for UUID tasks, `isServerId`).
 - Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
-- UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + `src/constants/Colors.js`, `Spacing.js`, `Typography.js`.
+- UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + tokens in `src/constants/` (`Colors.js`, `Typography.js`, `Spacing.js`, `Radius.js`, `Shadows.js`, `Motion.js`); roles and rules in `DESIGN.md`.
 - i18n: `src/utils/i18n.js` statically imports namespaces from `public/locales/{de,en}/*.json`.
 - Mock/static data still in use: `src/mocks/`, `src/constants/` catalogs; game logic in `src/utils/*Helpers.js`.
 
@@ -41,7 +41,9 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - NEVER add TypeScript files; the frontend stays JavaScript.
 - NEVER add a second state or HTTP layer (no Redux, axios, SWR): Zustand for client state, TanStack Query for server state.
 - NEVER map DTOs in components; use a `*Mappers.js` in `src/api/<domain>/`.
-- NEVER hard-code colors/spacing; use tokens. For values, `Colors.js`/`Spacing.js` beat `DESIGN.md` (DESIGN.md = brand intent only).
+- NEVER hard-code design values (colors, font sizes/weights, radii, shadows, durations, springs, easing); use the tokens in `src/constants/`. Read `DESIGN.md` before UI work; if it disagrees with the code, the code wins and `DESIGN.md` gets fixed. Every token change (new token or new value) must be mirrored in the tables of `DESIGN.md` (`designDocCoverage.test.js` checks names and values).
+- NEVER use `TouchableOpacity` or a raw `Pressable`; use `AppPressable`, `AppButton`, `BaseCard` or `AppIconButton`, and never nest pressables (guard tests in `src/constants/`).
+- NEVER add a timed animation without `useReducedMotion` (`reducedMotionCoverage.test.js`).
 - NEVER re-add non-MVP features or add feature flags (`MVP-SCOPE.md`).
 - IMPORTANT: set section spacing with `gap` on the parent, not margins inside each section.
 - IMPORTANT: product rules: never look like a survey app; no aggressive/flashing monetization.

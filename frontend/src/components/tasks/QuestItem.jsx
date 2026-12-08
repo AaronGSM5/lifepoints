@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -43,7 +44,6 @@ const QuestItem = memo(({ quest, onStart }) => {
         size="sm"
         title={buttonTitle}
         variant={quest.completed ? "primary" : "outline"}
-        bgColor={quest.completed && !quest.collected ? MyTheme.primaryAccent : undefined}
         disabled={quest.completed && quest.collected}
         onPress={onStart}
       />
@@ -83,14 +83,14 @@ const getStyles = (theme) =>
     progressTrack: {
       flex: 1,
       height: 6,
-      backgroundColor: theme.separator,
-      borderRadius: Spacing.borderRadius.lg,
+      backgroundColor: theme.border,
+      borderRadius: Radius.lg,
       overflow: "hidden"
     },
     progressFill: {
       height: "100%",
-      backgroundColor: theme.primaryAccent,
-      borderRadius: Spacing.borderRadius.lg
+      backgroundColor: theme.accent,
+      borderRadius: Radius.lg
     }
   });
 

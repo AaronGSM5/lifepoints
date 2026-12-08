@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { router, usePathname } from "expo-router";
 
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useToolbarPadding } from "@/hooks/useToolbarPadding";
@@ -115,7 +116,7 @@ const getStyles = (theme) => {
       backgroundColor: theme.background,
       flexDirection: "row",
       alignItems: "center",
-      boxShadow: "0px 0px 5px rgba(0, 0, 0, 0.45)"
+      boxShadow: Shadows.raised
     },
     sideSection: {
       flex: 1,

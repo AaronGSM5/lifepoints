@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { Icon } from "@/components/icons/Icon";
 import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -61,7 +62,7 @@ const getStyles = (theme) =>
     },
     numberContainer: {
       overflow: "hidden",
-      borderRadius: 4
+      borderRadius: Radius.xs
     },
     blurredText: {
       color: "transparent",
@@ -74,7 +75,7 @@ const getStyles = (theme) =>
     },
     badge: {
       borderColor: theme.gold,
-      borderRadius: Spacing.borderRadius.sm,
+      borderRadius: Radius.sm,
       paddingHorizontal: Spacing.xs,
       paddingVertical: 2,
       marginLeft: Spacing.sm

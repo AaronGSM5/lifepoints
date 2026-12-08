@@ -61,7 +61,6 @@ const useStore = create(
           myPosts: state.myPosts,
           hasCompletedOnboarding: state.hasCompletedOnboarding,
           isAuthenticated: state.isAuthenticated,
-          isDarkMode: state.isDarkMode,
           showInstaTrackingModal: state.showInstaTrackingModal
         }),
       }

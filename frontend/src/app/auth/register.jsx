@@ -139,7 +139,7 @@ export default function RegisterScreen() {
 
           <BaseCard
             style={{
-              backgroundColor: MyTheme.glas,
+              backgroundColor: MyTheme.glass,
               borderWidth: 0,
               marginHorizontal: Spacing.lg,
               paddingVertical: Spacing.xl,

@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -35,7 +36,7 @@ const EmptyView = memo(
               iconSize !== 32 && { width: iconSize * 2, height: iconSize * 2 }
             ]}
           >
-            <Icon name={icon} size={iconSize} color={iconColor || MyTheme.muted} />
+            <Icon name={icon} size={iconSize} color={iconColor || MyTheme.textMuted} />
           </View>
         )}
 
@@ -77,8 +78,8 @@ const getStyles = (theme) =>
     iconCircle: {
       width: 64,
       height: 64,
-      borderRadius: Spacing.borderRadius.full,
-      backgroundColor: theme.glas,
+      borderRadius: Radius.full,
+      backgroundColor: theme.glass,
       justifyContent: "center",
       alignItems: "center",
       marginBottom: Spacing.sm

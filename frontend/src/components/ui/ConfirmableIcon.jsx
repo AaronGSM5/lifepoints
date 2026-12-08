@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Platform, StyleSheet, TouchableOpacity } from "react-native";
+import { AccessibilityInfo, Animated, Platform, StyleSheet } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
+import { Duration } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -11,7 +14,7 @@ import { Icon } from "../icons/Icon";
 const ConfirmableIcon = memo(({ icon, actionIconName, onAction, accessibilityLabel, confirmLabel }) => {
   const MyTheme = useAppTheme();
   const reduceMotion = useReducedMotion();
-  const duration = reduceMotion ? 0 : 300;
+  const duration = reduceMotion ? 0 : Duration.normal;
 
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -71,8 +74,7 @@ const ConfirmableIcon = memo(({ icon, actionIconName, onAction, accessibilityLab
   if (!icon) return null;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.9}
+    <AppPressable
       onPress={handlePress}
       style={styles.iconWrapper}
       accessibilityRole="button"
@@ -97,13 +99,13 @@ const ConfirmableIcon = memo(({ icon, actionIconName, onAction, accessibilityLab
           {
             opacity: backOpacity,
             transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
-            backgroundColor: MyTheme.primaryAccent
+            backgroundColor: MyTheme.accent
           }
         ]}
       >
-        <Icon name={actionIconName} color={MyTheme.background} />
+        <Icon name={actionIconName} color={MyTheme.textOnAccent} />
       </Animated.View>
-    </TouchableOpacity>
+    </AppPressable>
   );
 });
 ConfirmableIcon.displayName = "ConfirmableIcon";
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: Spacing.borderRadius.full
+    borderRadius: Radius.full
   }
 });
 

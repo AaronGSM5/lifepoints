@@ -4,7 +4,7 @@ import { DEFAULT_FRAME_ID, useAvatarFrames } from "./useAvatarFrames";
 
 jest.mock("@/hooks/useAppTheme", () => ({
   useAppTheme: () => ({
-    secondary: "rgb(200, 200, 200)",
+    surfaceRaised: "rgb(200, 200, 200)",
     gold: "rgb(255, 215, 0)",
   }),
 }))

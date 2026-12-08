@@ -7,6 +7,7 @@ import LottieView from "lottie-react-native";
 
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -29,15 +30,20 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
       unlockedItems.length > 0
         ? unlockedItems
         : [
-            { id: 1, icon: "sun", color: MyTheme.glas },
+            { id: 1, icon: "sun", color: MyTheme.glass },
             { id: 2, icon: "sun", color: MyTheme.gold },
-            { id: 3, icon: "sun", color: MyTheme.primaryAccent }
+            { id: 3, icon: "sun", color: MyTheme.accent }
           ],
     [unlockedItems, MyTheme]
   );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onTransitionEnd}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      onRequestClose={onTransitionEnd}
+    >
       <View style={styles.overlay}>
         {!reduceMotion && (
           <LottieView
@@ -52,11 +58,11 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
         )}
 
         <View style={styles.card} accessibilityViewIsModal>
-          <AppText type="h1" bold style={styles.title}>
+          <AppText type="display" style={styles.title}>
             LEVEL UP!
           </AppText>
           <View style={styles.badge}>
-            <AppText bold style={styles.badgeText}>
+            <AppText type="display" accessibilityRole="text" style={styles.badgeText}>
               {level}
             </AppText>
           </View>
@@ -83,7 +89,7 @@ const getStyles = (theme) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.8)",
+      backgroundColor: theme.scrimStrong,
       justifyContent: "center",
       alignItems: "center"
     },
@@ -93,30 +99,28 @@ const getStyles = (theme) =>
     card: {
       width: "80%",
       maxWidth: 400,
-      backgroundColor: theme.primary || "#1e293b",
-      borderRadius: Spacing.borderRadius.lg,
+      backgroundColor: theme.surface,
+      borderRadius: Radius.lg,
       padding: Spacing.lg,
       alignItems: "center",
       borderWidth: 2,
-      borderColor: theme.secondary
+      borderColor: theme.surfaceRaised
     },
     title: {
-      fontSize: 40,
-      color: theme.primaryAccentText,
+      color: theme.accent,
       marginBottom: Spacing.lg
     },
     badge: {
       width: 100,
       height: 100,
-      borderRadius: 50,
-      backgroundColor: theme.primaryAccent,
+      borderRadius: Radius.full,
+      backgroundColor: theme.accent,
       justifyContent: "center",
       alignItems: "center",
       marginBottom: Spacing.lg
     },
     badgeText: {
-      fontSize: 48,
-      color: theme.background
+      color: theme.textOnAccent
     },
     subtitle: {
       marginBottom: Spacing.lg
@@ -129,7 +133,7 @@ const getStyles = (theme) =>
     itemBox: {
       width: 40,
       height: 40,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       alignItems: "center",
       justifyContent: "center"
     }

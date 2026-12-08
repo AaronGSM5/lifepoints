@@ -8,6 +8,7 @@ import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const PasswordInput = memo(
   ({
@@ -24,11 +25,12 @@ const PasswordInput = memo(
     const { t } = useTranslation("auth");
     const [isVisible, setIsVisible] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
+    const reduceMotion = useReducedMotion();
     const toggleVisibility = useCallback(() => setIsVisible((prev) => !prev), []);
     const handleFocus = useCallback(() => {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setIsFocused(true);
-    }, []);
+    }, [reduceMotion]);
     const handleBlur = useCallback(() => setIsFocused(false), []);
 
     const passwordRules = useMemo(
@@ -104,16 +106,10 @@ const PasswordInput = memo(
                 size="sm"
                 variant="ghost"
                 accessibilityLabel={isVisible ? t("Hide password") : t("Show password")}
-                icon={
-                  <Icon
-                    name={isVisible ? "eyeClosed" : "eyeOpen"}
-                    size={22}
-                    color={MyTheme.isDark ? MyTheme.text : "gray"}
-                  />
-                }
+                icon={<Icon name={isVisible ? "eyeClosed" : "eyeOpen"} size={22} color={MyTheme.text} />}
               />
               {variant === "new" && allRulesPassed && (
-                <Icon name={"checkmarkCircle"} size={22} color={MyTheme.primaryAccentText} />
+                <Icon name={"checkmarkCircle"} size={22} color={MyTheme.accent} />
               )}
             </View>
           }

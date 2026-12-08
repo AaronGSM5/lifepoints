@@ -2,8 +2,11 @@ import React, { memo } from "react";
 import { Platform, Pressable, StyleSheet } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import { Press } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { addOpacity } from "@/utils/colorHelpers";
 
 const AppIconButton = memo(
   React.forwardRef(
@@ -37,16 +40,17 @@ const AppIconButton = memo(
           hitSlop={15}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
-          android_ripple={{ color: "rgba(150, 150, 150, 0.2)", borderless: true }}
+          android_ripple={{ color: addOpacity(MyTheme.textMuted, 0.2), borderless: true }}
           style={({ pressed }) => [
             styles.button,
             withBackground && {
-              backgroundColor: MyTheme.isDark ? "rgba(0,0,0,0.4)" : MyTheme.glas,
-              borderRadius: Spacing.borderRadius.full,
+              backgroundColor: MyTheme.overlay,
+              borderRadius: Radius.full,
               padding: Spacing.sm
             },
-            pressed && Platform.OS === "ios" && { opacity: 0.6 },
-            disabled && { opacity: 0.4 },
+            // Android zeigt den Ripple, die anderen Plattformen dunkeln ab
+            pressed && Platform.OS !== "android" && { opacity: Press.opacity },
+            disabled && { opacity: Press.disabledOpacity },
             style
           ]}
           {...rest}

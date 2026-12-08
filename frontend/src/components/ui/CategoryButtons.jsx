@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 
 import AppButton from "./AppButton";
@@ -18,7 +19,7 @@ const CategoryButtons = memo(({ categories = [], activeCat, setActiveCat, isLoad
   const renderSkeletons = useMemo(
     () =>
       Array.from({ length: 4 }).map((_, i) => (
-        <AppSkeleton key={i} width={80} height={45} radius={Spacing.borderRadius.full} />
+        <AppSkeleton key={i} width={80} height={45} radius={Radius.full} />
       )),
     []
   );

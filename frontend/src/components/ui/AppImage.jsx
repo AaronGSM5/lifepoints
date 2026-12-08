@@ -3,8 +3,10 @@ import { StyleSheet, View } from "react-native";
 
 import { Image } from "expo-image";
 
-import { Spacing } from "@/constants/Spacing";
+import { Duration } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import AppSkeleton from "./AppSkeleton";
 import { Icon } from "../icons/Icon";
@@ -13,9 +15,9 @@ const blurhash =
   "|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj[";
 
 const VARIANT_STYLES = {
-  avatarSmall: { width: 36, height: 36, borderRadius: Spacing.borderRadius.full },
-  avatarMedium: { width: 40, height: 40, borderRadius: Spacing.borderRadius.full },
-  avatarBig: { width: 120, height: 120, borderRadius: Spacing.borderRadius.full },
+  avatarSmall: { width: 36, height: 36, borderRadius: Radius.full },
+  avatarMedium: { width: 40, height: 40, borderRadius: Radius.full },
+  avatarBig: { width: 120, height: 120, borderRadius: Radius.full },
   communityBanner: { width: "100%", height: 180 },
   fill: { flex: 1, width: "100%", height: "100%" },
   lootGameTrigger: { width: 90, height: 90 },
@@ -36,6 +38,7 @@ const AppImage = memo(
     const theme = useAppTheme();
     const [isLoading, setIsLoading] = useState(true);
     const [hasError, setHasError] = useState(false);
+    const reduceMotion = useReducedMotion();
 
     const formattedSource = typeof source === "string" ? { uri: source } : source;
     const finalSource = hasError && fallbackSource ? fallbackSource : formattedSource;
@@ -58,7 +61,7 @@ const AppImage = memo(
           source={finalSource}
           contentFit={contentFit}
           placeholder={blurhash}
-          transition={300}
+          transition={reduceMotion ? 0 : Duration.normal}
           onLoadStart={() => setIsLoading(true)}
           onLoad={() => setIsLoading(false)}
           onError={() => {
@@ -75,7 +78,7 @@ const AppImage = memo(
         )}
 
         {hasError && !fallbackSource && (
-          <View style={[StyleSheet.absoluteFillObject, styles.errorContainer, { backgroundColor: theme.separator }]}>
+          <View style={[StyleSheet.absoluteFillObject, styles.errorContainer, { backgroundColor: theme.border }]}>
             <Icon name={"fileDamage"} />
           </View>
         )}

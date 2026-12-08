@@ -2,21 +2,24 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { Animated, Platform, StyleSheet, View } from "react-native";
 
 import AppText from "@/components/ui/AppText";
+import { Duration } from "@/constants/Motion";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import { Icon } from "../icons/Icon";
 
 const AnimatedRule = memo(({ rule, isMet, theme, styles }) => {
   const [animValue] = useState(() => new Animated.Value(isMet ? 1 : 0));
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     Animated.timing(animValue, {
       toValue: isMet ? 1 : 0,
-      duration: 300,
+      duration: reduceMotion ? 0 : Duration.normal,
       useNativeDriver: Platform.OS !== "web"
     }).start();
-  }, [isMet, animValue]);
+  }, [isMet, animValue, reduceMotion]);
 
   const { scale, opacity } = useMemo(
     () => ({
@@ -37,7 +40,7 @@ const AnimatedRule = memo(({ rule, isMet, theme, styles }) => {
       <Icon
         name={isMet ? "checkmark" : "close"}
         size={20}
-        color={isMet ? theme.success : theme.warning}
+        color={isMet ? theme.success : theme.error}
         style={{ marginRight: Spacing.sm }}
       />
       <Animated.View style={[{ transform: [{ scale }], opacity, transformOrigin: "left center" }]}>
