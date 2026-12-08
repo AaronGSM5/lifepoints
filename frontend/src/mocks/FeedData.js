@@ -23,8 +23,7 @@ export const mockFeedItems = [
     username: 'Velo_Mind',
     badge: 'badge_elite',
     description: 'You vs You',
-    // TEMPORÄR (nur zum Testen des Lade-Skeletons): Quelle ohne uri, expo-image lädt nie → Skeleton bleibt
-    image: {},
+    image: require("@/../public/assets/posts/miniWorkout.webp"),
     avatar: 'https://i.pravatar.cc/150?u=Velo_Mind'
   },
   {
