@@ -127,7 +127,7 @@ export default function TaskDetailScreen() {
             <HistoryCard
               key={item.id}
               title={t("Tracked")}
-              subtitle={() => formatHistoryDate(item.time)}
+              subtitle={formatHistoryDate(item.time)}
               points={item.points}
               type="earn"
               pointsSuffix="LP"
