@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { usePathname } from "expo-router";
 
 import TasksScreen from "@/app/(tabs)/tasks";
@@ -59,9 +59,9 @@ jest.mock("@/components/home/InstaTrackingModal", () => {
 });
 
 jest.mock("@/components/layout/NavbarItem", () => {
-  const { View } = require("react-native");
-  return function NavbarItem({ route }) {
-    return <View testID={`navbar-item-${route.name}`} />;
+  const { Pressable } = require("react-native");
+  return function NavbarItem({ route, onPress }) {
+    return <Pressable testID={`navbar-item-${route.name}`} onPress={onPress} />;
   };
 });
 
@@ -81,7 +81,7 @@ describe("MVP scope", () => {
   it("Navbar: renders the four MVP tabs in a fixed order", async () => {
     const routes = ["profile", "social", "home", "tasks"].map((name) => ({ key: `${name}-key`, name }));
     const { getAllByTestId } = await render(
-      <Navbar state={{ routes, index: 0 }} navigation={{ emit: jest.fn(), navigate: jest.fn() }} />
+      <Navbar state={{ routes, index: 0 }} emitter={{ emit: jest.fn(() => ({})) }} navigateToTab={jest.fn()} />
     );
 
     expect(getAllByTestId(/^navbar-item-/).map((item) => item.props.testID)).toEqual([
@@ -90,5 +90,19 @@ describe("MVP scope", () => {
       "navbar-item-social",
       "navbar-item-profile"
     ]);
+  });
+
+  it("Navbar: switches tabs via the emitter and navigateToTab", async () => {
+    const routes = ["home", "tasks"].map((name) => ({ key: `${name}-key`, name }));
+    const emitter = { emit: jest.fn(() => ({ defaultPrevented: false })) };
+    const navigateToTab = jest.fn();
+    const { getByTestId } = await render(
+      <Navbar state={{ routes, index: 0 }} emitter={emitter} navigateToTab={navigateToTab} />
+    );
+
+    await fireEvent.press(getByTestId("navbar-item-tasks"));
+
+    expect(emitter.emit).toHaveBeenCalledWith({ type: "tabPress", target: "tasks-key", canPreventDefault: true });
+    expect(navigateToTab).toHaveBeenCalledWith("tasks-key");
   });
 });

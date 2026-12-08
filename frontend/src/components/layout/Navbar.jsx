@@ -19,7 +19,8 @@ const glassLayers = (theme) => ({
   dark: (opacity) => addOpacity(theme.shadow, opacity)
 });
 
-export default function Navbar({ state, navigation }) {
+// Seit expo-router 58 bekommt eine eigene Tab-Bar `emitter` und `navigateToTab` statt `navigation`
+export default function Navbar({ state, emitter, navigateToTab }) {
   const insets = useSafeAreaInsets();
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
@@ -78,7 +79,7 @@ export default function Navbar({ state, navigation }) {
           const isFocused = state.routes[state.index].key === route.key;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: "tabPress",
               target: route.key,
               canPreventDefault: true
@@ -86,7 +87,7 @@ export default function Navbar({ state, navigation }) {
 
             if (!isFocused && !event.defaultPrevented) {
               triggerHaptic();
-              navigation.navigate(route.name);
+              navigateToTab(route.key);
             }
           };
 
