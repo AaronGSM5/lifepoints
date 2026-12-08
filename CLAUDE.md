@@ -19,11 +19,11 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Sign-up / email-confirmation walkthrough: root `README.md`.
 
 ## Git
-- NEVER commit or push unless explicitly asked.
-- Commits: Conventional Commits in English (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`); code comments stay German.
-- PRs target `develop`; a fix branch for another branch targets exactly that branch (e.g. `fix/mvp/fix-UI-review` → `mvp/fix-ui`).
+- NEVER commit or push unless explicitly asked or a step of a `/tdd` run requires it (test, freeze, implementation, unfreeze and done commits).
+- Branches, commit messages, PR targets: `.claude/rules/git-workflow.md`.
 - NEVER install new npm dependencies (frontend or backend) without asking first; packages already in `package.json` may be used freely.
-- CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
+- Backend CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
+- `.github/workflows/tdd-guard.yml` runs on every PR and only checks `/tdd` runs (details in `.claude/rules/tdd-workflow.md`).
 
 ## Architecture
 - `backend/`: Fastify modular monolith, one image, three processes (api, worker, migrate), PostgreSQL as the only store (pg-boss jobs live there too).
@@ -44,5 +44,10 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Frontend calls only endpoints that exist in `backend/src/modules/*/routes.ts`; endpoint list in `backend/README.md`.
 - Lists are cursor-paginated: `{ data, pagination: { nextCursor, hasNextPage } }` (`backend/src/lib/pagination.ts`).
 
+## Claude Code setup
+- More rules in `.claude/rules/` (always loaded; `backend.md` / `frontend.md` only for files in that folder).
+- Shared permissions and hooks: `.claude/settings.json`; personal overrides: `.claude/settings.local.json` (git-ignored).
+- TDD (only via `/tdd`) and the TDD guard: `.claude/rules/tdd-workflow.md`.
+
 ## Self-improvement
-After structural or repeated corrections by the user: at the end of the reply, propose a one-line rule for the matching CLAUDE.md and, if needed, name an outdated rule to delete.
+After structural or repeated corrections by the user: at the end of the reply, propose a one-line rule for the matching CLAUDE.md (or `.claude/rules/*.md`) and, if needed, name an outdated rule to delete.

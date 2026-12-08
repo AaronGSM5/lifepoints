@@ -1,0 +1,25 @@
+name: TDD-Guard
+
+# Prüft, dass nach einem `TDD-Freeze`-Commit keine eingefrorene Datei (Tests, Mocks, Test-Setup)
+# ohne `TDD-Unfreeze` geändert wurde und dass jeder /tdd-Ablauf mit `TDD-Done` abgeschlossen ist.
+# Ohne TDD-Marker auf dem Branch besteht der Check immer. Regeln: .claude/skills/tdd/SKILL.md
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # PR-Head statt des künstlichen Merge-Commits: Dessen erster Parent ist die Basis, der Wächter
+          # sähe sonst keinen einzigen Commit des Branches.
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .claude/hooks/tdd-guard.mjs report --require-done --base "origin/${{ github.base_ref }}"

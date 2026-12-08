@@ -19,7 +19,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
   - query hook: `src/api/tasks/useTasks.js`; mutation hook: `src/api/profile/useUpdateProfile.js`
   - DTO → app shape: `src/api/tasks/tasksMappers.js` (+ `tasksMappers.test.js`)
 - Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
-- Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`).
+- Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears query cache, profile identity and login state), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
 - Task track/complete: `src/hooks/useTaskActions.js` (store first, then backend run for UUID tasks, `isServerId`).
 - Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
@@ -42,7 +42,6 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - NEVER hard-code design values (colors, font sizes/weights, radii, shadows, durations, springs, easing); use the tokens in `src/constants/`. Read `DESIGN.md` before UI work; if it disagrees with the code, the code wins and `DESIGN.md` gets fixed. Every token change (new token or new value) must be mirrored in the tables of `DESIGN.md` (`designDocCoverage.test.js` checks names and values).
 - NEVER use `TouchableOpacity` or a raw `Pressable`; use `AppPressable`, `AppButton`, `BaseCard` or `AppIconButton`, and never nest pressables (guard tests in `src/constants/`).
 - NEVER add a timed animation without `useReducedMotion` (`reducedMotionCoverage.test.js`).
-- NEVER re-add non-MVP features or add feature flags (`MVP-SCOPE.md`).
 - IMPORTANT: set section spacing with `gap` on the parent, not margins inside each section.
 - IMPORTANT: product rules: never look like a survey app; no aggressive/flashing monetization.
 
@@ -50,5 +49,5 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart.
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
-- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` (`src/api/tasks/tasksMappers.js`) before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.
