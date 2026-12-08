@@ -40,8 +40,11 @@ const AppImage = memo(
     const [hasError, setHasError] = useState(false);
     const reduceMotion = useReducedMotion();
 
+    // TEMPORÄR (Skeleton-Test, src/mocks/FeedData.js): ohne Quelle und ohne Lade-Events bleibt der Skeleton stehen
+    const debugNeverLoad = __DEV__ && source?.debugNeverLoad === true;
+
     const formattedSource = typeof source === "string" ? { uri: source } : source;
-    const finalSource = hasError && fallbackSource ? fallbackSource : formattedSource;
+    const finalSource = debugNeverLoad ? null : hasError && fallbackSource ? fallbackSource : formattedSource;
 
     const variantStyles = VARIANT_STYLES[variant] || {};
     const combinedStyle = StyleSheet.flatten([styles.base, variantStyles, style]);
@@ -63,9 +66,10 @@ const AppImage = memo(
           // Als Objekt übergeben: einen blanken String hält expo-image für eine URL
           placeholder={{ blurhash }}
           transition={reduceMotion ? 0 : Duration.normal}
-          onLoadStart={() => setIsLoading(true)}
-          onLoad={() => setIsLoading(false)}
+          onLoadStart={() => !debugNeverLoad && setIsLoading(true)}
+          onLoad={() => !debugNeverLoad && setIsLoading(false)}
           onError={() => {
+            if (debugNeverLoad) return;
             setHasError(true);
             setIsLoading(false);
           }}
