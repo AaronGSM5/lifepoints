@@ -187,7 +187,7 @@ Disabled: `border` fill, `textMuted` text, 70 % opacity. Icon-only buttons need 
 | `BaseBottomSheet` | `background`, top corners `Radius.lg`, max 80 % height, `Shadows.sheet`, drag handle 40×4 in `textMuted`, on `scrimSheet` |
 | `AppPopupMenu` | `background`, `border`, `Radius.md`, `Shadows.floating`, items in `bodySmall` |
 | `Avatar` | Circle on `surface`, sizes `small` 36, `medium` 40, `big` 120; initials in `accent` |
-| `AppSkeleton` | Pulsing placeholder (`Duration.pulse`), static with Reduce Motion |
+| `AppSkeleton` | `surfaceRaised` fill pulsing to `Pulse.dimOpacity` (one cycle = `Duration.pulse`, Reanimated), static with Reduce Motion |
 
 Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `StatCard`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `AnimatedLpReward`, `StatusBadge`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
 
@@ -255,6 +255,12 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `disabledOpacity` | 0.4 | `AppIconButton` |
 | `disabledButtonOpacity` | 0.7 | `AppButton` (on top of muted text and `border` fill) |
 | `disabledCardOpacity` | 0.6 | `BaseCard` |
+
+`Pulse`:
+
+| Token | Value | Use |
+|---|---|---|
+| `dimOpacity` | 0.5 | Lowest opacity of the `AppSkeleton` pulse |
 
 Rules:
 

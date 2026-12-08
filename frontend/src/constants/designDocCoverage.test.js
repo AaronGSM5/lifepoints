@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 
 import { Colors } from "./Colors";
-import { Curve, Duration, Press, Spring } from "./Motion";
+import { Curve, Duration, Press, Pulse, Spring } from "./Motion";
 import { Radius } from "./Radius";
 import { Shadows } from "./Shadows";
 import { Spacing } from "./Spacing";
@@ -95,7 +95,8 @@ const SPECS = [
   { name: "Shadows", tokens: Shadows, section: "Depth", column: "Value", expected: shadowCell },
   { name: "Duration", tokens: Duration, section: "Motion and haptics", column: "Value", expected: String },
   { name: "Spring", tokens: Spring, section: "Motion and haptics", column: "Value", expected: springCell },
-  { name: "Press", tokens: Press, section: "Motion and haptics", column: "Value", expected: String }
+  { name: "Press", tokens: Press, section: "Motion and haptics", column: "Value", expected: String },
+  { name: "Pulse", tokens: Pulse, section: "Motion and haptics", column: "Value", expected: String }
 ];
 
 // Werte, die Funktionen sind (Shadows.glow, Easing-Kurven), lassen sich nicht vergleichen;
@@ -105,7 +106,7 @@ const valueEntries = (tokens) => Object.entries(tokens).filter(([, value]) => ty
 // --- Tests --------------------------------------------------------------------------------------
 
 describe("DESIGN.md nennt jeden Token", () => {
-  const TOKENS = { Colors, Typography, FontFamily, Spacing, Radius, Shadows, Duration, Curve, Spring, Press };
+  const TOKENS = { Colors, Typography, FontFamily, Spacing, Radius, Shadows, Duration, Curve, Spring, Press, Pulse };
   const documented = (key) => new RegExp("`" + key + "(\\([^`]*\\))?`").test(DOC);
 
   describe.each(Object.entries(TOKENS))("%s", (_, group) => {

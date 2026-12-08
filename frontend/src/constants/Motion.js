@@ -40,3 +40,8 @@ export const Press = {
   disabledButtonOpacity: 0.7, // AppButton (zusätzlich gedämpfter Text und Fläche)
   disabledCardOpacity: 0.6 // BaseCard
 };
+
+// Lade-Skeleton (AppSkeleton): Deckkraft am Tiefpunkt des Pulses.
+export const Pulse = {
+  dimOpacity: 0.5
+};
