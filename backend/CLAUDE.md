@@ -39,8 +39,6 @@ Fastify 5 · PostgreSQL (Drizzle ORM) · better-auth · pg-boss · zod 4 · Type
 - NEVER edit generated files in `drizzle/` by hand; change `schema.ts` and run `npm run db:generate`.
 - IMPORTANT: relative imports need the `.js` extension; there is no path alias.
 - IMPORTANT: primary keys are UUIDv7, timestamps `timestamptz`, columns snake_case via Drizzle `casing` (write camelCase in TS).
-- IMPORTANT: code comments in German.
-
 ## Pitfalls
 - `*.int.test.ts` need a reachable Postgres (`TEST_DATABASE_URL`, default localhost:5432); `src/test/globalSetup.ts` force-drops and recreates DB `lifepoints_test`, tests run serially.
 - Dev compose uses `postgres:16`, CI uses `postgres:17`: avoid version-specific SQL.
