@@ -4,6 +4,7 @@ import { useFocusEffect } from "expo-router";
 
 import { mockFeedItems } from "@/mocks/FeedData";
 import useStore from "@/store/useStore";
+import { DEBUG_FORCE_LOADING } from "@/utils/debugForceLoading";
 
 export const useHome = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -46,7 +47,7 @@ export const useHome = () => {
 
   return {
     feedItems: visibleFeedItems,
-    isLoading,
+    isLoading: DEBUG_FORCE_LOADING || isLoading, // TEMPORÄR
     isRefreshing,
     now,
     refreshHomeData

@@ -1,4 +1,5 @@
 import useStore from "@/store/useStore";
+import { DEBUG_FORCE_LOADING } from "@/utils/debugForceLoading";
 
 import { authCredentials, authHeaders } from "./authClient";
 import { API_URL } from "./config";
@@ -19,6 +20,9 @@ const createApiError = (status, responseText) => {
 };
 
 export async function apiRequest(endpoint, options = {}) {
+  // TEMPORÄR: Anfragen bleiben offen, alle Queries im Ladezustand
+  if (DEBUG_FORCE_LOADING) return new Promise(() => {});
+
   try {
     const headers = {
       "Content-Type": "application/json",

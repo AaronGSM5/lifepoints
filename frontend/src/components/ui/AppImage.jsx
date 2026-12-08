@@ -7,6 +7,7 @@ import { Duration } from "@/constants/Motion";
 import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { DEBUG_FORCE_LOADING } from "@/utils/debugForceLoading";
 
 import AppSkeleton from "./AppSkeleton";
 import { Icon } from "../icons/Icon";
@@ -38,7 +39,8 @@ const AppImage = memo(
     const reduceMotion = useReducedMotion();
 
     const formattedSource = typeof source === "string" ? { uri: source } : source;
-    const finalSource = hasError && fallbackSource ? fallbackSource : formattedSource;
+    // TEMPORÄR: ohne Quelle lädt nichts, der Skeleton bleibt stehen
+    const finalSource = DEBUG_FORCE_LOADING ? null : hasError && fallbackSource ? fallbackSource : formattedSource;
 
     const variantStyles = VARIANT_STYLES[variant] || {};
     const combinedStyle = StyleSheet.flatten([styles.base, variantStyles, style]);
@@ -59,8 +61,9 @@ const AppImage = memo(
           contentFit={contentFit}
           transition={reduceMotion ? 0 : Duration.normal}
           onLoadStart={() => setIsLoading(true)}
-          onLoad={() => setIsLoading(false)}
+          onLoad={() => !DEBUG_FORCE_LOADING && setIsLoading(false)}
           onError={() => {
+            if (DEBUG_FORCE_LOADING) return;
             setHasError(true);
             setIsLoading(false);
           }}
