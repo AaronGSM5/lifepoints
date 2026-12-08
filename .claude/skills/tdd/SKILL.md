@@ -18,7 +18,7 @@ Melde dem User am Anfang jeder Antwort den aktuellen Schritt, z. B. „**TDD Sch
 
 Dieser Ablauf ist **optional**. Er läuft nur, wenn der User ihn ausdrücklich mit `/tdd` startet; Claude startet ihn nie selbst und schlägt ihn auch nicht von sich aus vor. Ohne `/tdd` gilt der normale Ablauf (Änderung umsetzen, Checks aus `.claude/rules/verification.md`).
 
-Ist `/tdd` gestartet, gilt der Ablauf für die ganze Aufgabe, bis der User ihn mit `TDD-Done` abnimmt oder ausdrücklich abbricht.
+Ist `/tdd` gestartet, gilt der Ablauf für die ganze Aufgabe: Ein mit TDD begonnenes Feature wird auch mit TDD beendet. Er endet nur mit einem `TDD-Done`-Commit, entweder nach der Abnahme in Schritt 7 oder wenn der User ausdrücklich abbricht (leerer Commit mit Trailer `TDD-Done: <Feature> (abgebrochen)`, pushen). Ein offener Freeze lässt den CI-Check `tdd-guard.yml` der PR fehlschlagen.
 
 ## Was eingefroren ist
 

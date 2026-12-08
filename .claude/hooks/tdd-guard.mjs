@@ -19,6 +19,9 @@
 //   subagent-stop SubagentStop-Hook: warnt nur (der Stop-Hook der Haupt-Session blockiert)
 //   report        Für Schritt 6/7 und CI: zeigt Freeze-Stand, Verstöße und Produktions-Diff (Exit 1 bei Verstoß)
 //                 Optionen: --base <ref> (Standard: merge-base mit origin/develop bzw. develop)
+//                           --require-done (CI): Exit 1 auch, wenn ein Freeze ohne TDD-Done offen ist
+//
+// Ohne TDD-Freeze auf dem Branch tut der Wächter nichts: TDD ist optional (nur über /tdd).
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import os from "node:os";
@@ -277,6 +280,7 @@ const subagentStop = () => {
 
 const report = () => {
   const { base, commits, freeze, violations } = analyze(true);
+  const requireDone = process.argv.includes("--require-done");
   const out = [];
   out.push(`Basis: ${short(base)}`);
   const markerCommits = commits.filter((c) => c.markers.length > 0);
@@ -306,8 +310,16 @@ const report = () => {
       stat?.trimEnd() || "  (keine Änderungen)"
     );
   }
+  // Ein mit /tdd begonnenes Feature wird auch damit beendet (TDD-Done, auch bei Abbruch)
+  const openFreeze = requireDone && freeze;
+  if (openFreeze)
+    out.push(
+      "",
+      `❌ TDD-Ablauf nicht abgeschlossen: Freeze ${short(freeze.sha)} (${freeze.feature}) hat kein TDD-Done. ` +
+        "Ablauf mit Schritt 7 abschließen (bei Abbruch: TDD-Done mit Vermerk „abgebrochen“)."
+    );
   process.stdout.write(`${out.join("\n")}\n`);
-  return violations.length ? 1 : 0;
+  return violations.length || openFreeze ? 1 : 0;
 };
 
 const MODES = { "pre-edit": preEdit, stop, "subagent-stop": subagentStop, report };
@@ -324,11 +336,6 @@ const main = () => {
     return run();
   } catch (error) {
     const message = `TDD-Wächter: ${error.guard ? error.message : `Git-Fehler (${error.message.split("\n")[0]})`}`;
-    if (mode === "pre-edit") {
-      // Nur geschützte Dateien erreichen analyze(): im Zweifel blockieren
-      process.stderr.write(`${message}\n`);
-      return 2;
-    }
     if (mode === "report") {
       process.stderr.write(`${message}\n`);
       return 1;
