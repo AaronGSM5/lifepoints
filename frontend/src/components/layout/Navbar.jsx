@@ -112,7 +112,7 @@ const getStyles = (theme) => {
       backgroundColor: "transparent"
     },
     blurBackground: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full,
       overflow: "hidden"
     },
@@ -123,11 +123,11 @@ const getStyles = (theme) => {
       alignItems: "center"
     },
     innerVignette: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full
     },
     borderOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full,
       borderWidth: 1,
       borderTopColor: light(0.1),
@@ -136,7 +136,7 @@ const getStyles = (theme) => {
       borderBottomColor: light(0.04)
     },
     gradientOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full,
       opacity: 0.5
     },

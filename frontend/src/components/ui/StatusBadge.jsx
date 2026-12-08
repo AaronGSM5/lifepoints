@@ -34,7 +34,7 @@ StatusBadge.displayName = "StatusBadge";
 
 const styles = StyleSheet.create({
   iconContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center"
   }

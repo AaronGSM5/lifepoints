@@ -74,7 +74,7 @@ export default function ScreenWrapper({
   return (
     <View style={styles.wrapper}>
       {useGradient && (
-        <LinearGradient colors={[MyTheme.background, MyTheme.backgroundBottom]} style={StyleSheet.absoluteFillObject} />
+        <LinearGradient colors={[MyTheme.background, MyTheme.backgroundBottom]} style={StyleSheet.absoluteFill} />
       )}
       {config.toolbar && <Toolbar scrollY={scrollY} />}
       {scrollable ? (

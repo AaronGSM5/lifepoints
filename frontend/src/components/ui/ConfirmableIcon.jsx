@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     height: 44
   },
   iconFace: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
     borderRadius: Radius.full
