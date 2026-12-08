@@ -86,6 +86,8 @@ Schlägt ein Test dauerhaft fehl und liegt der Fehler deiner Meinung nach im Tes
 
 Nie selbst einen `TDD-Unfreeze`, `TDD-Freeze` oder `TDD-Done` setzen, ohne dass der jeweilige Schritt das vorsieht.
 
+**Vor jedem `TDD-Unfreeze` und `TDD-Done`:** `node .claude/hooks/tdd-guard.mjs report` muss ohne Verstöße sein. Ein Verstoß lässt sich nur beheben, solange der Freeze offen ist; nach dem Marker bleibt er in der History stehen und der CI-Check der PR bleibt rot. Erst die Verstöße beheben (Schritt 6, Punkt 3), dann den Marker committen.
+
 ## 🤖 Schritt 6 (Schleife): Vor-Test
 
 1. Führe `node .claude/hooks/tdd-guard.mjs report` aus und zeige die Ausgabe vollständig.
@@ -104,5 +106,5 @@ Gib dem User:
 - Was nicht geprüft wurde (z. B. kein Gerätetest)
 
 Dann warten:
-- **Abnahme** durch den User → leerer Commit mit Trailer `TDD-Done: <Feature>`, pushen. Der Ablauf ist beendet.
+- **Abnahme** durch den User → `report` ohne Verstöße prüfen, dann leerer Commit mit Trailer `TDD-Done: <Feature>`, pushen. Der Ablauf ist beendet.
 - **Nicht abgenommen** → zurück zu Schritt 5 (bzw. zu „Eingefrorener Test ist falsch“, wenn der User einen Test ändern lässt).

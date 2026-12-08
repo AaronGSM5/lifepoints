@@ -10,7 +10,9 @@
 // Freezes (bzw. jetzt im Arbeitsverzeichnis) anders aussieht als im Freeze-Commit. Wer eine Änderung
 // mit `git checkout <freeze-sha> -- <datei>` zurücknimmt, behebt den Verstoß damit.
 // Marker-Commits und Merge-Commits werden genauso geprüft wie alle anderen: Ein Marker beendet den
-// Freeze erst nach seinem eigenen Commit. Nur ein TDD-Freeze direkt nach TDD-Unfreeze (oder ohne
+// Freeze erst nach seinem eigenen Commit. Bei einem Merge der Basis (develop) zählen nur Dateien, die
+// sich von jedem Parent unterscheiden. Zurücknehmen behebt einen Verstoß nur, solange der Freeze offen
+// ist: Nach TDD-Done oder TDD-Unfreeze bleibt er in der History stehen. Nur ein TDD-Freeze direkt nach TDD-Unfreeze (oder ohne
 // aktiven Freeze) darf eingefrorene Dateien ändern.
 //
 // Modi:
@@ -119,8 +121,19 @@ const resolveBase = (strict) => {
   return null; // Hooks: lieber zu viel als zu wenig schützen (letzte 500 Commits)
 };
 
+// Merge der Basis (z. B. develop oder „Update branch“ auf GitHub): Alle weiteren Parents sind in der
+// Basis enthalten, ihre Änderungen sind also schon dort geprüft. Dann zählen nur Dateien, die sich von
+// jedem Parent unterscheiden (Konfliktlösungen, eigene Änderungen im Merge).
+const isBaseMerge = (parents, base) =>
+  Boolean(base) &&
+  parents.length > 1 &&
+  parents.slice(1).every((parent) => tryGit("merge-base", "--is-ancestor", parent, base) !== null);
+
+const baseMergeFiles = (sha) =>
+  lines(git("diff-tree", "-r", "-c", "--name-only", "--no-commit-id", "--no-renames", sha)).map((f) => f.trim());
+
 // Nur die erste Elternlinie, Merges als Diff gegen den ersten Parent: So zählen auch Konfliktlösungen
-// und hineingemergte Seitenbranches als Änderung dieses Branches.
+// und hineingemergte Seitenbranches als Änderung dieses Branches. Ausnahme: Merges der Basis (isBaseMerge).
 const readCommits = (base) => {
   const range = base ? [`${base}..HEAD`] : ["--max-count=500", "HEAD"];
   // --no-renames: ein in Produktionscode umbenannter Test zählt als gelöschter Test
@@ -130,7 +143,7 @@ const readCommits = (base) => {
     "--first-parent",
     "--diff-merges=first-parent",
     "--no-renames",
-    "--format=%x1e%H%x1f%s%x1f%B%x1f",
+    "--format=%x1e%H%x1f%P%x1f%s%x1f%B%x1f",
     "--name-only",
     ...range
   );
@@ -138,9 +151,11 @@ const readCommits = (base) => {
     .split("\x1e")
     .filter((chunk) => chunk.trim())
     .map((chunk) => {
-      const [sha, subject, body, names = ""] = chunk.split("\x1f");
+      const [sha, parentList, subject, body, names = ""] = chunk.split("\x1f");
+      const parents = parentList.split(" ").filter(Boolean);
       const markers = [...body.matchAll(MARKER)].map((m) => ({ type: m[1], text: m[2].trim() }));
-      return { sha, subject, markers, files: lines(names).map((f) => f.trim()) };
+      const files = isBaseMerge(parents, base) ? baseMergeFiles(sha) : lines(names).map((f) => f.trim());
+      return { sha, subject, markers, files };
     });
 };
 
@@ -216,6 +231,7 @@ const HOW_TO_FIX =
   "Eingefrorene Dateien dürfen nur auf ausdrückliche Anweisung des Users geändert werden " +
   "(Skill tdd: „Eingefrorener Test ist falsch“). Änderung zurücknehmen, z. B. " +
   "`git checkout <freeze-sha> -- <datei>` und committen, und nur Produktionscode anpassen. " +
+  "Kein TDD-Done und kein TDD-Unfreeze committen, solange ein Verstoß offen ist: Danach lässt er sich nicht mehr beheben. " +
   "Ist ein Test wirklich falsch: stoppen, begründen und auf die Anweisung des Users warten.";
 
 // Pfad ohne Symlinks; bei neuen Dateien über den nächsten existierenden Ordner
