@@ -11,9 +11,6 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import AppSkeleton from "./AppSkeleton";
 import { Icon } from "../icons/Icon";
 
-const blurhash =
-  "|rF?hV%2WCj[ayj[a|j[az_NaeWBj@ayfRayfQfQM{M|azj[azf6fQfQfQIpWXofj[ayj[j[fQayWCoeoeaya}j[ayfQa{oLj?j[WVj[ayayj[fQoff7azayj[ayj[j[ayofayayayj[fQj[ayayj[ayfjj[j[ayjuayj[";
-
 const VARIANT_STYLES = {
   avatarSmall: { width: 36, height: 36, borderRadius: Radius.full },
   avatarMedium: { width: 40, height: 40, borderRadius: Radius.full },
@@ -30,7 +27,7 @@ const AppImage = memo(
     style,
     contentFit = "cover",
     variant = "custom", // "avatarSmall", "feed", "hero", "custom"
-    showSkeleton = true, // if false it shows blurhash
+    showSkeleton = true, // false: während des Ladens nur der Hintergrund des Containers
     fallbackSource,
     alt, // Alternativtext für Screenreader; ohne alt gilt das Bild als dekorativ
     ...props
@@ -63,8 +60,6 @@ const AppImage = memo(
           style={StyleSheet.absoluteFill}
           source={finalSource}
           contentFit={contentFit}
-          // Als Objekt übergeben: einen blanken String hält expo-image für eine URL
-          placeholder={{ blurhash }}
           transition={reduceMotion ? 0 : Duration.normal}
           onLoadStart={() => !debugNeverLoad && setIsLoading(true)}
           onLoad={() => !debugNeverLoad && setIsLoading(false)}
