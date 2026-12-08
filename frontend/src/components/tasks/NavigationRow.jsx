@@ -95,7 +95,8 @@ const NavigationRow = memo(({ tabs, activeIndex, onTabChange }) => {
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
             >
-              <AppText style={{ color: isActive ? MyTheme.accent : undefined }} bold={isActive}>
+              {/* Inaktiv kein color-Key: `color: undefined` überschreibt nativ die Textfarbe aus AppText (→ Schwarz) */}
+              <AppText style={isActive ? { color: MyTheme.accent } : null} bold={isActive}>
                 {t(tab)}
               </AppText>
             </AppPressable>
