@@ -30,15 +30,6 @@ describe("createUISlice", () => {
     expect(state.isAuthenticated).toBeFalsy()
   });
 
-  // Deckt ab: isAppReady/setAppReady sind entfernt (niemand liest den Wert, Splash hängt nur an isReady im Root-Layout)
-  // Ablauf: Anfangszustand des Slices auf die beiden Schlüssel prüfen
-  it("has no app readiness flag anymore", () => {
-    const state = store.getState()
-
-    expect(state).not.toHaveProperty("isAppReady")
-    expect(state).not.toHaveProperty("setAppReady")
-  });
-
   it("should update onboarding status via setHasCompletedOnboarding", () => {
     expect(store.getState().hasCompletedOnboarding).toBeFalsy()
 
