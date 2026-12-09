@@ -72,6 +72,8 @@ describe("SecurityScreen", () => {
     expect(authClient.deleteUser).not.toHaveBeenCalled();
   });
 
+  // Deckt ab: Konto löschen setzt nur den Status (clearLocalSession), die Umleitung zum Login übernimmt der Guard
+  // Ablauf: Passwort eingeben, löschen bestätigen, deleteUser und clearLocalSession aufgerufen, kein router.replace
   it("confirms inline, deletes the account and clears the local session", async () => {
     const { current, getByRole, findByRole } = await setup();
     await fireEvent.changeText(current, "sehr-geheim-123");
@@ -80,8 +82,9 @@ describe("SecurityScreen", () => {
     await fireEvent.press(await findByRole("button", { name: "Delete forever" }));
 
     expect(authClient.deleteUser).toHaveBeenCalledWith({ password: "sehr-geheim-123" });
-    expect(clearLocalSession).toHaveBeenCalled();
-    expect(router.replace).toHaveBeenCalledWith("/auth/login");
+    expect(clearLocalSession).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("can cancel the delete confirmation", async () => {

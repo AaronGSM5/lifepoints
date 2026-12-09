@@ -77,15 +77,18 @@ describe("LoginScreen", () => {
     expect(loginButton).toBeEnabled();
   });
 
+  // Deckt ab: Login setzt nur den Status, die Umleitung nach /home übernimmt der Guard im Root-Layout (keine doppelte Navigation)
+  // Ablauf: gültige Daten absenden, signIn und login() aufgerufen, kein router.replace/push
   it("should successfully log in with valid credentials", async () => {
     const { mailInput, passwordInput, loginButton } = await setup();
     await fillAndSubmitForm(mailInput, passwordInput, loginButton);
 
     await waitFor(() => {
       expect(authClient.signIn.email).toHaveBeenCalledWith({ email: "test@test.test", password: "Password123!" });
-      expect(mockLogin).toHaveBeenCalled();
-      expect(router.replace).toHaveBeenCalledWith("/home");
+      expect(mockLogin).toHaveBeenCalledTimes(1);
     });
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("should open the email verification screen if the email is not confirmed yet", async () => {
