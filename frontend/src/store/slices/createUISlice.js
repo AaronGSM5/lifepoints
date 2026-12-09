@@ -8,7 +8,8 @@ export const createUISlice = (set, get) => ({
 
   setAppReady: (status) => set({ isAppReady: status }),
   setHasCompletedOnboarding: (value) => set({ hasCompletedOnboarding: value }),
-  login: () => set({ isAuthenticated: true }),
+  // Wer eingeloggt ist, braucht kein Onboarding mehr (auch nach Logout oder auf neuem Gerät)
+  login: () => set({ isAuthenticated: true, hasCompletedOnboarding: true }),
   logout: () => set({ isAuthenticated: false }),
 
   completeTutorialStep: (stepId) => set((state) => {
