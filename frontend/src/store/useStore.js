@@ -50,6 +50,14 @@ const useStore = create(
       {
         name: 'lifepoints-storage',
         storage: createJSONStorage(() => AsyncStorage),
+        // Bei einem Fehler meldet zustand die Hydration nie als fertig; ohne dieses Flag bliebe die App
+        // auf dem Splash-Screen hängen. Die App startet dann mit den Standardwerten.
+        onRehydrateStorage: () => (_state, error) => {
+          if (error) {
+            console.error("Gespeicherter Zustand konnte nicht geladen werden:", error);
+            useStore.setState({ hydrationFailed: true });
+          }
+        },
         partialize: (state) => ({
           profile: state.profile,
           completedTaskIds: state.completedTaskIds,

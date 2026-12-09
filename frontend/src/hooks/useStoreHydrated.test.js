@@ -11,6 +11,7 @@ describe("useStoreHydrated", () => {
   beforeEach(() => {
     finishListeners = [];
     hydrated = false;
+    useStore.setState({ hydrationFailed: false });
     jest.spyOn(useStore.persist, "hasHydrated").mockImplementation(() => hydrated);
     jest.spyOn(useStore.persist, "onFinishHydration").mockImplementation((listener) => {
       finishListeners.push(listener);
@@ -39,6 +40,17 @@ describe("useStoreHydrated", () => {
   it("liefert sofort true, wenn der Store schon geladen ist", async () => {
     hydrated = true;
     const { result } = await renderHook(() => useStoreHydrated());
+    expect(result.current).toBe(true);
+  });
+
+  it("liefert true, wenn das Laden des gespeicherten Zustands fehlgeschlagen ist", async () => {
+    const { result } = await renderHook(() => useStoreHydrated());
+    expect(result.current).toBe(false);
+
+    await act(async () => {
+      useStore.setState({ hydrationFailed: true });
+    });
+
     expect(result.current).toBe(true);
   });
 

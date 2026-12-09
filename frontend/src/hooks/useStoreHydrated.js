@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 
 import useStore from "@/store/useStore";
 
-// true, sobald der persistierte Store aus AsyncStorage geladen ist.
+// true, sobald der persistierte Store aus AsyncStorage geladen ist (oder das Laden fehlgeschlagen ist).
 // Vorher stehen Login- und Onboarding-Status noch auf ihren Standardwerten (false).
 export function useStoreHydrated() {
   const [hydrated, setHydrated] = useState(() => useStore.persist.hasHydrated());
+  const hydrationFailed = useStore((state) => state.hydrationFailed);
 
   useEffect(() => {
     const unsubscribe = useStore.persist.onFinishHydration(() => setHydrated(true));
@@ -14,5 +15,5 @@ export function useStoreHydrated() {
     return unsubscribe;
   }, []);
 
-  return hydrated;
+  return hydrated || hydrationFailed;
 }

@@ -2,6 +2,7 @@ import { settingsSections } from "@/constants/SettingsConfig";
 
 export const createUISlice = (set, get) => ({
   isAppReady: false,
+  hydrationFailed: false,
   hasCompletedOnboarding: false,
   isAuthenticated: false,
   settings: settingsSections,

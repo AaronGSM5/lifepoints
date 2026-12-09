@@ -1,5 +1,5 @@
 import { memo, useEffect } from "react";
-import { Platform, UIManager, View } from "react-native";
+import { Platform, StyleSheet, UIManager, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
@@ -78,6 +78,11 @@ const TopNotchMask = memo(() => {
 });
 TopNotchMask.displayName = "TopNotchMask";
 
+const RedirectCover = () => {
+  const MyTheme = useAppTheme();
+  return <View style={[StyleSheet.absoluteFill, { backgroundColor: MyTheme.background, zIndex: 10000 }]} />;
+};
+
 if (typeof window !== "undefined") {
   window.__TANSTACK_QUERY_CLIENT__ = queryClient;
 }
@@ -100,12 +105,19 @@ export default function RootLayout() {
   // Sonst greift der Türsteher mit den Standardwerten und schickt Eingeloggte ins Onboarding.
   const isReady = (loaded || !!error) && hasHydrated;
 
+  // Ziel des Türstehers schon beim Rendern bestimmen: Solange eine Umleitung aussteht,
+  // zeigt die App weder Splash-Ende noch den falschen Screen (z. B. das Onboarding unter "/").
+  const redirectTarget = isReady
+    ? getAuthRedirect({ segment: segments[0], hasCompletedOnboarding, isAuthenticated })
+    : null;
+  const isRedirecting = redirectTarget !== null;
+
   useEffect(() => {
-    if (isReady) {
+    if (isReady && !isRedirecting) {
       SplashScreen.hideAsync();
       useStore.getState().setAppReady(true);
     }
-  }, [isReady]);
+  }, [isReady, isRedirecting]);
 
   useEffect(() => {
     const hideNavigationBar = async () => {
@@ -146,14 +158,11 @@ export default function RootLayout() {
   }, [hasHydrated]);
 
   useEffect(() => {
-    if (!isReady) return;
+    if (!redirectTarget) return;
 
-    const target = getAuthRedirect({ segment: segments[0], hasCompletedOnboarding, isAuthenticated });
-    if (target) {
-      console.log(`➡️ Türsteher: Leite um zu ${target}`);
-      router.replace(target);
-    }
-  }, [isReady, hasCompletedOnboarding, isAuthenticated, router, segments]);
+    console.log(`➡️ Türsteher: Leite um zu ${redirectTarget}`);
+    router.replace(redirectTarget);
+  }, [redirectTarget, router]);
 
   if (!isReady) {
     return null;
@@ -189,6 +198,9 @@ export default function RootLayout() {
               }}
             />
           </Stack>
+
+          {/* Deckt den Stack ab, bis die Umleitung angekommen ist (Web hat keinen Splash-Screen) */}
+          {isRedirecting && <RedirectCover />}
         </QueryClientProvider>
       </SafeAreaProvider>
     </View>
