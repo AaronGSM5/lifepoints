@@ -26,17 +26,8 @@ describe("createUISlice", () => {
   it("should initialize with default UI data", () => {
     const state = store.getState()
 
-    expect(state.isAppReady).toBeFalsy()
     expect(state.hasCompletedOnboarding).toBeFalsy()
     expect(state.isAuthenticated).toBeFalsy()
-  });
-
-  it("should update app readiness via setAppReady", () => {
-    expect(store.getState().isAppReady).toBeFalsy()
-
-    store.getState().setAppReady(true)
-
-    expect(store.getState().isAppReady).toBeTruthy()
   });
 
   it("should update onboarding status via setHasCompletedOnboarding", () => {

@@ -1,0 +1,443 @@
+// Guard-Tests für das Root-Layout (Ticket GBKeO6vT, Variante C): Stack.Protected statt Türsteher-Effect.
+// Gerendert wird das echte src/app/_layout.jsx mit der echten Dateistruktur aus src/app/.
+// Screens sind Platzhalter (zeigen "Screen:<datei>"), außer index.jsx und den Screens der Statuswechsel-Tests.
+import { Text } from "react-native";
+
+import { Stack } from "expo-router";
+import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import * as SplashScreen from "expo-splash-screen";
+import fs from "fs";
+import path from "path";
+
+import { authClient } from "@/api/client/authClient";
+import { clearLocalSession } from "@/api/client/session";
+import useStore from "@/store/useStore";
+
+// Echter Router und echter Safe-Area-Context: der globale Mock (jest.setup.js) reicht für Stack-Navigatoren nicht
+jest.unmock("expo-router");
+jest.unmock("react-native-safe-area-context");
+
+// Der erste Test lädt und übersetzt alle Routen unter src/app/: ohne Jest-Cache dauert das gut 40 s,
+// das Standardlimit von 5 s würde in jedem frischen Checkout greifen
+jest.setTimeout(60_000);
+
+jest.mock("expo-splash-screen", () => ({
+  preventAutoHideAsync: jest.fn(),
+  hideAsync: jest.fn()
+}));
+
+// Onboarding mit nur einer Folie: der Button zeigt sofort "Let's go"
+jest.mock("@/constants/OnboardingContent", () => ({
+  onboardingSlides: [{ id: "1", title: "Slide", description: "Text", icon: "🌍" }]
+}));
+
+const APP_DIR = path.resolve(__dirname, "../../src/app");
+
+// Alle Routen-Dateien unter src/app/ (ohne Endung, relativ, mit "/")
+const listRouteFiles = (dir = APP_DIR, prefix = "") =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) return listRouteFiles(path.join(dir, entry.name), rel);
+    return /\.jsx?$/.test(entry.name) ? [rel.replace(/\.jsx?$/, "")] : [];
+  });
+
+const ROUTE_FILES = listRouteFiles();
+const SCREEN_FILES = ROUTE_FILES.filter((file) => !file.endsWith("_layout"));
+
+// Datei → URL: Gruppen "(…)" fallen weg, "index" ist die Ordner-URL, dynamische Segmente bekommen einen Beispielwert
+const toUrl = (file) => {
+  const parts = file
+    .split("/")
+    .filter((part) => !/^\(.*\)$/.test(part))
+    .map((part) => (/^\[.*\]$/.test(part) ? "beispiel" : part));
+  if (parts[parts.length - 1] === "index") parts.pop();
+  return `/${parts.join("/")}`;
+};
+
+const isAuthScreen = (file) => file.startsWith("auth/");
+const isOnboardingScreen = (file) => file === "onboarding";
+const PROTECTED_SCREENS = SCREEN_FILES.filter((f) => !isAuthScreen(f) && !isOnboardingScreen(f) && f !== "index");
+const AUTH_SCREENS = SCREEN_FILES.filter(isAuthScreen);
+
+// Mount-Protokoll: jeder Platzhalter trägt sich beim Rendern ein. So fällt auch ein Screen auf,
+// der nur kurz vor der Umleitung gerendert wurde (Fehlerbild des alten Türsteher-Effects).
+let renderedScreens = [];
+
+const placeholder = (file) => {
+  const Placeholder = () => {
+    renderedScreens.push(file);
+    return <Text>{`Screen:${file}`}</Text>;
+  };
+  Placeholder.displayName = `Placeholder(${file})`;
+  return Placeholder;
+};
+
+// Kontext für renderRouter aus der echten Dateistruktur. "real" nennt Screens, die echt gerendert werden.
+const buildRoutes = (real = []) =>
+  Object.fromEntries(
+    ROUTE_FILES.map((file) => {
+      if (file === "_layout" || file === "index" || real.includes(file)) {
+        return [file, require(path.join(APP_DIR, file)).default];
+      }
+      if (file.endsWith("_layout")) {
+        const NestedLayout = () => <Stack screenOptions={{ headerShown: false }} />;
+        return [file, NestedLayout];
+      }
+      return [file, placeholder(file)];
+    })
+  );
+
+// Ausstehende Navigations-Updates und Promises abarbeiten (renderRouter nutzt Fake-Timer)
+const flush = () => act(async () => jest.runAllTimers());
+
+// RNTL 14: render ist async, renderRouter wartet aber nicht darauf. Rückgabe ohne das Promise selbst,
+// sonst entpackt der async-Return es und getPathname geht verloren.
+const renderAt = async (initialUrl, { real } = {}) => {
+  const result = renderRouter(buildRoutes(real), { initialUrl });
+  await result;
+  await flush();
+  return { getPathname: result.getPathname, getSearchParams: result.getSearchParams };
+};
+
+const LOGGED_IN = { isAuthenticated: true, hasCompletedOnboarding: true };
+const LOGGED_OUT = { isAuthenticated: false, hasCompletedOnboarding: true };
+const FRESH = { isAuthenticated: false, hasCompletedOnboarding: false };
+
+const setStatus = (status) => useStore.setState({ hydrationFailed: false, ...status });
+
+describe("Root-Layout mit Stack.Protected", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    renderedScreens = [];
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    // Gespeicherter Zustand ist geladen
+    jest.spyOn(useStore.persist, "hasHydrated").mockReturnValue(true);
+    // Session-Check: Serverfehler, der gespeicherte Login-Status bleibt unverändert
+    authClient.getSession.mockReset();
+    authClient.getSession.mockResolvedValue({ data: null, error: { status: 500 } });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Ticket: Akzeptanzkriterium "eingeloggt: /, /auth/login, /onboarding → Home (/home)"
+  describe("eingeloggt", () => {
+    // Deckt ab: Eingeloggte sehen Startseite, Login, Onboarding und Reset-Link nie, sondern landen auf Home
+    // Ablauf: Status eingeloggt, Start auf der jeweiligen URL, Pfad /home, nur der Home-Screen wurde je gerendert
+    it.each(["/", "/auth/login", "/onboarding", "/auth/register", "/auth/reset-password?token=x"])(
+      "%s landet auf /home",
+      async (url) => {
+        setStatus(LOGGED_IN);
+        const router = await renderAt(url);
+
+        expect(router).toHavePathname("/home");
+        expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
+        expect([...new Set(renderedScreens)]).toEqual(["(tabs)/home"]);
+      }
+    );
+
+    // Deckt ab: Jeder Auth-Screen ist für Eingeloggte gesperrt (Guard für alle 5 Dateien unter auth/)
+    // Ablauf: für jede Datei unter src/app/auth/ deren URL aufrufen, Ergebnis /home, der Auth-Screen wurde nie gerendert
+    it.each(AUTH_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist gesperrt", async (file, url) => {
+      setStatus(LOGGED_IN);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname("/home");
+      expect(renderedScreens).not.toContain(file);
+    });
+
+    // Deckt ab: Geschützte Routen sind für Eingeloggte direkt erreichbar (inkl. task/[id], user/[username], task-completed)
+    // Ablauf: für jede geschützte Datei unter src/app/ deren URL aufrufen, Pfad bleibt, Screen sichtbar
+    it.each(PROTECTED_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist erreichbar", async (file, url) => {
+      setStatus(LOGGED_IN);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname(url);
+      expect(screen.getByText(`Screen:${file}`)).toBeTruthy();
+    });
+  });
+
+  // Ticket: Akzeptanzkriterium "ausgeloggt, Onboarding erledigt: /, /home, /setting → Login (/auth/login)"
+  describe("ausgeloggt, Onboarding erledigt", () => {
+    // Deckt ab: Startseite, Home, Einstellungen und Onboarding führen Ausgeloggte zum Login, mit URL /auth/login
+    // Ablauf: Status ausgeloggt, Start auf der URL, Pfad /auth/login, nur der Login-Screen wurde je gerendert
+    it.each(["/", "/home", "/setting", "/onboarding"])("%s landet auf /auth/login", async (url) => {
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname("/auth/login");
+      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual(["auth/login"]);
+    });
+
+    // Deckt ab: Jede geschützte Route steht in einem Guard (keine ungeschützte Datei unter src/app/)
+    // Ablauf: für jede geschützte Datei deren URL ausgeloggt aufrufen, Ergebnis /auth/login, Screen nie gerendert
+    it.each(PROTECTED_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist gesperrt", async (file, url) => {
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname("/auth/login");
+      expect(renderedScreens).not.toContain(file);
+    });
+
+    // Deckt ab: Akzeptanzkriterium "ausgeloggt: /auth/register, /auth/forgot-password, /auth/reset-password?token=x zeigen genau diesen Screen"
+    // Ablauf: Status ausgeloggt, Start auf dem Auth-Screen, Pfad bleibt, genau dieser Screen sichtbar
+    it.each([
+      ["/auth/register", "auth/register"],
+      ["/auth/forgot-password", "auth/forgot-password"],
+      ["/auth/email-verification", "auth/email-verification"],
+      ["/auth/login", "auth/login"]
+    ])("%s zeigt genau diesen Screen", async (url, file) => {
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname(url);
+      expect(screen.getByText(`Screen:${file}`)).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual([file]);
+    });
+
+    // Deckt ab: Reset-Link aus der Mail behält den Token-Parameter
+    // Ablauf: ausgeloggt /auth/reset-password?token=<wert> aufrufen, Pfad und Token bleiben (zwei Werte)
+    it.each(["x", "abc123"])("/auth/reset-password?token=%s bleibt mit Token", async (token) => {
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(`/auth/reset-password?token=${token}`);
+
+      expect(router).toHavePathname("/auth/reset-password");
+      expect(router.getSearchParams()).toEqual(expect.objectContaining({ token }));
+      expect(screen.getByText("Screen:auth/reset-password")).toBeTruthy();
+    });
+  });
+
+  // Ticket: Akzeptanzkriterium "frisch (leerer Speicher): /, /home → Onboarding"
+  describe("frisch, Onboarding nicht erledigt", () => {
+    // Deckt ab: Ohne Login und ohne Onboarding führt jede URL ins Onboarding unter /onboarding
+    // Ablauf: Status frisch, Start auf der URL, Pfad /onboarding, nur das Onboarding wurde je gerendert
+    it.each(["/", "/home", "/auth/login", "/auth/register", "/setting"])("%s landet auf /onboarding", async (url) => {
+      setStatus(FRESH);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname("/onboarding");
+      expect(screen.getByText("Screen:onboarding")).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+    });
+  });
+
+  // Ticket: Splash und Fallback bei kaputtem Speicher (hydrationFailed) bleiben erhalten
+  describe("Hydration und Splash", () => {
+    // Deckt ab: Solange der gespeicherte Zustand nicht geladen ist, rendert die App keinen Screen und der Splash bleibt
+    // Ablauf: hasHydrated false, kein hydrationFailed, Start auf / und /home, kein Screen, hideAsync nie aufgerufen
+    it.each(["/", "/home"])("vor der Hydration (%s): kein Screen, Splash bleibt", async (url) => {
+      useStore.persist.hasHydrated.mockReturnValue(false);
+      setStatus(LOGGED_IN);
+      await renderAt(url);
+
+      expect(renderedScreens).toEqual([]);
+      expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+    });
+
+    // Deckt ab: Kaputter Speicher (hydrationFailed) blockiert die App nicht, sie startet mit Standardwerten im Onboarding
+    // Ablauf: hasHydrated false, hydrationFailed true, Status frisch, Start auf / und /home, Onboarding sichtbar, Splash ausgeblendet
+    it.each(["/", "/home"])("kaputter Speicher (%s): Onboarding statt leerer Seite", async (url) => {
+      useStore.persist.hasHydrated.mockReturnValue(false);
+      useStore.setState({ ...FRESH, hydrationFailed: true });
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname("/onboarding");
+      expect(screen.getByText("Screen:onboarding")).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+      expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    });
+
+    // Deckt ab: Splash wird ausgeblendet, sobald Fonts und Hydration fertig sind, für jeden Status
+    // Ablauf: Status eingeloggt/ausgeloggt/frisch, Start auf /, hideAsync aufgerufen
+    it.each([
+      ["eingeloggt", LOGGED_IN],
+      ["ausgeloggt", LOGGED_OUT],
+      ["frisch", FRESH]
+    ])("blendet den Splash aus (%s)", async (_label, status) => {
+      setStatus(status);
+      await renderAt("/");
+
+      expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    });
+  });
+
+  // Ticket: Session-Check beim Start bleibt; seine Statusänderung leitet über die Guards um
+  describe("Session-Check beim Start", () => {
+    // Deckt ab: Gültige, bestätigte Session macht aus "ausgeloggt" eingeloggt, die App landet auf /home
+    // Ablauf: Status ausgeloggt, getSession liefert bestätigten Nutzer, Start auf /auth/login bzw. /, Pfad /home
+    it.each(["/auth/login", "/"])("bestätigte Session auf %s führt zu /home", async (url) => {
+      authClient.getSession.mockResolvedValue({ data: { user: { emailVerified: true } }, error: null });
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname("/home");
+      expect(useStore.getState().isAuthenticated).toBe(true);
+    });
+
+    // Deckt ab: Fehlende oder unbestätigte Session meldet lokal ab, die App landet auf /auth/login
+    // Ablauf: Status eingeloggt, getSession ohne Session bzw. mit unbestätigtem Nutzer, Start auf /home, Pfad /auth/login
+    it.each([
+      ["keine Session", { data: null, error: null }],
+      ["unbestätigte E-Mail", { data: { user: { emailVerified: false } }, error: null }]
+    ])("%s führt zu /auth/login", async (_label, response) => {
+      authClient.getSession.mockResolvedValue(response);
+      setStatus(LOGGED_IN);
+      const router = await renderAt("/home");
+
+      expect(router).toHavePathname("/auth/login");
+      expect(useStore.getState().isAuthenticated).toBe(false);
+    });
+
+    // Deckt ab: Backend nicht erreichbar oder Serverfehler ändert den Login-Status nicht
+    // Ablauf: Status eingeloggt, getSession wirft bzw. liefert 500, Start auf /home, Pfad bleibt /home
+    it.each([
+      ["offline", () => authClient.getSession.mockRejectedValue(new Error("offline"))],
+      ["Serverfehler", () => authClient.getSession.mockResolvedValue({ data: null, error: { status: 500 } })]
+    ])("%s behält den Login", async (_label, arrange) => {
+      arrange();
+      setStatus(LOGGED_IN);
+      const router = await renderAt("/home");
+
+      expect(router).toHavePathname("/home");
+      expect(useStore.getState().isAuthenticated).toBe(true);
+    });
+  });
+
+  // Ticket: Akzeptanzkriterium "Login → Home, Logout → Login, Konto löschen → Login, Onboarding fertig → Login"
+  describe("Statuswechsel", () => {
+    // Deckt ab: Login über den echten Login-Screen führt per Guard zu /home
+    // Ablauf: ausgeloggt auf /auth/login (echter Screen), Formular ausfüllen und absenden, Pfad /home
+    it("Login führt zu /home", async () => {
+      // Vorbereitung
+      setStatus(LOGGED_OUT);
+      const router = await renderAt("/auth/login", { real: ["auth/login"] });
+
+      // Aktion
+      await fireEvent.changeText(screen.getByPlaceholderText(/mail/i), "test@test.test");
+      await fireEvent.changeText(screen.getByPlaceholderText(/password/i), "Password123!");
+      await fireEvent.press(screen.getByRole("button", { name: /log in/i }));
+      await flush();
+
+      // Erwartung
+      expect(router).toHavePathname("/home");
+      expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
+    });
+
+    // Deckt ab: Logout über den echten Einstellungs-Screen führt per Guard zu /auth/login
+    // Ablauf: eingeloggt auf /setting (echter Screen), "Log out" drücken, Pfad /auth/login, Status ausgeloggt
+    it("Logout führt zu /auth/login", async () => {
+      // Vorbereitung
+      setStatus(LOGGED_IN);
+      const router = await renderAt("/setting", { real: ["setting/index"] });
+      expect(router).toHavePathname("/setting");
+
+      // Aktion
+      await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
+      await flush();
+
+      // Erwartung
+      expect(router).toHavePathname("/auth/login");
+      expect(useStore.getState().isAuthenticated).toBe(false);
+      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+    });
+
+    // Deckt ab: Konto löschen über den echten Sicherheits-Screen führt per Guard zu /auth/login
+    // Ablauf: eingeloggt auf /setting/security (echter Screen), Passwort eingeben, löschen bestätigen, Pfad /auth/login
+    it("Konto löschen führt zu /auth/login", async () => {
+      // Vorbereitung
+      setStatus(LOGGED_IN);
+      const router = await renderAt("/setting/security", { real: ["setting/security"] });
+
+      // Aktion
+      await fireEvent.changeText(screen.getAllByPlaceholderText("••••••••")[0], "sehr-geheim-123");
+      await fireEvent.press(screen.getByRole("button", { name: "Permanently delete account" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Delete forever" }));
+      await flush();
+
+      // Erwartung
+      expect(authClient.deleteUser).toHaveBeenCalledWith({ password: "sehr-geheim-123" });
+      expect(router).toHavePathname("/auth/login");
+      expect(useStore.getState().isAuthenticated).toBe(false);
+    });
+
+    // Deckt ab: Onboarding abschließen über den echten Onboarding-Screen führt per Guard zu /auth/login
+    // Ablauf: frisch auf /onboarding (echter Screen, eine Folie), "Let's go" drücken, Pfad /auth/login
+    it("Onboarding fertig führt zu /auth/login", async () => {
+      // Vorbereitung
+      setStatus(FRESH);
+      const router = await renderAt("/onboarding", { real: ["onboarding"] });
+
+      // Aktion
+      await fireEvent.press(screen.getByRole("button", { name: "Let's go" }));
+      await flush();
+
+      // Erwartung
+      expect(router).toHavePathname("/auth/login");
+      expect(useStore.getState().hasCompletedOnboarding).toBe(true);
+      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+    });
+
+    // Deckt ab: Logout per clearLocalSession (jeder Logout-Weg, auch 401) leitet von jeder geschützten Route um
+    // Ablauf: eingeloggt auf /home bzw. /journal, clearLocalSession aufrufen, Pfad /auth/login
+    it.each(["/home", "/journal"])("clearLocalSession auf %s führt zu /auth/login", async (url) => {
+      setStatus(LOGGED_IN);
+      const router = await renderAt(url);
+
+      await act(async () => clearLocalSession());
+      await flush();
+
+      expect(router).toHavePathname("/auth/login");
+    });
+
+    // Deckt ab: Login per Store-Aktion leitet von jedem Auth-Screen nach /home (Guard, nicht der Screen)
+    // Ablauf: ausgeloggt auf /auth/register bzw. /auth/forgot-password, login() aufrufen, Pfad /home
+    it.each(["/auth/register", "/auth/forgot-password"])("login() auf %s führt zu /home", async (url) => {
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(url);
+
+      await act(async () => useStore.getState().login());
+      await flush();
+
+      expect(router).toHavePathname("/home");
+    });
+  });
+});
+
+// Ticket: Routen-Struktur und Aufbau des Root-Layouts (Variante C)
+describe("Aufbau", () => {
+  const exists = (rel) => fs.existsSync(path.resolve(__dirname, "../../src", rel));
+
+  // Deckt ab: Onboarding liegt unter /onboarding als einzelne Datei, nicht mehr in der Gruppe auf "/"
+  // Ablauf: Dateisystem prüfen
+  it("Onboarding ist src/app/onboarding.jsx, die Gruppe (onboarding) gibt es nicht mehr", () => {
+    expect(exists("app/onboarding.jsx")).toBe(true);
+    expect(exists("app/(onboarding)")).toBe(false);
+  });
+
+  // Deckt ab: Auth-Screens ohne eigenes Gruppen-Layout (Ursache der falschen URL /auth/email-verification)
+  // Ablauf: Dateisystem prüfen
+  it("auth/ hat kein eigenes _layout", () => {
+    expect(exists("app/auth/_layout.jsx")).toBe(false);
+    expect(exists("app/auth/login.jsx")).toBe(true);
+  });
+
+  // Deckt ab: "/" hat eine eigene Index-Route, der alte Türsteher-Helfer ist entfernt
+  // Ablauf: Dateisystem prüfen
+  it("index.jsx existiert, utils/authRedirect.js nicht mehr", () => {
+    expect(exists("app/index.jsx")).toBe(true);
+    expect(exists("utils/authRedirect.js")).toBe(false);
+  });
+
+  // Deckt ab: Root-Layout nutzt Stack.Protected, kein useEffect-Türsteher mehr (kein useSegments, kein router.replace, kein RedirectCover)
+  // Ablauf: Quelltext von src/app/_layout.jsx prüfen
+  it("Root-Layout nutzt Stack.Protected ohne Türsteher", () => {
+    const source = fs.readFileSync(path.join(APP_DIR, "_layout.jsx"), "utf8");
+
+    expect(source).toMatch(/<Stack\.Protected\b/);
+    expect(source).not.toMatch(/useSegments|useRouter|router\.replace|RedirectCover|getAuthRedirect/);
+  });
+});

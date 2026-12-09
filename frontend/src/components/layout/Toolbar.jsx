@@ -45,7 +45,8 @@ export default memo(function Toolbar({ scrollY }) {
   }, [activeScrollY, toolbarHeight]);
 
   const mainTabs = ["/home", "/tasks", "/social", "/profile"];
-  const noBackRoutes = ["/"];
+  // Onboarding ist Einstiegs-Screen ohne Ziel für "Zurück" ("/" rendert nie selbst, index.jsx leitet nur um)
+  const noBackRoutes = ["/onboarding"];
   const isMainTab = mainTabs.includes(pathname);
   const showBackButton = !isMainTab && !noBackRoutes.includes(pathname);
 

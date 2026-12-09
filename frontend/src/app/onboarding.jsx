@@ -2,8 +2,6 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { useRouter } from "expo-router";
-
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import OnboardingItem from "@/components/onboarding/OnboardingItem";
@@ -14,7 +12,6 @@ import useStore from "@/store/useStore";
 
 export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
-  const router = useRouter();
   const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const slidesRef = useRef(null);
@@ -47,10 +44,10 @@ export default function OnboardingScreen() {
         animated: true
       });
     } else {
+      // Kein eigenes Navigieren: der Guard im Root-Layout leitet zum Login um
       completeOnboarding(true);
-      router.replace("/auth/login");
     }
-  }, [currentIndex, width, router, completeOnboarding]);
+  }, [currentIndex, width, completeOnboarding]);
 
   const renderItem = useCallback(({ item }) => <OnboardingItem item={item} />, []);
 
