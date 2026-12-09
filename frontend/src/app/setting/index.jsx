@@ -24,10 +24,10 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn("Logout Fehler: ", error.message);
     } finally {
+      // Kein eigenes Navigieren: der Guard im Root-Layout leitet zum Login um
       clearLocalSession();
-      router.replace("/auth/login");
     }
-  }, [router]);
+  }, []);
 
   const executeAction = useCallback(
     (actionName) => {

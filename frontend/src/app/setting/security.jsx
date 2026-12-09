@@ -2,8 +2,6 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Switch, View } from "react-native";
 
-import { router } from "expo-router";
-
 import { authClient, authErrorKey } from "@/api/client/authClient";
 import { clearLocalSession } from "@/api/client/session";
 import FormError from "@/components/auth/FormError";
@@ -98,9 +96,8 @@ export default function SecurityScreen() {
         setIsDeleting(false);
         return;
       }
-      // Kein setIsDeleting(false) nach Erfolg: der Screen wird durch die Navigation verlassen
+      // Kein setIsDeleting(false) nach Erfolg: der Guard im Root-Layout leitet zum Login um und verlässt den Screen
       clearLocalSession();
-      router.replace("/auth/login");
     } catch (error) {
       console.error("Konto löschen fehlgeschlagen:", error);
       setDeleteError(t("auth:Something went wrong. Please try again."));

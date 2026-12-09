@@ -61,8 +61,8 @@ export default function LoginScreen() {
         return;
       }
 
+      // Kein eigenes Navigieren: der Guard im Root-Layout leitet nach Home um
       useStore.getState().login();
-      router.replace("/home");
     } catch (error) {
       console.error("Login fehlgeschlagen:", error);
       setLoginError(t("Something went wrong. Please try again."));
