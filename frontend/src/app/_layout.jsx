@@ -1,5 +1,5 @@
 import { memo, useEffect } from "react";
-import { Platform, UIManager, View } from "react-native";
+import { Platform, StyleSheet, UIManager, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
@@ -14,7 +14,9 @@ import { queryClient } from "@/api/client/queryClient";
 import { clearLocalSession } from "@/api/client/session";
 import { ErrorFallback } from "@/components/ErrorFallback";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useStoreHydrated } from "@/hooks/useStoreHydrated";
 import useStore from "@/store/useStore";
+import { getAuthRedirect } from "@/utils/authRedirect";
 
 import "@/utils/i18n";
 
@@ -76,17 +78,22 @@ const TopNotchMask = memo(() => {
 });
 TopNotchMask.displayName = "TopNotchMask";
 
+const RedirectCover = () => {
+  const MyTheme = useAppTheme();
+  return <View style={[StyleSheet.absoluteFill, { backgroundColor: MyTheme.background, zIndex: 10000 }]} />;
+};
+
 if (typeof window !== "undefined") {
   window.__TANSTACK_QUERY_CLIENT__ = queryClient;
 }
 
 export default function RootLayout() {
-  const isAppReady = useStore((state) => state.isAppReady);
   const hasCompletedOnboarding = useStore((state) => state.hasCompletedOnboarding);
   const isAuthenticated = useStore((state) => state.isAuthenticated);
 
   const segments = useSegments();
   const router = useRouter();
+  const hasHydrated = useStoreHydrated();
 
   const [loaded, error] = useFonts({
     "Inter-Regular": Inter_400Regular,
@@ -94,12 +101,23 @@ export default function RootLayout() {
     "Inter-Bold": Inter_700Bold
   });
 
+  // Bereit erst, wenn Fonts geladen UND Login-/Onboarding-Status aus AsyncStorage gelesen sind.
+  // Sonst greift der Türsteher mit den Standardwerten und schickt Eingeloggte ins Onboarding.
+  const isReady = (loaded || !!error) && hasHydrated;
+
+  // Ziel des Türstehers schon beim Rendern bestimmen: Solange eine Umleitung aussteht,
+  // zeigt die App weder Splash-Ende noch den falschen Screen (z. B. das Onboarding unter "/").
+  const redirectTarget = isReady
+    ? getAuthRedirect({ segment: segments[0], hasCompletedOnboarding, isAuthenticated })
+    : null;
+  const isRedirecting = redirectTarget !== null;
+
   useEffect(() => {
-    if (loaded || error) {
+    if (isReady && !isRedirecting) {
       SplashScreen.hideAsync();
       useStore.getState().setAppReady(true);
     }
-  }, [loaded, error]);
+  }, [isReady, isRedirecting]);
 
   useEffect(() => {
     const hideNavigationBar = async () => {
@@ -117,6 +135,9 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
+    // Erst nach der Hydration prüfen: sonst überschreibt der gespeicherte Stand das Ergebnis des Checks
+    if (!hasHydrated) return;
+
     // Gespeicherte better-auth-Session prüfen (Konten liegen im eigenen Backend)
     const checkSession = async () => {
       try {
@@ -134,28 +155,16 @@ export default function RootLayout() {
     };
 
     checkSession();
-  }, []);
+  }, [hasHydrated]);
 
   useEffect(() => {
-    if (!isAppReady || (!loaded && !error)) return;
+    if (!redirectTarget) return;
 
-    const segment = segments[0];
+    console.log(`➡️ Türsteher: Leite um zu ${redirectTarget}`);
+    router.replace(redirectTarget);
+  }, [redirectTarget, router]);
 
-    const inAuthGroup = segment === "auth";
-    const inOnboardingGroup = segment === "(onboarding)";
-
-    if (!hasCompletedOnboarding && !inOnboardingGroup) {
-      console.log("➡️ Türsteher: Leite um zu /(onboarding)");
-      router.replace("/(onboarding)");
-    } else if (hasCompletedOnboarding && !isAuthenticated && !inAuthGroup) {
-      console.log("➡️ Türsteher: Leite um zu /auth");
-      router.replace("/auth/login");
-    } else if (hasCompletedOnboarding && isAuthenticated && (inAuthGroup || inOnboardingGroup) && !__DEV__) {
-      router.replace("/(tabs)/home");
-    }
-  }, [isAppReady, error, hasCompletedOnboarding, isAuthenticated, loaded, router, segments]);
-
-  if (!loaded && !error) {
+  if (!isReady) {
     return null;
   }
 
@@ -189,6 +198,9 @@ export default function RootLayout() {
               }}
             />
           </Stack>
+
+          {/* Deckt den Stack ab, bis die Umleitung angekommen ist (Web hat keinen Splash-Screen) */}
+          {isRedirecting && <RedirectCover />}
         </QueryClientProvider>
       </SafeAreaProvider>
     </View>

@@ -20,7 +20,7 @@ const BackButton = memo(
         if (router.canGoBack()) {
           router.back();
         } else {
-          router.replace("/");
+          router.replace("/home");
         }
       }
     }, [onPress, router]);

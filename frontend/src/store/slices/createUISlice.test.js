@@ -53,6 +53,14 @@ describe("createUISlice", () => {
     expect(store.getState().isAuthenticated).toBeTruthy()
   });
 
+  it("should mark onboarding as completed on login", () => {
+    expect(store.getState().hasCompletedOnboarding).toBeFalsy()
+
+    store.getState().login()
+
+    expect(store.getState().hasCompletedOnboarding).toBeTruthy()
+  });
+
   it("should set isAuthenticated to false on logout", () => {
     store.getState().logout()
 

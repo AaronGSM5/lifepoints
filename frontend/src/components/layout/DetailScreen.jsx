@@ -67,7 +67,7 @@ export default function DetailScreen({
             title={notFoundTitle}
             description={notFoundDescription}
             actionTitle={t("back")}
-            onAction={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            onAction={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
           />
         </View>
       );
