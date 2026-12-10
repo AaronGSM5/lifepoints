@@ -1,9 +1,12 @@
+import { QueryClient } from "@tanstack/react-query";
+
 import {
   createActiveRunsQueryOptions,
   createJournalQueryOptions,
   createTaskHistoryQueryOptions,
   runsKeys
 } from "./runsOptions";
+import { getRunSync } from "./runsSync";
 
 const mockApiRequest = jest.fn();
 jest.mock("@/api/client/api", () => ({
@@ -34,6 +37,32 @@ describe("runsOptions", () => {
     expect(options.queryKey).toEqual(runsKeys.active);
     expect(mockApiRequest).toHaveBeenCalledWith("/runs?status=active&limit=100");
     expect(runs).toEqual([expect.objectContaining({ id: task.id, runId: "run-1" })]);
+  });
+
+  // Deckt ab: Ein Task, dessen Abschluss unterwegs ist, kommt beim Nachladen nicht zurück in Today, auch wenn der
+  // Server ihn noch als aktiv führt (sonst ließe er sich ein zweites Mal abschließen)
+  it("leaves out tasks whose completion is pending at the start or the end of the request", async () => {
+    const client = new QueryClient();
+    const otherTask = { ...task, id: "0190a5c4-7d1e-7c3a-9b2e-000000000002" };
+    const laterTask = { ...task, id: "0190a5c4-7d1e-7c3a-9b2e-000000000003" };
+    const sync = getRunSync(client);
+    sync.completing.add(task.id);
+    let respond;
+    mockApiRequest.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+
+    const request = createActiveRunsQueryOptions().queryFn({ client });
+    // Der erste Abschluss ist fertig, ein zweiter beginnt, bevor die (veraltete) Antwort eintrifft
+    sync.completing.delete(task.id);
+    sync.completing.add(laterTask.id);
+    respond({
+      data: [
+        { ...doneRun("run-1"), status: "active" },
+        { ...doneRun("run-2"), status: "active", task: otherTask },
+        { ...doneRun("run-3"), status: "active", task: laterTask }
+      ]
+    });
+
+    expect((await request).map((run) => run.id)).toEqual([otherTask.id]);
   });
 
   // Deckt ab: das Journal lädt seitenweise per Cursor

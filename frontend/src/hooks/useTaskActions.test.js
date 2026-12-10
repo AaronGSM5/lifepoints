@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
 
 import { runsKeys } from "@/api/runs/runsOptions";
+import { getRunSync } from "@/api/runs/runsSync";
 import { useTaskActions } from "@/hooks/useTaskActions";
 import useStore from "@/store/useStore";
 
@@ -247,6 +248,73 @@ describe("useTaskActions", () => {
       complete: true,
       completionRef: completed.completionRef
     });
+  });
+
+  // Deckt ab: Doppeltipp auf „Erledigt“. Solange der erste Abschluss unterwegs ist, gibt es keinen zweiten
+  // (sonst Insta-Abschluss nach run_not_active und doppelte LP)
+  it("ignores a second completion of the same task while the first is pending", async () => {
+    const complete = deferred();
+    mockCompleteRun.mockReturnValueOnce(complete.promise);
+    queryClient.setQueryData(runsKeys.active, [activeRun]);
+    const { result } = await renderActions();
+
+    let first;
+    let second;
+    await act(async () => {
+      first = result.current.completeTask(activeRun);
+      second = result.current.completeTask(activeRun);
+    });
+
+    expect(first).toMatchObject({ completionRef: expect.any(String) });
+    expect(second).toBeNull();
+    expect(mockCompleteRun).toHaveBeenCalledTimes(1);
+    expect(mockStartRun).not.toHaveBeenCalled();
+
+    await act(async () => complete.resolve({ run: { id: "run-1" } }));
+    // Nach dem Abschluss ist der Task wieder abschließbar (z. B. erneut über den Katalog)
+    await act(async () => {
+      second = result.current.completeTask(serverTask);
+    });
+    expect(second).toMatchObject({ completionRef: expect.any(String) });
+  });
+
+  // Deckt ab: Der Erfolgsscreen zeigt den Platzhalter, solange der Abschluss noch auf die Run-ID des Starts wartet
+  // (noch keine Mutation im Cache), und weiß danach, dass nichts mehr kommt
+  it("registers the completion ref until the completion has been sent", async () => {
+    const start = deferred();
+    mockStartRun.mockReturnValueOnce(start.promise);
+    const { result } = await renderActions();
+    const { pendingCompletions } = getRunSync(queryClient);
+
+    await act(async () => result.current.trackTask(serverTask));
+    let completed;
+    await act(async () => {
+      completed = result.current.completeTask(serverTask.id);
+    });
+    expect(pendingCompletions.has(completed.completionRef)).toBe(true);
+
+    await act(async () => start.resolve({ run: { id: "run-9" }, reward: null }));
+
+    expect(mockCompleteRun).toHaveBeenCalledWith({ runId: "run-9", completionRef: completed.completionRef });
+    expect(pendingCompletions.has(completed.completionRef)).toBe(false);
+  });
+
+  // Fehlgeschlagener Abschluss: der Task wird freigegeben, bevor nachgeladen wird, damit er wieder in Today steht
+  it("releases the task before reloading when the completion fails", async () => {
+    queryClient.setQueryData(runsKeys.active, [activeRun]);
+    mockCompleteRun.mockRejectedValue({ status: 500, code: "internal_error" });
+    const releasedOnReload = [];
+    queryClient.invalidateQueries.mockImplementation(() => {
+      releasedOnReload.push(!getRunSync(queryClient).completing.has(serverTask.id));
+      return Promise.resolve();
+    });
+    const { result } = await renderActions();
+
+    await act(async () => {
+      result.current.completeTask(serverTask.id);
+    });
+
+    expect(releasedOnReload).toEqual([true]);
   });
 
   it("returns null for unknown ids and ids that are no UUID", async () => {

@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { mapActiveRun, mapDoneRun } from "./runsMappers";
+import { getRunSync } from "./runsSync";
 import { apiRequest } from "../client/api";
 
 export const runsKeys = {
@@ -15,13 +16,20 @@ export const runsKeys = {
 
 const JOURNAL_PAGE_SIZE = 20;
 
-// GET /runs?status=active: laufende Tasks (Today-Tab)
+// GET /runs?status=active: laufende Tasks (Today-Tab).
+// Tasks, deren Abschluss beim Start oder beim Eintreffen der Antwort unterwegs war, fehlen in der Liste:
+// Der Server führt sie dann womöglich noch als aktiv, sie stünden sonst wieder in Today und ließen sich
+// ein zweites Mal abschließen (doppelte LP).
 export const createActiveRunsQueryOptions = () =>
   queryOptions({
     queryKey: runsKeys.active,
-    queryFn: async () => {
+    queryFn: async ({ client } = {}) => {
+      const completing = client ? getRunSync(client).completing : new Set();
+      const completingAtStart = new Set(completing);
       const page = await apiRequest("/runs?status=active&limit=100");
-      return (page?.data || []).map(mapActiveRun);
+      return (page?.data || [])
+        .map(mapActiveRun)
+        .filter((run) => !completingAtStart.has(String(run.id)) && !completing.has(String(run.id)));
     }
   });
 

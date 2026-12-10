@@ -93,12 +93,17 @@ export const useTaskActions = () => {
 
       const key = String(task.id);
       const sync = getRunSync(queryClient);
+      // Abschluss für diesen Task schon unterwegs (Doppeltipp): kein zweiter Abschluss, keine doppelten LP
+      if (sync.completing.has(key)) return null;
       const completionRef = createCompletionRef();
       sync.completing.add(key);
+      sync.pendingCompletions.add(completionRef);
       setActiveRuns((runs) => runs?.filter((run) => String(run.id) !== key));
 
       const onError = (error) => {
         warn("abschließen")(error);
+        // Erst freigeben, dann nachladen: Das Nachladen soll den Task wieder in Today zeigen
+        sync.completing.delete(key);
         refreshActiveRuns();
       };
       // Ohne bekannte Run-ID (Insta-Track, Start fehlgeschlagen): der Server schließt einen aktiven Durchlauf ab
@@ -116,7 +121,10 @@ export const useTaskActions = () => {
       const runIdReady = activeRun?.runId
         ? Promise.resolve(activeRun.runId)
         : (sync.pendingStarts.get(key) ?? Promise.resolve(null));
-      runIdReady.then(completeWith).finally(() => sync.completing.delete(key));
+      runIdReady.then(completeWith).finally(() => {
+        sync.completing.delete(key);
+        sync.pendingCompletions.delete(completionRef);
+      });
 
       return { ...task, completionRef };
     },

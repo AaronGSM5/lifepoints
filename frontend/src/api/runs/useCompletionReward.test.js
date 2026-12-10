@@ -3,6 +3,7 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
+import { getRunSync } from "@/api/runs/runsSync";
 import { useCompletionReward } from "@/api/runs/useCompletionReward";
 import { useCompleteRun, useStartRun } from "@/api/runs/useRunMutations";
 
@@ -54,6 +55,8 @@ describe("useCompletionReward", () => {
   it("is pending until the server answers, then returns the awarded LP incl. bonus", async () => {
     let resolveRequest;
     mockApiRequest.mockReturnValue(new Promise((resolve) => (resolveRequest = resolve)));
+    // useTaskActions meldet den Abschluss an, bevor es zum Erfolgsscreen geht
+    getRunSync(queryClient).pendingCompletions.add("ref-1");
     const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
 
     expect(result.current.reward).toEqual({ status: "pending", lifepoints: null });
@@ -71,6 +74,7 @@ describe("useCompletionReward", () => {
   // Deckt ab: nur der eigene Abschluss zählt, nicht das Starten eines Tasks oder ein anderer Abschluss
   it("ignores other completions and plain starts", async () => {
     mockApiRequest.mockResolvedValue(rewardResult(50));
+    getRunSync(queryClient).pendingCompletions.add("ref-1");
     const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
 
     await act(async () => {
@@ -79,6 +83,14 @@ describe("useCompletionReward", () => {
     });
 
     expect(result.current.reward).toEqual({ status: "pending", lifepoints: null });
+  });
+
+  // Deckt ab: Neuladen des Erfolgsscreens im Web, App-Neustart oder Deep-Link. Ohne Mutation und ohne laufenden
+  // Abschluss bleibt der Platzhalter nicht für immer stehen.
+  it("is unknown when no completion with this ref is pending or cached", async () => {
+    const { result } = await renderHook(() => useCompletionReward("ref-from-url"), { wrapper });
+
+    expect(result.current).toEqual({ status: "unknown", lifepoints: null });
   });
 
   // Abgelaufene Run-ID: erst Fehler, dann Insta-Abschluss mit derselben Kennung; der letzte Versuch zählt

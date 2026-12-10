@@ -1,6 +1,8 @@
 import { useRef } from "react";
 
-import { useMutationState } from "@tanstack/react-query";
+import { useMutationState, useQueryClient } from "@tanstack/react-query";
+
+import { getRunSync } from "./runsSync";
 
 // Mutation-Keys aus useRunMutations: ["runs", "start"] (mit complete: true) und ["runs", "complete"]
 const isCompletion = (mutation) => {
@@ -9,12 +11,16 @@ const isCompletion = (mutation) => {
 };
 
 const PENDING = { status: "pending", lifepoints: null };
+// Kein Abschluss zu diesem completionRef bekannt (Neuladen im Web, App-Neustart, Deep-Link): kein Platzhalter,
+// der nie verschwindet, sondern ein neutraler Zustand ohne Punkte
+const UNKNOWN = { status: "unknown", lifepoints: null };
 
 // Belohnung eines Abschlusses (useTaskActions → completionRef) aus dem Mutation-Cache.
 // Gibt es mehrere Versuche (abgelaufene Run-ID → Insta-Abschluss), zählt der letzte.
-// status: "pending" | "success" | "error"; lifepoints nur bei Erfolg, errorCode nur bei Fehler
+// status: "pending" | "success" | "error" | "unknown"; lifepoints nur bei Erfolg, errorCode nur bei Fehler
 // (z. B. daily_task_limit_reached, wenn der Server den Abschluss wegen des Tageslimits ablehnt).
 export const useCompletionReward = (completionRef) => {
+  const queryClient = useQueryClient();
   const attempts = useMutationState({
     filters: {
       predicate: (mutation) =>
@@ -37,6 +43,7 @@ export const useCompletionReward = (completionRef) => {
   if (latest) lastSeen.current.value = latest;
 
   if (!completionRef) return null;
-  // Noch keine Mutation im Cache: der Aufruf ist gerade erst unterwegs
-  return lastSeen.current.value ?? PENDING;
+  if (lastSeen.current.value) return lastSeen.current.value;
+  // Noch keine Mutation im Cache: Platzhalter nur, wenn dieser Abschluss in dieser Sitzung noch unterwegs ist
+  return getRunSync(queryClient).pendingCompletions.has(completionRef) ? PENDING : UNKNOWN;
 };

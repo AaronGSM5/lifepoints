@@ -46,6 +46,18 @@ describe("TaskCompletedScreen", () => {
     expect(screen.queryByTestId("reward-skeleton")).toBeNull();
   });
 
+  // Deckt ab: Neuladen im Web, App-Neustart oder Deep-Link. Kein Platzhalter, der nie verschwindet, kein Fehler.
+  it("shows neither a placeholder nor points when the completion is unknown", async () => {
+    useCompletionReward.mockReturnValue({ status: "unknown", lifepoints: null });
+
+    await render(<TaskCompletedScreen />);
+
+    expect(screen.queryByTestId("reward-skeleton")).toBeNull();
+    expect(screen.queryByTestId("lp-reward")).toBeNull();
+    expect(screen.getByText("Task Complete!")).toBeTruthy();
+    expect(screen.queryByText("Not counted")).toBeNull();
+  });
+
   it("shows no points when the completion failed", async () => {
     useCompletionReward.mockReturnValue({ status: "error", lifepoints: null });
 
