@@ -55,4 +55,37 @@ describe("TaskCompletedScreen", () => {
     expect(screen.queryByTestId("reward-skeleton")).toBeNull();
     expect(screen.getByText("Bed Boost")).toBeTruthy();
   });
+
+  // Deckt ab: Ablehnung wegen Tageslimit zeigt den Grund statt „Aufgabe erledigt!“ ohne Punkte
+  it.each([
+    ["daily_task_limit_reached", "You have already completed this task 3 times today. It will count again tomorrow."],
+    ["daily_limit_reached", "You have reached today's limit of 30 completed tasks. It will count again tomorrow."]
+  ])("explains a rejection with %s", async (errorCode, message) => {
+    useCompletionReward.mockReturnValue({ status: "error", lifepoints: null, errorCode });
+
+    await render(<TaskCompletedScreen />);
+
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByText("Not counted")).toBeTruthy();
+    expect(screen.queryByText("Task Complete!")).toBeNull();
+    expect(screen.queryByTestId("lp-reward")).toBeNull();
+  });
+
+  it("shows a generic message for other errors", async () => {
+    useCompletionReward.mockReturnValue({ status: "error", lifepoints: null, errorCode: "internal_error" });
+
+    await render(<TaskCompletedScreen />);
+
+    expect(screen.getByText("Your completion could not be saved. Please try again.")).toBeTruthy();
+  });
+
+  it("shows no error message on success", async () => {
+    useCompletionReward.mockReturnValue({ status: "success", lifepoints: 90 });
+
+    await render(<TaskCompletedScreen />);
+
+    expect(screen.getByText("Task Complete!")).toBeTruthy();
+    expect(screen.queryByText("Not counted")).toBeNull();
+    expect(screen.queryByText("Your completion could not be saved. Please try again.")).toBeNull();
+  });
 });

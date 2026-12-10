@@ -100,6 +100,28 @@ describe("useCompletionReward", () => {
     await waitFor(() => expect(result.current.reward).toEqual({ status: "success", lifepoints: 75 }));
   });
 
+  // Tageslimit: der Erfolgsscreen braucht den Code, um den Grund anzuzeigen
+  it("returns the error code of a rejected completion", async () => {
+    mockApiRequest.mockRejectedValue(
+      Object.assign(new Error("daily_task_limit_reached"), { status: 429, code: "daily_task_limit_reached" })
+    );
+    const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
+
+    await act(async () => {
+      await result.current.start
+        .mutateAsync({ taskId: "task-1", complete: true, completionRef: "ref-1" })
+        .catch(() => {});
+    });
+
+    await waitFor(() =>
+      expect(result.current.reward).toEqual({
+        status: "error",
+        lifepoints: null,
+        errorCode: "daily_task_limit_reached"
+      })
+    );
+  });
+
   // TanStack räumt Mutationen ohne Beobachter nach gcTime weg; der Erfolgsscreen ist dann evtl. noch offen
   it("keeps the last known reward when the mutation is garbage collected", async () => {
     mockApiRequest.mockResolvedValue(rewardResult(60));

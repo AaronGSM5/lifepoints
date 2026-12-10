@@ -12,7 +12,8 @@ const PENDING = { status: "pending", lifepoints: null };
 
 // Belohnung eines Abschlusses (useTaskActions → completionRef) aus dem Mutation-Cache.
 // Gibt es mehrere Versuche (abgelaufene Run-ID → Insta-Abschluss), zählt der letzte.
-// status: "pending" | "success" | "error"; lifepoints nur bei Erfolg.
+// status: "pending" | "success" | "error"; lifepoints nur bei Erfolg, errorCode nur bei Fehler
+// (z. B. daily_task_limit_reached, wenn der Server den Abschluss wegen des Tageslimits ablehnt).
 export const useCompletionReward = (completionRef) => {
   const attempts = useMutationState({
     filters: {
@@ -21,7 +22,8 @@ export const useCompletionReward = (completionRef) => {
     },
     select: (mutation) => ({
       status: mutation.state.status,
-      lifepoints: mutation.state.data?.reward?.lifepoints ?? null
+      lifepoints: mutation.state.data?.reward?.lifepoints ?? null,
+      errorCode: mutation.state.error?.code
     })
   });
 

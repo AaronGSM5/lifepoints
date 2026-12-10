@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useCompletionReward } from "@/api/runs/useCompletionReward";
+import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import AnimatedLpReward from "@/components/ui/AnimatedLpReward";
@@ -17,6 +18,14 @@ import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
 
+// Abgelehnter Abschluss (POST /runs bzw. /runs/:id/complete) → Text. Ohne Hinweis sähe der Nutzer
+// „Aufgabe erledigt!“ ohne Punkte und wüsste nicht, warum. Limits: backend/src/modules/runs/rules.ts
+const COMPLETION_ERRORS = {
+  daily_task_limit_reached: "You have already completed this task 3 times today. It will count again tomorrow.",
+  daily_limit_reached: "You have reached today's limit of 30 completed tasks. It will count again tomorrow."
+};
+const FALLBACK_COMPLETION_ERROR = "Your completion could not be saved. Please try again.";
+
 export default function TaskCompletedScreen() {
   const router = useRouter();
   const MyTheme = useAppTheme();
@@ -25,6 +34,7 @@ export default function TaskCompletedScreen() {
   const { title = t("Task Complete!"), completionRef, redirectUrl = "/(tabs)/tasks" } = useLocalSearchParams();
   // Gutgeschriebene LP aus der Antwort des Servers (inkl. Bonus beim ersten Abschluss), nicht die Basispunkte
   const reward = useCompletionReward(completionRef);
+  const isRejected = reward?.status === "error";
 
   const [isSheetVisible, setIsSheetVisible] = useState(true);
 
@@ -44,18 +54,28 @@ export default function TaskCompletedScreen() {
     >
       <View style={styles.container}>
         <View style={styles.content}>
-          <View style={[styles.iconWrapper, { backgroundColor: addOpacity(MyTheme.success, 0.15) }]}>
-            <Icon name="checkmark" size={40} color={MyTheme.success} />
+          {/* Abgelehnt: kein grüner Haken und kein „Aufgabe erledigt!“, der Server hat nichts gutgeschrieben */}
+          <View
+            style={[
+              styles.iconWrapper,
+              { backgroundColor: addOpacity(isRejected ? MyTheme.error : MyTheme.success, 0.15) }
+            ]}
+          >
+            <Icon
+              name={isRejected ? "infoCircle" : "checkmark"}
+              size={40}
+              color={isRejected ? MyTheme.error : MyTheme.success}
+            />
           </View>
 
           <AppText type="h1" style={styles.title}>
-            {t("Task Complete!")}
+            {isRejected ? t("Not counted") : t("Task Complete!")}
           </AppText>
 
           <AppText type="title" style={styles.title}>
             {title}
           </AppText>
-          {/* Server antwortet noch: Platzhalter. Fehler: keine Punkte anzeigen, der Server hat nichts vergeben. */}
+          {/* Server antwortet noch: Platzhalter. Fehler: keine Punkte, stattdessen der Grund. */}
           {reward?.status === "pending" && (
             <View testID="reward-skeleton" style={styles.rewardSkeleton}>
               <AppSkeleton width={96} height={35} />
@@ -63,6 +83,11 @@ export default function TaskCompletedScreen() {
           )}
           {reward?.status === "success" && reward.lifepoints != null && (
             <AnimatedLpReward points={reward.lifepoints} />
+          )}
+          {isRejected && (
+            <View style={styles.errorMessage}>
+              <FormError message={t(COMPLETION_ERRORS[reward.errorCode] || FALLBACK_COMPLETION_ERROR)} />
+            </View>
           )}
         </View>
         <ScreenFooter>
@@ -97,6 +122,10 @@ const styles = StyleSheet.create({
   },
   rewardSkeleton: {
     alignItems: "center"
+  },
+  errorMessage: {
+    alignItems: "center",
+    paddingHorizontal: Spacing.md
   },
   badge: {
     flexDirection: "row",
