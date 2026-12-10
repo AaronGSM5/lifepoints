@@ -44,5 +44,8 @@
   "Not interested": "Interessiert mich nicht",
   "Report post": "Beitrag melden",
   "Block user": "Nutzer blockieren",
-  "Coming Soon": "Demnächst"
+  "Coming Soon": "Demnächst",
+  "Posts could not be loaded.": "Posts konnten nicht geladen werden.",
+  "Your post is being checked and will be visible to others shortly.": "Dein Post wird geprüft und ist gleich für andere sichtbar.",
+  "This post is not visible to others.": "Dieser Post ist für andere nicht sichtbar."
 }

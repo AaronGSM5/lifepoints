@@ -68,7 +68,6 @@ const useStore = create(
         },
         partialize: (state) => ({
           profile: state.profile,
-          myPosts: state.myPosts,
           hasCompletedOnboarding: state.hasCompletedOnboarding,
           isAuthenticated: state.isAuthenticated,
           showInstaTrackingModal: state.showInstaTrackingModal

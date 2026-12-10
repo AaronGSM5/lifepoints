@@ -11,7 +11,7 @@ import AppImage from "../ui/AppImage";
 import AppText from "../ui/AppText";
 import BaseCard from "../ui/BaseCard";
 
-const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
+const MediaUploader = memo(({ media, setMedia, pickMedia }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("post");
@@ -27,7 +27,7 @@ const MediaUploader = memo(({ isPublic, media, setMedia, pickMedia }) => {
           <View style={styles.placeholderContent}>
             <Icon name="camera" size={32} color={MyTheme.textMuted} />
             <AppText style={{ color: MyTheme.textMuted, marginTop: Spacing.sm }}>
-              {isPublic ? t("Upload photo (Required)") : t("Upload photo (Optional)")}
+              {t("Upload photo (Required)")}
             </AppText>
           </View>
         )}

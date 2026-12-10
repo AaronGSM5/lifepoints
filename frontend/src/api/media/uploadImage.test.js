@@ -1,0 +1,104 @@
+import { Platform } from "react-native";
+
+import { getImageContentType, uploadImage } from "./uploadImage";
+
+const mockApiRequest = jest.fn();
+jest.mock("@/api/client/api", () => ({
+  apiRequest: (...args) => mockApiRequest(...args)
+}));
+
+const uploadResponse = {
+  mediaId: "media-1",
+  upload: { url: "http://localhost:9000/lifepoints-media", fields: { key: "uploads/media-1", "Content-Type": "image/jpeg", Policy: "abc" } },
+  maxBytes: 10 * 1024 * 1024,
+  expiresAt: "2026-12-10T10:00:00.000Z"
+};
+
+describe("getImageContentType", () => {
+  it.each([
+    [{ uri: "file:///a.jpg", mimeType: "image/jpeg" }, "image/jpeg"],
+    [{ uri: "file:///a", mimeType: "image/jpg" }, "image/jpeg"],
+    [{ uri: "file:///a.PNG" }, "image/png"],
+    [{ uri: "data:image/webp;base64,AAAA" }, "image/webp"],
+    [{ uri: "file:///a.heic", mimeType: "image/heic" }, null],
+    [{ uri: "blob:http://localhost/123" }, null]
+  ])("detects the content type of %o", (image, expected) => {
+    expect(getImageContentType(image)).toBe(expected);
+  });
+});
+
+describe("uploadImage", () => {
+  const originalFetch = global.fetch;
+  const originalOS = Platform.OS;
+  let appended;
+
+  beforeEach(() => {
+    mockApiRequest.mockReset();
+    mockApiRequest.mockResolvedValue(uploadResponse);
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 204 });
+    appended = [];
+    jest.spyOn(global.FormData.prototype, "append").mockImplementation((...args) => appended.push(args));
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    Platform.OS = originalOS;
+    jest.restoreAllMocks();
+  });
+
+  // Deckt ab: signierter Upload wie vom Backend verlangt (alle Felder, zuletzt die Datei), Ergebnis ist die mediaId
+  it("requests a signed upload and posts all fields and then the file to the storage", async () => {
+    Platform.OS = "ios";
+
+    const mediaId = await uploadImage({ uri: "file:///photo.jpg", mimeType: "image/jpeg", fileSize: 1000 }, "post");
+
+    expect(mediaId).toBe("media-1");
+    expect(mockApiRequest).toHaveBeenCalledWith("/media/uploads", {
+      method: "POST",
+      body: JSON.stringify({ purpose: "post", contentType: "image/jpeg" })
+    });
+    expect(appended.map(([key]) => key)).toEqual(["key", "Content-Type", "Policy", "file"]);
+    expect(appended[3][1]).toEqual({ uri: "file:///photo.jpg", name: "upload.jpeg", type: "image/jpeg" });
+    expect(global.fetch).toHaveBeenCalledWith(uploadResponse.upload.url, { method: "POST", body: expect.any(FormData) });
+  });
+
+  it("sends the file as a blob on the web", async () => {
+    Platform.OS = "web";
+    const blob = { size: 1000 };
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ blob: () => Promise.resolve(blob) })
+      .mockResolvedValueOnce({ ok: true, status: 204 });
+
+    await uploadImage({ uri: "blob:http://localhost:8081/1", mimeType: "image/png" }, "post");
+
+    expect(global.fetch).toHaveBeenNthCalledWith(1, "blob:http://localhost:8081/1");
+    expect(appended[3]).toEqual(["file", blob, "upload.png"]);
+  });
+
+  it("rejects unsupported formats before asking the server", async () => {
+    await expect(uploadImage({ uri: "file:///a.heic", mimeType: "image/heic" }, "post")).rejects.toMatchObject({
+      code: "unsupported_image_type"
+    });
+    expect(mockApiRequest).not.toHaveBeenCalled();
+  });
+
+  it("rejects images above the size limit of the server", async () => {
+    await expect(
+      uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: 11 * 1024 * 1024 }, "post")
+    ).rejects.toMatchObject({ code: "image_too_large" });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the storage rejects the upload", () => Promise.resolve({ ok: false, status: 403 })],
+    ["the network fails", () => Promise.reject(new TypeError("Network request failed"))]
+  ])("reports upload_failed when %s", async (_name, fetchResult) => {
+    Platform.OS = "ios";
+    global.fetch = jest.fn(fetchResult);
+
+    await expect(uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg" }, "post")).rejects.toMatchObject({
+      code: "upload_failed"
+    });
+  });
+});

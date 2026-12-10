@@ -44,5 +44,8 @@
   "Not interested": "Not interested",
   "Report post": "Report post",
   "Block user": "Block user",
-  "Coming Soon": "Coming Soon"
+  "Coming Soon": "Coming Soon",
+  "Posts could not be loaded.": "Posts could not be loaded.",
+  "Your post is being checked and will be visible to others shortly.": "Your post is being checked and will be visible to others shortly.",
+  "This post is not visible to others.": "This post is not visible to others."
 }

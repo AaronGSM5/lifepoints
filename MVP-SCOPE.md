@@ -16,8 +16,8 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
 | Belohnung | LP, XP, Level, LevelUp-Modal, LP-Anzeige im Toolbar |
 | Quests | Daily/Weekly-Quests im QuestModal aus `GET /quests` (Fortschritt und Reset vom Server), Einlösen über `POST /quests/:id/claim`. Nur Quests mit automatischem Trigger (`TASK_COMPLETED`) |
-| Home-Feed | Bild-Posts, Aktionsleiste „Herz + Like-Zahl“ links und „Teilen“ rechts, eigene Posts zuerst |
-| Post erstellen | Bild + Beschreibung + ein in den letzten 24 h erledigter Task |
+| Home-Feed | Bild-Posts aus `GET /feed` (eigene und gefolgte) oben, Mock-Posts darunter; Aktionsleiste „Herz + Like-Zahl“ links und „Teilen“ rechts |
+| Post erstellen | Bild + Beschreibung + ein in den letzten 24 h erledigter Task; immer öffentlich (kein Schalter), gespeichert über `POST /posts` |
 | Social | „Freunde“: einseitig folgen, Live-Suche (Teil von Name oder Benutzername), Vorschläge, Einladen-Karte (nur hier, nicht im Profil) |
 | Profil | Header (Avatar, Name, Level/XP), Journal, Profil bearbeiten |
 | Settings | Profil, Sicherheit, Sprache, Hilfe, Datenschutz, AGB, Logout |
@@ -37,6 +37,7 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 - QuestModal lädt die Quests beim Öffnen aus `GET /quests` (Ladezustand, Fehler mit „Erneut versuchen“); Fortschritt sowie Daily- und Weekly-Reset (Kalender des Users) bestimmt der Server. Einlösen über `POST /quests/:id/claim` schreibt den neuen Fortschritt sofort in den `GET /me`-Cache; nach jedem Task-Abschluss lädt die App die Quests neu. Den lokalen Quest-Slice gibt es nicht mehr.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
+- Eigene Posts liegen auf dem Server: Bild per signiertem Direkt-Upload (`POST /media/uploads`), dann `POST /posts` mit dem erledigten Durchlauf (`taskRunId`). Bis der worker das Bild geprüft hat, sieht nur der Autor den Post mit Hinweis; der Feed lädt so lange alle 5 s nach. `myPosts` im Store gibt es nicht mehr.
 - Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
 
 ## Backend für den MVP (Branch `mvp-backend`)
@@ -63,12 +64,13 @@ Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt)
 | Today, Journal, Task-Historie | `GET /runs?status=active`, `GET /runs?status=done` (mit `taskId`) |
 | Quests (QuestModal) | `GET /quests`, `POST /quests/:id/claim` |
 | Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
+| Home-Feed, Post erstellen | `GET /feed`, `POST /media/uploads` (+ Direkt-Upload), `POST /posts` |
 
-Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads`).
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes (zählen nur lokal), Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads` mit `purpose: "avatar"`).
 
 ## Bekannte Restpunkte
 
-- Freunde-Vorschläge und Feed basieren noch auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`), obwohl die Endpunkte existieren.
+- Freunde-Vorschläge basieren noch auf Mock-Daten (`mocks/PublicProfile.js`); unter den echten Posts zeigt der Feed weiter die Mock-Posts aus `mocks/FeedData.js`.
 - Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).

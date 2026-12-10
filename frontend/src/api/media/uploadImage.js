@@ -1,0 +1,59 @@
+import { Platform } from "react-native";
+
+import { apiRequest } from "../client/api";
+
+// Bildtypen, die das Backend annimmt (backend/src/contracts/media.ts, ImageContentType)
+const CONTENT_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const ALLOWED = new Set(Object.values(CONTENT_TYPES));
+
+// Fehler mit `code` wie bei apiRequest, damit Screens ihn per Code übersetzen können
+const uploadError = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
+
+// Content-Type eines gewählten Bildes: aus dem Picker (mimeType), sonst aus Data-URI oder Dateiendung
+export const getImageContentType = ({ uri, mimeType } = {}) => {
+  const fromPicker = mimeType === "image/jpg" ? "image/jpeg" : mimeType;
+  if (fromPicker) return ALLOWED.has(fromPicker) ? fromPicker : null;
+  const dataUri = /^data:(image\/[a-z]+);/i.exec(uri || "");
+  if (dataUri) return getImageContentType({ mimeType: dataUri[1].toLowerCase() });
+  const extension = /\.([a-z0-9]+)(?:\?.*)?$/i.exec(uri || "")?.[1]?.toLowerCase();
+  return CONTENT_TYPES[extension] ?? null;
+};
+
+// Dateiteil für das multipart-Formular: im Web als Blob, auf dem Gerät als { uri, name, type }
+const toFilePart = async (uri, contentType) => {
+  const name = `upload.${contentType.split("/")[1]}`;
+  if (Platform.OS === "web") {
+    // Lokale Blob-/Data-URI des Pickers lesen, kein Backend-Aufruf
+    const blob = await (await fetch(uri)).blob();
+    return [blob, name];
+  }
+  return [{ uri, name, type: contentType }];
+};
+
+// Signierter Direkt-Upload: POST /media/uploads liefert URL und Felder, danach multipart-POST an den Speicher
+// (alle Felder, zuletzt die Datei). Gibt die mediaId für POST /posts bzw. PATCH /me zurück.
+// Der Upload geht direkt an den Speicher (S3/RustFS), nicht an die API; deshalb fetch statt apiRequest.
+export const uploadImage = async ({ uri, mimeType, fileSize }, purpose) => {
+  const contentType = getImageContentType({ uri, mimeType });
+  if (!contentType) throw uploadError("unsupported_image_type");
+
+  const { mediaId, upload, maxBytes } = await apiRequest("/media/uploads", {
+    method: "POST",
+    body: JSON.stringify({ purpose, contentType })
+  });
+  if (fileSize && maxBytes && fileSize > maxBytes) throw uploadError("image_too_large");
+
+  const formData = new FormData();
+  Object.entries(upload.fields || {}).forEach(([key, value]) => formData.append(key, value));
+  formData.append("file", ...(await toFilePart(uri, contentType)));
+
+  let response;
+  try {
+    response = await fetch(upload.url, { method: "POST", body: formData });
+  } catch (error) {
+    throw uploadError("upload_failed", { cause: error });
+  }
+  // Abgelehnt (z. B. Signatur abgelaufen, Datei größer als erlaubt): S3 antwortet mit 4xx
+  if (!response.ok) throw uploadError("upload_failed", { status: response.status });
+  return mediaId;
+};
