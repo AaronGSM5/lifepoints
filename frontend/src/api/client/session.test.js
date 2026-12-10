@@ -23,9 +23,6 @@ const seedAccount = () => {
       name: "Mira",
       username: "mira.lp",
       avatar: "file:///mira.jpg",
-      profileLp: 420,
-      profileXp: 80,
-      level: 5,
       friends: ["user-2"],
       hasSeenNotificationPrompt: true,
       pushToken: "ExponentPushToken[abc]"
@@ -124,7 +121,7 @@ describe("clearLocalSession", () => {
     seedAccount();
     // persist schreibt asynchron; rehydrate liest den Speicher und wartet so, bis der Stand von Konto A dort liegt
     await useStore.persist.rehydrate();
-    expect((await readPersisted()).profile.profileLp).toBe(420);
+    expect((await readPersisted()).profile.username).toBe("mira.lp");
 
     clearLocalSession();
 

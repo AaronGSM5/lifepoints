@@ -37,7 +37,7 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 - QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
-- Profil und Journal nutzen `useProfileView`: Fortschritt aus dem Store, Stammdaten aus `GET /me`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
+- Profil und Journal nutzen `useProfileView`: Fortschritt (Level, XP) und Stammdaten aus `GET /me`, das Journal noch aus dem Store. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
 
 ## Backend für den MVP (Branch `mvp-backend`)
 
@@ -67,6 +67,5 @@ Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed,
 ## Bekannte Restpunkte
 
 - Freunde-Vorschläge und Feed basieren noch auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`), obwohl die Endpunkte existieren.
-- Quests rechnet die App beim Abschluss weiterhin lokal; ihre LP gibt es erst, wenn `GET /quests` und `POST /quests/:id/claim` angebunden sind.
+- Quest-Fortschritt rechnet die App beim Abschluss weiterhin lokal. Einlösen vermerkt die Quest nur als eingelöst und gibt derzeit **keine LP**; die gibt es erst, wenn `GET /quests` und `POST /quests/:id/claim` angebunden sind.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
-- Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).

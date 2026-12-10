@@ -23,30 +23,29 @@ const RUN_GONE = new Set(["run_not_found", "run_not_active"]);
 
 // Tracken und Abschließen von Tasks: Der Store aktualisiert Today, Journal und Quests sofort,
 // der Durchlauf geht ans Backend (POST /runs). LP, XP und Level vergibt der Server (useRunMutations).
+// Folgeschritte (Run-ID merken, Ersatz-Abschluss) hängen am Promise von mutateAsync, nicht an den
+// Callbacks von mutate(): Die laufen nicht mehr, sobald der Screen weg ist (z. B. Task-Detail nach
+// router.replace/back), und der Abschluss käme dann nie beim Server an.
 export const useTaskActions = () => {
   const trackTaskLocal = useStore((state) => state.trackTask);
   const completeTaskLocal = useStore((state) => state.completeTask);
   const setTaskRunId = useStore((state) => state.setTaskRunId);
-  const { mutate: startRun } = useStartRun();
-  const { mutate: completeRun } = useCompleteRun();
+  const { mutateAsync: startRun } = useStartRun();
+  const { mutateAsync: completeRun } = useCompleteRun();
 
   const trackTask = useCallback(
     (task) => {
       trackTaskLocal(task);
       const taskId = task?.id;
       if (!isServerId(taskId)) return;
-      startRun(
-        { taskId },
-        {
-          onSuccess: (result) => setTaskRunId(taskId, result.run.id),
-          onError: (error) => {
-            if (error?.code !== "task_already_active") return warn("starten")(error);
-            findActiveRunId(taskId)
-              .then((runId) => runId && setTaskRunId(taskId, runId))
-              .catch(warn("starten"));
-          }
-        }
-      );
+      startRun({ taskId })
+        .then((result) => setTaskRunId(taskId, result.run.id))
+        .catch((error) => {
+          if (error?.code !== "task_already_active") return warn("starten")(error);
+          return findActiveRunId(taskId)
+            .then((runId) => runId && setTaskRunId(taskId, runId))
+            .catch(warn("starten"));
+        });
     },
     [trackTaskLocal, startRun, setTaskRunId]
   );
@@ -64,14 +63,11 @@ export const useTaskActions = () => {
       // bereits aktiven Durchlauf ab oder legt direkt einen erledigten an (kein 409 mehr).
       const completionRef = createCompletionRef();
       const instaComplete = () =>
-        startRun({ taskId: completed.id, complete: true, completionRef }, { onError: warn("abschließen") });
+        startRun({ taskId: completed.id, complete: true, completionRef }).catch(warn("abschließen"));
 
       if (runId) {
-        completeRun(
-          { runId, completionRef },
-          {
-            onError: (error) => (RUN_GONE.has(error?.code) ? instaComplete() : warn("abschließen")(error))
-          }
+        completeRun({ runId, completionRef }).catch((error) =>
+          RUN_GONE.has(error?.code) ? instaComplete() : warn("abschließen")(error)
         );
       } else {
         instaComplete();

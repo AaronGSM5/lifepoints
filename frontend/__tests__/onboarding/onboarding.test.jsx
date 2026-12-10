@@ -7,7 +7,7 @@ const mockSetHasCompletedOnboarding = jest.fn();
 let mockSlides;
 
 jest.mock("@/store/useStore", () => {
-  const state = () => ({ setHasCompletedOnboarding: mockSetHasCompletedOnboarding, profile: { profileLp: 0 } });
+  const state = () => ({ setHasCompletedOnboarding: mockSetHasCompletedOnboarding });
   const store = jest.fn((selector) => selector(state()));
   store.getState = state;
   return { __esModule: true, default: store };

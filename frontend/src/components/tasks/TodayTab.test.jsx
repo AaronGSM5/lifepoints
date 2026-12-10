@@ -17,11 +17,11 @@ jest.mock("@/store/useStore", () => {
   };
 });
 
-const mockCompleteRunMutate = jest.fn();
-const mockStartRunMutate = jest.fn();
+const mockCompleteRun = jest.fn();
+const mockStartRun = jest.fn();
 jest.mock("@/api/runs/useRunMutations", () => ({
-  useStartRun: () => ({ mutate: mockStartRunMutate }),
-  useCompleteRun: () => ({ mutate: mockCompleteRunMutate })
+  useStartRun: () => ({ mutateAsync: mockStartRun }),
+  useCompleteRun: () => ({ mutateAsync: mockCompleteRun })
 }));
 
 const mockRefetchProfile = jest.fn();
@@ -50,6 +50,8 @@ jest.mock("@/utils/haptics", () => ({
 describe("TodayTab", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockStartRun.mockResolvedValue({ run: { id: "run-1" } });
+    mockCompleteRun.mockResolvedValue({ run: { id: "run-1" } });
     await act(() => useStore.setState({ activeTaskIds: [], trackedTasks: {}, completedTaskIds: [], activities: [] }));
   });
 
@@ -73,11 +75,8 @@ describe("TodayTab", () => {
 
     expect(useStore.getState().activeTaskIds).toHaveLength(0);
     // Abschluss geht genau einmal ans Backend (Punkte vom Server), Quest-Fortschritt genau einmal
-    expect(mockStartRunMutate).toHaveBeenCalledTimes(1);
-    expect(mockStartRunMutate).toHaveBeenCalledWith(
-      { taskId: serverTask.id, complete: true, completionRef: expect.any(String) },
-      expect.any(Object)
-    );
+    expect(mockStartRun).toHaveBeenCalledTimes(1);
+    expect(mockStartRun).toHaveBeenCalledWith({ taskId: serverTask.id, complete: true, completionRef: expect.any(String) });
     expect(useStore.getState().notifyQuestSystem).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith(
       expect.objectContaining({
