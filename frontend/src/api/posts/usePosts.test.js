@@ -4,7 +4,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { uploadImage } from "@/api/media/uploadImage";
-import { createFeedQueryOptions, postsKeys,PROCESSING_REFETCH_MS } from "@/api/posts/postsOptions";
+import {
+  createFeedQueryOptions,
+  postsKeys,
+  PROCESSING_POLL_MAX_AGE_MS,
+  PROCESSING_REFETCH_MS
+} from "@/api/posts/postsOptions";
 import { useCreatePost, useFeed } from "@/api/posts/usePosts";
 import { profileKeys } from "@/api/profile/profileOptions";
 
@@ -63,14 +68,33 @@ describe("usePosts", () => {
     expect(result.current.hasNextPage).toBe(false);
   });
 
-  // Eigener Post wird noch geprüft: der Feed lädt nach, bis das Bild da ist
-  it("polls the feed only while a post is processing", () => {
-    const { refetchInterval } = createFeedQueryOptions();
+  describe("polling while a post is processing", () => {
     const withPosts = (posts) => ({ state: { data: { pages: [{ posts }] } } });
+    const createdAgo = (ms) => new Date(Date.now() - ms).toISOString();
+    const processing = (ageMs) => ({ id: "p1", status: "processing", createdAt: createdAgo(ageMs) });
 
-    expect(refetchInterval(withPosts([{ id: "p1", status: "processing" }]))).toBe(PROCESSING_REFETCH_MS);
-    expect(refetchInterval(withPosts([{ id: "p1", status: "published" }]))).toBe(false);
-    expect(refetchInterval({ state: { data: undefined } })).toBe(false);
+    // Eigener Post wird noch geprüft: der Feed lädt nach, bis das Bild da ist
+    it("polls only while a new post is processing", () => {
+      const { refetchInterval } = createFeedQueryOptions();
+
+      expect(refetchInterval(withPosts([processing(10_000)]))).toBe(PROCESSING_REFETCH_MS);
+      expect(refetchInterval(withPosts([{ id: "p1", status: "published", createdAt: createdAgo(0) }]))).toBe(false);
+      expect(refetchInterval({ state: { data: undefined } })).toBe(false);
+    });
+
+    // Post hängt (worker aus, Job gescheitert): kein endloses Nachladen
+    it("stops polling when a post has been processing for too long", () => {
+      const { refetchInterval } = createFeedQueryOptions();
+
+      expect(refetchInterval(withPosts([processing(PROCESSING_POLL_MAX_AGE_MS + 1000)]))).toBe(false);
+    });
+
+    // Home-Tab nicht sichtbar: kein Nachladen
+    it("does not poll when polling is switched off", () => {
+      const { refetchInterval } = createFeedQueryOptions({ poll: false });
+
+      expect(refetchInterval(withPosts([processing(10_000)]))).toBe(false);
+    });
   });
 
   describe("useCreatePost", () => {

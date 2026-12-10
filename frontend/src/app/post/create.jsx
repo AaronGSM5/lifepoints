@@ -21,6 +21,9 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
+// Höchstlänge der Beschreibung wie im Backend (CreatePostBody.caption, backend/src/contracts/posts.ts)
+const CAPTION_MAX_LENGTH = 500;
+
 // Fehlercodes von POST /media/uploads, dem Direkt-Upload (uploadImage) und POST /posts → Text
 const POST_ERRORS = {
   run_too_old: "This task was completed more than 24 hours ago. Choose a more recent one.",
@@ -86,6 +89,9 @@ export default function CreatePost() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
+      // Nicht entfernen: Mit dem Zuschneiden liefern iOS und Android HEIC-Fotos als JPEG. Ohne kämen iPhone-Fotos
+      // oft als HEIC, das das Backend ablehnt (nur JPG/PNG/WebP). Im Web gibt es kein Zuschneiden, dort bleibt
+      // HEIC abgelehnt (unsupported_image_type).
       allowsEditing: true,
       quality: 0.8
     });
@@ -151,6 +157,8 @@ export default function CreatePost() {
               bottomMargin={false}
               value={caption}
               onChangeText={setCaption}
+              maxLength={CAPTION_MAX_LENGTH}
+              showCharCount
             />
           </View>
 

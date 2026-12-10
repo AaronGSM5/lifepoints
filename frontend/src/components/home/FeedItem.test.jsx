@@ -28,16 +28,17 @@ describe("FeedItem", () => {
     expect(screen.getByText("Your post is being checked and will be visible to others shortly.")).toBeTruthy();
   });
 
-  it("tells the author that a blocked post is not visible to others", async () => {
+  // Bild abgelehnt (kaputt, falsches Format oder Moderation): nur der Autor sieht den Post
+  it("tells the author that the image of a hidden post could not be published", async () => {
     await render(<FeedItem {...post} status="hidden" />);
 
-    expect(screen.getByText("This post is not visible to others.")).toBeTruthy();
+    expect(screen.getByText("Your image could not be published. Only you can see this post.")).toBeTruthy();
   });
 
   it("shows no hint for published posts", async () => {
     await render(<FeedItem {...post} status="published" />);
 
-    expect(screen.queryByText("This post is not visible to others.")).toBeNull();
+    expect(screen.queryByText("Your image could not be published. Only you can see this post.")).toBeNull();
     expect(screen.queryByText("Your post is being checked and will be visible to others shortly.")).toBeNull();
   });
 });

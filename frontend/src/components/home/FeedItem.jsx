@@ -17,10 +17,11 @@ import FeedItemSkeleton from "./FeedItemSkeleton";
 import AppText from "../ui/AppText";
 import Separator from "../ui/Separator";
 
-// Eigene Posts, die (noch) nur der Autor sieht: Bild wird geprüft oder wurde gesperrt
+// Eigene Posts, die (noch) nur der Autor sieht: Bild wird geprüft oder wurde abgelehnt.
+// Der Grund (kaputtes Bild, falsches Format, Moderation) steht nicht im PostDto, darum ein neutraler Text.
 const STATUS_HINTS = {
   processing: "Your post is being checked and will be visible to others shortly.",
-  hidden: "This post is not visible to others."
+  hidden: "Your image could not be published. Only you can see this post."
 };
 
 const FeedItem = memo(

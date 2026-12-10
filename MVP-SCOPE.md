@@ -37,7 +37,7 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 - QuestModal lädt die Quests bei jedem Öffnen aus `GET /quests` und erneut, wenn die App bei offenem Modal aus dem Hintergrund zurückkommt (Ladezustand, Fehler mit „Erneut versuchen“); Fortschritt sowie Daily- und Weekly-Reset (Kalender des Users) bestimmt der Server. Einlösen über `POST /quests/:id/claim` schreibt den neuen Fortschritt sofort in den `GET /me`-Cache; schlägt es fehl (z. B. schon auf einem anderen Gerät eingelöst), lädt die App Quests und `GET /me` neu. Ein Task-Abschluss markiert die Quests als veraltet. Den lokalen Quest-Slice gibt es nicht mehr.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
-- Eigene Posts liegen auf dem Server: Bild per signiertem Direkt-Upload (`POST /media/uploads`), dann `POST /posts` mit dem erledigten Durchlauf (`taskRunId`). Bis der worker das Bild geprüft hat, sieht nur der Autor den Post mit Hinweis; der Feed lädt so lange alle 5 s nach. `myPosts` im Store gibt es nicht mehr.
+- Eigene Posts liegen auf dem Server: Bild per signiertem Direkt-Upload (`POST /media/uploads`), dann `POST /posts` mit dem erledigten Durchlauf (`taskRunId`). Bis der worker das Bild geprüft hat, sieht nur der Autor den Post mit Hinweis; der Feed lädt so lange alle 5 s nach, solange der Home-Tab sichtbar ist und höchstens 2 Minuten nach dem Posten. Lehnt der worker das Bild ab, bleibt der Post versteckt und der Autor sieht „Dein Bild konnte nicht veröffentlicht werden“. `myPosts` im Store gibt es nicht mehr.
 - Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
 
 ## Backend für den MVP (Branch `mvp-backend`)
@@ -71,5 +71,6 @@ Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes
 ## Bekannte Restpunkte
 
 - Freunde-Vorschläge basieren noch auf Mock-Daten (`mocks/PublicProfile.js`); unter den echten Posts zeigt der Feed weiter die Mock-Posts aus `mocks/FeedData.js`.
+- Feed-Paginierung mit Mock-Posts: Die nächste Seite aus `GET /feed` lädt erst am Ende der Mock-Posts und wird über ihnen eingefügt, die Liste springt dabei. Tritt erst ab mehr als 20 echten Posts auf und entfällt, wenn die Mock-Posts mit der Anbindung von Folgen und Feed rausfliegen (`hooks/useHome.js`). Bis dahin nicht fixen.
 - Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.

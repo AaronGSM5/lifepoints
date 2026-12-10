@@ -8,9 +8,10 @@ import { apiRequest } from "../client/api";
 import { uploadImage } from "../media/uploadImage";
 import { profileKeys } from "../profile/profileOptions";
 
-// Feed aus GET /feed: alle geladenen Seiten als eine Liste (Reihenfolge des Servers, neueste zuerst)
-export const useFeed = () => {
-  const query = useInfiniteQuery(createFeedQueryOptions());
+// Feed aus GET /feed: alle geladenen Seiten als eine Liste (Reihenfolge des Servers, neueste zuerst).
+// poll: ob der Feed nachladen darf, solange ein eigener Post geprüft wird (nur bei sichtbarem Home-Tab)
+export const useFeed = ({ poll = true } = {}) => {
+  const query = useInfiniteQuery(createFeedQueryOptions({ poll }));
   const posts = useMemo(() => (query.data?.pages || []).flatMap((page) => page.posts), [query.data]);
   return { ...query, posts };
 };

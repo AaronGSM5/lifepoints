@@ -13,12 +13,19 @@ export const postsKeys = {
 const FEED_PAGE_SIZE = 20;
 // Solange ein eigener Post noch geprüft wird, lädt der Feed regelmäßig nach, bis das Bild da ist
 export const PROCESSING_REFETCH_MS = 5000;
+// Höchstens so lange nach dem Erstellen: Der worker braucht normalerweise Sekunden. Bleibt ein Post hängen
+// (worker aus, Job gescheitert), hört das Nachladen auf; Pull-to-Refresh lädt weiter neu.
+export const PROCESSING_POLL_MAX_AGE_MS = 2 * 60 * 1000;
 
-const hasProcessingPost = (data) =>
-  (data?.pages || []).some((page) => page.posts.some((post) => post.status === "processing"));
+const isRecentlyProcessing = (post, now) =>
+  post.status === "processing" && now - new Date(post.createdAt).getTime() < PROCESSING_POLL_MAX_AGE_MS;
 
-// GET /feed: eigene und gefolgte Posts, neueste zuerst, seitenweise per Cursor
-export const createFeedQueryOptions = () =>
+const hasRecentlyProcessingPost = (data, now = Date.now()) =>
+  (data?.pages || []).some((page) => page.posts.some((post) => isRecentlyProcessing(post, now)));
+
+// GET /feed: eigene und gefolgte Posts, neueste zuerst, seitenweise per Cursor.
+// poll: false schaltet das Nachladen ab (z. B. solange der Home-Tab nicht sichtbar ist).
+export const createFeedQueryOptions = ({ poll = true } = {}) =>
   infiniteQueryOptions({
     queryKey: postsKeys.feed,
     queryFn: async ({ pageParam }) => {
@@ -28,5 +35,5 @@ export const createFeedQueryOptions = () =>
     },
     initialPageParam: null,
     getNextPageParam: (lastPage) => (lastPage?.pagination?.hasNextPage ? lastPage.pagination.nextCursor : undefined),
-    refetchInterval: (query) => (hasProcessingPost(query.state.data) ? PROCESSING_REFETCH_MS : false)
+    refetchInterval: (query) => (poll && hasRecentlyProcessingPost(query.state.data) ? PROCESSING_REFETCH_MS : false)
   });

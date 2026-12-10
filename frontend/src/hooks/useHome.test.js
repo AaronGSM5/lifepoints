@@ -1,12 +1,17 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { useFocusEffect } from "expo-router";
 
 import { useHome } from "@/hooks/useHome";
 
 jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
 
 let mockFeed;
+let mockFeedArgs;
 jest.mock("@/api/posts/usePosts", () => ({
-  useFeed: () => mockFeed
+  useFeed: (args) => {
+    mockFeedArgs = args;
+    return mockFeed;
+  }
 }));
 
 jest.mock("@/mocks/FeedData", () => ({
@@ -62,6 +67,25 @@ describe("useHome", () => {
     await act(() => result.current.loadMore());
 
     expect(mockFeed.fetchNextPage).not.toHaveBeenCalled();
+  });
+
+  // Die Tabs bleiben gemountet: verlässt man Home, hört das Nachladen eines geprüften Posts auf
+  it("polls the feed only while the home tab is focused", async () => {
+    let onFocus;
+    useFocusEffect.mockImplementation((callback) => {
+      onFocus = callback;
+    });
+    await renderHook(() => useHome());
+
+    let onBlur;
+    await act(() => {
+      onBlur = onFocus();
+    });
+    expect(mockFeedArgs).toEqual({ poll: true });
+
+    await act(() => onBlur());
+    expect(mockFeedArgs).toEqual({ poll: false });
+    useFocusEffect.mockReset();
   });
 
   it("reloads the feed on pull to refresh", async () => {

@@ -12,10 +12,14 @@ export const useHome = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   // Bezugszeitpunkt für "vor X Minuten": wird nur beim Fokus und beim Aktualisieren neu gesetzt
   const [now, setNow] = useState(Date.now);
+  // Die Tabs bleiben gemountet: ohne diese Prüfung liefe das Nachladen auch in den anderen Tabs weiter
+  const [isFocused, setIsFocused] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       setNow(Date.now());
+      setIsFocused(true);
+      return () => setIsFocused(false);
     }, [])
   );
 
@@ -27,7 +31,7 @@ export const useHome = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage
-  } = useFeed();
+  } = useFeed({ poll: isFocused });
 
   const feedItems = useStore((state) => state.feedItems);
   const setFeedItems = useStore((state) => state.setFeedItems);

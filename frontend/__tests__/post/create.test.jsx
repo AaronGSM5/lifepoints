@@ -28,9 +28,12 @@ jest.mock("@/components/layout/ScreenWrapper", () => {
   };
 });
 
+// Hält die angebotenen Tasks fest und macht sie per Button wählbar
+let mockSelectableTasks;
 jest.mock("@/components/post/TaskSelector", () => {
   const { Button, View } = require("react-native");
   return function TaskSelector({ tasks, onSelectTask }) {
+    mockSelectableTasks = tasks;
     return (
       <View>
         {tasks.map((task) => (
@@ -49,6 +52,17 @@ jest.mock("@/components/post/MediaUploader", () => {
 });
 
 const taskId = "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e";
+const HOUR = 60 * 60 * 1000;
+const done = (runId, doneTaskId, hoursAgo) => ({
+  id: runId,
+  runId,
+  taskId: doneTaskId,
+  title: `Task ${doneTaskId}`,
+  icon: "bed",
+  time: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
+  points: 75,
+  type: "earn"
+});
 const asset = { uri: "file:///photo.jpg", mimeType: "image/jpeg", fileSize: 2000 };
 
 const fillForm = async () => {
@@ -64,11 +78,45 @@ describe("CreatePost", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsPosting = false;
+    mockSelectableTasks = undefined;
     mockJournal = [
       { id: "run-1", runId: "run-1", taskId, title: "Bed Boost", icon: "bed", time: new Date().toISOString(), points: 50 }
     ];
     ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({ status: "granted" });
     ImagePicker.launchImageLibraryAsync.mockResolvedValue({ canceled: false, assets: [asset] });
+  });
+
+  // Deckt ab: Auswahl aus dem Journal (Server), nur Tasks der letzten 24 h, je Task der neueste Durchlauf
+  it("offers each task completed in the last 24 hours once, with its newest run", async () => {
+    mockJournal = [
+      done("run-3", "task-a", 1),
+      done("run-2", "task-b", 2),
+      done("run-1", "task-a", 5),
+      done("run-0", "task-c", 30)
+    ];
+
+    await render(<CreatePost />);
+
+    expect(mockSelectableTasks).toEqual([
+      { id: "task-a", runId: "run-3", title: "Task task-a", icon: "bed", points: 75 },
+      { id: "task-b", runId: "run-2", title: "Task task-b", icon: "bed", points: 75 }
+    ]);
+  });
+
+  it("offers no task without a completion in the last 24 hours", async () => {
+    mockJournal = [done("run-0", "task-c", 30)];
+
+    await render(<CreatePost />);
+
+    expect(mockSelectableTasks).toBeUndefined();
+    expect(screen.getByText("No available tasks")).toBeTruthy();
+  });
+
+  // Das Backend nimmt höchstens 500 Zeichen an (CreatePostBody.caption); längere Texte lässt das Feld gar nicht zu
+  it("limits the description to 500 characters", async () => {
+    await render(<CreatePost />);
+
+    expect(screen.getByPlaceholderText("What did you achieve today?").props.maxLength).toBe(500);
   });
 
   // Entscheidung: kein „Öffentlich teilen“-Schalter, jeder Post ist öffentlich
