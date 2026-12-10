@@ -19,7 +19,6 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Sign-up / email-confirmation walkthrough: root `README.md`.
 
 ## Git
-- NEVER commit or push unless explicitly asked or a step of a `/tdd` run requires it (test, freeze, implementation, unfreeze and done commits).
 - Branches, commit messages, PR targets: `.claude/rules/git-workflow.md`.
 - NEVER install new npm dependencies (frontend or backend) without asking first; packages already in `package.json` may be used freely.
 - Backend CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
