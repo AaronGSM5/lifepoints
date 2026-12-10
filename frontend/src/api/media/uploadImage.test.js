@@ -62,17 +62,24 @@ describe("uploadImage", () => {
     expect(global.fetch).toHaveBeenCalledWith(uploadResponse.upload.url, { method: "POST", body: expect.any(FormData) });
   });
 
-  it("sends the file as a blob on the web", async () => {
+  // Web: Speicher ohne CORS-Header → no-cors, die Antwort ist unlesbar (opaque, status 0); geprüft wird beim POST /posts
+  it("sends the file as a blob on the web without reading the cross-origin response", async () => {
     Platform.OS = "web";
     const blob = { size: 1000 };
     global.fetch = jest
       .fn()
       .mockResolvedValueOnce({ blob: () => Promise.resolve(blob) })
-      .mockResolvedValueOnce({ ok: true, status: 204 });
+      .mockResolvedValueOnce({ ok: false, status: 0, type: "opaque" });
 
-    await uploadImage({ uri: "blob:http://localhost:8081/1", mimeType: "image/png" }, "post");
+    const mediaId = await uploadImage({ uri: "blob:http://localhost:8081/1", mimeType: "image/png" }, "post");
 
+    expect(mediaId).toBe("media-1");
     expect(global.fetch).toHaveBeenNthCalledWith(1, "blob:http://localhost:8081/1");
+    expect(global.fetch).toHaveBeenNthCalledWith(2, uploadResponse.upload.url, {
+      method: "POST",
+      body: expect.any(FormData),
+      mode: "no-cors"
+    });
     expect(appended[3]).toEqual(["file", blob, "upload.png"]);
   });
 

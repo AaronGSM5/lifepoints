@@ -47,13 +47,17 @@ export const uploadImage = async ({ uri, mimeType, fileSize }, purpose) => {
   Object.entries(upload.fields || {}).forEach(([key, value]) => formData.append(key, value));
   formData.append("file", ...(await toFilePart(uri, contentType)));
 
+  // Im Web liegt der Speicher auf einer anderen Origin ohne CORS-Header: der Browser sendet den Upload, verbietet aber
+  // das Lesen der Antwort. Mit no-cors bleibt die Antwort unlesbar (opaque); ob die Datei angekommen ist, prüft der
+  // Server beim Verwenden der mediaId (POST /posts → media_not_uploaded).
+  const isWeb = Platform.OS === "web";
   let response;
   try {
-    response = await fetch(upload.url, { method: "POST", body: formData });
+    response = await fetch(upload.url, { method: "POST", body: formData, ...(isWeb && { mode: "no-cors" }) });
   } catch (error) {
     throw uploadError("upload_failed", { cause: error });
   }
   // Abgelehnt (z. B. Signatur abgelaufen, Datei größer als erlaubt): S3 antwortet mit 4xx
-  if (!response.ok) throw uploadError("upload_failed", { status: response.status });
+  if (!isWeb && !response.ok) throw uploadError("upload_failed", { status: response.status });
   return mediaId;
 };
