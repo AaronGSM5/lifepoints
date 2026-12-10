@@ -1,6 +1,6 @@
 # LifePoints – MVP-Scope
 
-Stand: 2026-12-01 · Branch `feature/mvp`
+Stand: 2026-12-10 · Branch `develop` (nach Ticket 254: Fortschritt, Journal, laufende Tasks, Quests und eigene Posts vom Server)
 
 Ziel des MVP: der erste echte Testlauf mit dem Kern-Loop **Anmelden → Task tracken → abhaken → LP/XP/Level → teilen & Freunden folgen**.
 
@@ -66,7 +66,7 @@ Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt)
 | Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
 | Home-Feed, Post erstellen | `GET /feed`, `POST /media/uploads` (+ Direkt-Upload), `POST /posts` |
 
-Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes (zählen nur lokal), Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads` mit `purpose: "avatar"`).
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes (zählen nur lokal), Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads` mit `purpose: "avatar"`), Offline-Sync (`GET /sync/pull`, `POST /sync/push`).
 
 ## Bekannte Restpunkte
 
@@ -74,3 +74,4 @@ Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes
 - Feed-Paginierung mit Mock-Posts: Die nächste Seite aus `GET /feed` lädt erst am Ende der Mock-Posts und wird über ihnen eingefügt, die Liste springt dabei. Tritt erst ab mehr als 20 echten Posts auf und entfällt, wenn die Mock-Posts mit der Anbindung von Folgen und Feed rausfliegen (`hooks/useHome.js`). Bis dahin nicht fixen.
 - Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
+- Auf dem Gerät gespeichert (`partialize` in `store/useStore.js`) werden Onboarding-Status, Login-Status, Insta-Track-Einstellung und das ganze `profile`. Das Profil mischt eine Kopie der Stammdaten aus `GET /me`, Gerätedaten (Benachrichtigungs-Abfrage, Push-Token) und rein lokale Daten (`friends`, Trophäen, Frame). Ein Logout leert alles außer den Gerätedaten. Aufteilen erst mit der Anbindung von Folgen, solange `friends` lokal bleibt.
