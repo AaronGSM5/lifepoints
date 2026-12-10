@@ -1,3 +1,11 @@
+// Uhrzeit als „HH:mm“ (24 h, lokale Zeit); leer bei fehlendem oder ungültigem Datum
+export const formatClockTime = (isoString) => {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+};
+
 export const formatTimeOrDate = (isoString) => {
   if (!isoString) return "";
   const date = new Date(isoString);

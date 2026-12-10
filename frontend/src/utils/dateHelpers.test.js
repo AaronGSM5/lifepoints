@@ -1,4 +1,25 @@
-import { formatHistoryDate, formatTimeAgo, formatTimeOrDate, getDateLabel, groupDataByDate, isSameDay } from "./dateHelpers";
+import {
+  formatClockTime,
+  formatHistoryDate,
+  formatTimeAgo,
+  formatTimeOrDate,
+  getDateLabel,
+  groupDataByDate,
+  isSameDay
+} from "./dateHelpers";
+
+describe("formatClockTime", () => {
+  it("formatiert die lokale Uhrzeit zweistellig als HH:mm", () => {
+    // TZ=Europe/Berlin (jest.globalSetup.js): 07:05 UTC im Winter = 08:05
+    expect(formatClockTime("2026-12-10T07:05:00.000Z")).toBe("08:05");
+  });
+
+  it("gibt bei fehlendem oder ungültigem Datum einen leeren Text zurück", () => {
+    expect(formatClockTime(null)).toBe("");
+    expect(formatClockTime(undefined)).toBe("");
+    expect(formatClockTime("kein Datum")).toBe("");
+  });
+});
 
 describe("formatTimeOrDate", () => {
   it("should return an empty string if no isoString is provided", () => {

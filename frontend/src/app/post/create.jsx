@@ -1,202 +1,405 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { AppState, Image, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as ImagePicker from "expo-image-picker";
+import * as MediaLibrary from "expo-media-library";
 import { useRouter } from "expo-router";
 
-import { useCreatePost } from "@/api/posts/usePosts";
 import { useJournal } from "@/api/runs/useRuns";
-import FormError from "@/components/auth/FormError";
-import ScreenFooter from "@/components/layout/ScreenFooter";
+import { useTasks } from "@/api/tasks/useTasks";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
-import MediaUploader from "@/components/post/MediaUploader";
-import TaskSelector from "@/components/post/TaskSelector";
+import GalleryGrid from "@/components/post/GalleryGrid";
+import PostActionBar from "@/components/post/PostActionBar";
+import TaskPickerSheet from "@/components/post/TaskPickerSheet";
 import AppButton from "@/components/ui/AppButton";
-import AppInput from "@/components/ui/AppInput";
+import AppIconButton from "@/components/ui/AppIconButton";
 import AppText from "@/components/ui/AppText";
-import BaseCard from "@/components/ui/BaseCard";
-import ScreenTitle from "@/components/ui/ScreenTitle";
-import SectionHeader from "@/components/ui/SectionHeader";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import useStore from "@/store/useStore";
+import { buildTaskMenuSections, canContinueToDetails, getCreatePostLayout } from "@/utils/postHelpers";
 
-// Höchstlänge der Beschreibung wie im Backend (CreatePostBody.caption, backend/src/contracts/posts.ts)
-const CAPTION_MAX_LENGTH = 500;
+const PAGE_SIZE = 60;
 
-// Fehlercodes von POST /media/uploads, dem Direkt-Upload (uploadImage) und POST /posts → Text
-const POST_ERRORS = {
-  run_too_old: "This task was completed more than 24 hours ago. Choose a more recent one.",
-  run_already_posted: "You have already posted this task.",
-  run_not_found: "This task cannot be posted. Choose another one.",
-  run_not_done: "This task cannot be posted. Choose another one.",
-  unsupported_image_type: "This image format is not supported. Please use JPG, PNG or WebP.",
-  image_too_large: "The image is too large (max. 10 MB).",
-  upload_failed: "The image could not be uploaded. Please try again.",
-  media_not_uploaded: "The image could not be uploaded. Please try again.",
-  media_not_found: "The image could not be uploaded. Please try again.",
-  media_already_used: "The image could not be uploaded. Please try again."
-};
+// Nur Fotos: ohne Angabe fragt expo-media-library auf Android 13+ auch nach Videos und Audio.
+// Muss zu granularPermissions des Plugins in app.json passen.
+const MEDIA_PERMISSIONS = ["photo"];
 
-export default function CreatePost() {
+const toMedia = (asset) => ({ id: asset.id, uri: asset.uri, width: asset.width, height: asset.height, type: "image" });
+
+// Screen 1 von „Post erstellen“: Bild aus der Galerie und Task wählen
+export default function CreatePostScreen() {
   const router = useRouter();
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("post");
-  const [selectedTaskId, setSelectedTaskId] = useState(null);
-  const [caption, setCaption] = useState("");
-  const [media, setMedia] = useState(null);
-  const [errorMessage, setErrorMessage] = useState(null);
-  const { mutate: createPost, isPending: isPosting } = useCreatePost();
-  // Erledigte Durchläufe aus GET /runs?status=done (neueste zuerst)
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const layout = useMemo(() => getCreatePostLayout({ width, height, insets }), [width, height, insets]);
+  const isWeb = Platform.OS === "web";
+
+  const postDraft = useStore((state) => state.postDraft);
+  const setPostDraftMedia = useStore((state) => state.setPostDraftMedia);
+  const setPostDraftTask = useStore((state) => state.setPostDraftTask);
+  const clearPostDraft = useStore((state) => state.clearPostDraft);
+  const { data: catalog } = useTasks();
+  // Erledigte Durchläufe aus GET /runs?status=done (Form von mapDoneRun)
   const { entries: doneRuns } = useJournal();
 
-  // Tasks, die in den letzten 24 Stunden erledigt wurden; je Task der neueste Durchlauf (runId für POST /posts)
-  const availableTasks = useMemo(() => {
-    const oneDayInMs = 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    const seen = new Set();
+  const [assets, setAssets] = useState([]);
+  const [permission, setPermission] = useState("unknown"); // unknown | granted | denied
+  // false: das System zeigt den Berechtigungsdialog nicht mehr, Zugriff nur noch über die Einstellungen
+  const [canAskAgain, setCanAskAgain] = useState(true);
+  const [isTaskMenuOpen, setIsTaskMenuOpen] = useState(false);
+  // Sheet erst beim ersten Öffnen einhängen: BaseBottomSheet startet sonst mit einer Schließ-Animation,
+  // deren Ende ein schnelles erstes Öffnen wieder ausblendet
+  const [hasOpenedTaskMenu, setHasOpenedTaskMenu] = useState(false);
+  const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
+  const pageRef = useRef({ endCursor: undefined, hasNextPage: true, isLoading: false });
 
-    return doneRuns
-      .filter((entry) => {
-        const timeDifference = now - new Date(entry.time).getTime();
-        return timeDifference >= 0 && timeDifference <= oneDayInMs;
-      })
-      .filter((entry) => {
-        const key = String(entry.taskId);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map((entry) => ({
-        id: entry.taskId,
-        runId: entry.runId,
-        title: entry.title,
-        icon: typeof entry.icon === "string" ? entry.icon : undefined,
-        points: entry.points
-      }));
-  }, [doneRuns]);
+  const { recent, all } = useMemo(() => buildTaskMenuSections({ entries: doneRuns, catalog }), [doneRuns, catalog]);
+  const selectedTask = recent.find((task) => String(task.id) === String(postDraft.taskId)) ?? null;
+  const canContinue = canContinueToDetails({ media: postDraft.media, taskId: selectedTask?.id ?? null });
 
-  // Jeder Post ist öffentlich und braucht Bild, Beschreibung und einen in den letzten 24 h erledigten Task
-  const isPostButtonEnabled = media !== null && caption.trim().length > 0 && selectedTaskId !== null;
+  // Fotos seitenweise laden (neueste zuerst); beim ersten Laden das neueste vorauswählen
+  const loadPage = useCallback(async () => {
+    const page = pageRef.current;
+    if (page.isLoading || !page.hasNextPage) return;
+    page.isLoading = true;
+    try {
+      const result = await MediaLibrary.getAssetsAsync({
+        first: PAGE_SIZE,
+        after: page.endCursor,
+        mediaType: MediaLibrary.MediaType.photo,
+        sortBy: [[MediaLibrary.SortBy.creationTime, false]]
+      });
+      const isFirstPage = page.endCursor === undefined;
+      page.endCursor = result.endCursor;
+      page.hasNextPage = Boolean(result.hasNextPage);
+      setAssets((current) => (isFirstPage ? result.assets : [...current, ...result.assets]));
+      if (isFirstPage && result.assets.length > 0 && !useStore.getState().postDraft.media) {
+        setPostDraftMedia(toMedia(result.assets[0]));
+      }
+    } catch (error) {
+      console.error("Galerie laden fehlgeschlagen:", error);
+    } finally {
+      page.isLoading = false;
+    }
+  }, [setPostDraftMedia]);
 
-  const pickMedia = useCallback(async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      setErrorMessage(t("We need access to your gallery so you can post pictures!"));
+  const requestAccess = useCallback(async () => {
+    const result = await MediaLibrary.requestPermissionsAsync(false, MEDIA_PERMISSIONS);
+    if (result?.granted) {
+      setPermission("granted");
+      await loadPage();
+    } else {
+      setPermission("denied");
+      setCanAskAgain(result?.canAskAgain !== false);
+    }
+  }, [loadPage]);
+
+  // Button im Hinweis: erneut fragen oder, wenn das System nicht mehr fragt, die Einstellungen öffnen
+  const handleAllowAccess = useCallback(async () => {
+    try {
+      if (canAskAgain) {
+        await requestAccess();
+      } else {
+        await Linking.openSettings();
+      }
+    } catch (error) {
+      console.error("Galerie-Zugriff anfragen fehlgeschlagen:", error);
+    }
+  }, [canAskAgain, requestAccess]);
+
+  useEffect(() => {
+    if (isWeb) return;
+    let isActive = true;
+    (async () => {
+      try {
+        const current = await MediaLibrary.getPermissionsAsync(false, MEDIA_PERMISSIONS);
+        if (!isActive) return;
+        if (current?.granted) {
+          setPermission("granted");
+          await loadPage();
+        } else {
+          await requestAccess();
+        }
+      } catch (error) {
+        console.error("Galerie-Berechtigung fehlgeschlagen:", error);
+        if (isActive) setPermission("denied");
+      }
+    })();
+    return () => {
+      isActive = false;
+    };
+    // Nur beim Öffnen des Screens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Zugriff in den Einstellungen erlaubt: beim Zurückkehren in die App erneut prüfen und die Galerie laden
+  useEffect(() => {
+    if (isWeb || permission !== "denied") return undefined;
+    let previousState = AppState.currentState;
+    const subscription = AppState.addEventListener("change", async (nextState) => {
+      const isReturning = previousState !== "active" && nextState === "active";
+      previousState = nextState;
+      if (!isReturning) return;
+      try {
+        const current = await MediaLibrary.getPermissionsAsync(false, MEDIA_PERMISSIONS);
+        if (!current?.granted) {
+          setCanAskAgain(current?.canAskAgain !== false);
+          return;
+        }
+        setPermission("granted");
+        await loadPage();
+      } catch (error) {
+        console.error("Galerie-Berechtigung prüfen fehlgeschlagen:", error);
+      }
+    });
+    return () => subscription.remove();
+  }, [isWeb, loadPage, permission]);
+
+  // Web und ohne Galerie-Zugriff: System-Dateidialog (braucht keine Fotoberechtigung)
+  const pickWithSystemPicker = useCallback(async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.8,
+        // iOS: HEIC-Fotos als JPEG liefern; das Backend nimmt nur JPG, PNG und WebP an
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible
+      });
+      if (result?.canceled || !result?.assets?.[0]) return;
+      const asset = result.assets[0];
+      // mimeType und fileSize braucht der Upload (Content-Type, Größenlimit)
+      setPostDraftMedia({
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+        mimeType: asset.mimeType,
+        fileSize: asset.fileSize,
+        type: "image"
+      });
+    } catch (error) {
+      console.error("Bild auswählen fehlgeschlagen:", error);
+    }
+  }, [setPostDraftMedia]);
+
+  const handleSelectAsset = useCallback((asset) => setPostDraftMedia(toMedia(asset)), [setPostDraftMedia]);
+
+  const handleContinue = useCallback(() => {
+    if (!canContinue) return;
+    setIsTaskMenuOpen(false);
+    router.push("/post/details");
+  }, [canContinue, router]);
+
+  const handleBrowseCatalog = useCallback(() => {
+    setIsTaskMenuOpen(false);
+    router.push("/tasks");
+  }, [router]);
+
+  const discard = useCallback(() => {
+    setIsConfirmingDiscard(false);
+    clearPostDraft();
+    router.back();
+  }, [clearPostDraft, router]);
+
+  // Nur das X verwirft den Entwurf. Wer per Geste oder Android-Zurück geht (z. B. zum Katalog),
+  // findet beim nächsten Öffnen Bild und Task wieder (gewollt, Review PR #15).
+  // Bei gewähltem Task nachfragen, sonst direkt schließen
+  const handleClose = useCallback(() => {
+    if (postDraft.taskId !== null && postDraft.taskId !== undefined) {
+      setIsConfirmingDiscard(true);
       return;
     }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      // Nicht entfernen: Mit dem Zuschneiden liefern iOS und Android HEIC-Fotos als JPEG. Ohne kämen iPhone-Fotos
-      // oft als HEIC, das das Backend ablehnt (nur JPG/PNG/WebP). Im Web gibt es kein Zuschneiden, dort bleibt
-      // HEIC abgelehnt (unsupported_image_type).
-      allowsEditing: true,
-      quality: 0.8
-    });
-
-    if (!result.canceled) {
-      const asset = result.assets[0];
-      setErrorMessage(null);
-      // mimeType und fileSize braucht der Upload (Content-Type, Größenlimit)
-      setMedia({
-        uri: asset.uri,
-        type: "image",
-        mimeType: asset.mimeType,
-        fileSize: asset.fileSize
-      });
-    }
-  }, [t]);
-
-  // Bild hochladen und POST /posts mit dem gewählten Durchlauf; der Post erscheint danach oben im Feed
-  const handlePost = useCallback(() => {
-    const task = availableTasks.find((entry) => String(entry.id) === String(selectedTaskId));
-    if (!task || !media || isPosting) return;
-
-    setErrorMessage(null);
-    createPost(
-      { image: media, taskRunId: task.runId, caption },
-      {
-        onSuccess: () => router.back(),
-        onError: (error) => {
-          console.error("Post konnte nicht erstellt werden:", error?.code || error?.message);
-          setErrorMessage(t(POST_ERRORS[error?.code] || "Your post could not be published. Please try again."));
-        }
-      }
-    );
-  }, [availableTasks, caption, createPost, isPosting, media, router, selectedTaskId, t]);
+    discard();
+  }, [discard, postDraft.taskId]);
 
   return (
-    <ScreenWrapper variant="stack" scrollable={false}>
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScreenTitle title={t("Create Post")} />
-
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View>
-            <SectionHeader title={t("Select task")} />
-            {availableTasks.length !== 0 ? (
-              <TaskSelector tasks={availableTasks} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId} />
-            ) : (
-              <BaseCard style={styles.emptyTasksCard}>
-                <AppText type="title">{t("No available tasks")}</AppText>
-                <AppButton title={t("Do a task")} variant="outline" onPress={() => router.push("/tasks")} />
-              </BaseCard>
-            )}
+    <ScreenWrapper variant="immersive" scrollable={false} style={styles.wrapper}>
+      <View style={[styles.preview, { height: layout.previewHeight + insets.top }]}>
+        {postDraft.media?.uri ? (
+          <Image source={{ uri: postDraft.media.uri }} style={styles.previewImage} resizeMode="cover" />
+        ) : (
+          <View style={styles.previewEmpty}>
+            <AppText style={styles.muted}>{t("No image selected")}</AppText>
           </View>
+        )}
+        <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
+          <View style={[styles.topTitle, { top: insets.top + Spacing.sm }]} pointerEvents="none">
+            <AppText bold>{t("New post")}</AppText>
+          </View>
+          <AppIconButton icon="close" accessibilityLabel={t("Close")} onPress={handleClose} withBackground />
+        </View>
+      </View>
 
-          <View>
-            <SectionHeader title={t("Description")} />
-            <AppInput
-              placeholder={t("What did you achieve today?")}
-              multiline
-              bottomMargin={false}
-              value={caption}
-              onChangeText={setCaption}
-              maxLength={CAPTION_MAX_LENGTH}
-              showCharCount
+      <View style={styles.gallery}>
+        <View style={[styles.galleryHeader, { height: layout.galleryHeaderHeight }]}>
+          <AppText bold>{t("Gallery")}</AppText>
+        </View>
+
+        {isWeb ? (
+          <View style={styles.centered}>
+            <AppButton title={t("Choose image")} variant="outline" onPress={pickWithSystemPicker} />
+          </View>
+        ) : permission === "denied" ? (
+          <View style={styles.centered}>
+            <AppText style={styles.muted}>
+              {canAskAgain
+                ? t("Allow access to your photos to choose an image.")
+                : t("Photo access is turned off. Allow it in your settings or choose a single image.")}
+            </AppText>
+            <AppButton
+              title={canAskAgain ? t("Allow access") : t("Open settings")}
+              variant="outline"
+              onPress={handleAllowAccess}
             />
+            <AppButton title={t("Choose image")} variant="ghost" onPress={pickWithSystemPicker} />
           </View>
-
-          <View>
-            <SectionHeader title={t("Upload photo")} />
-            <MediaUploader media={media} setMedia={setMedia} pickMedia={pickMedia} />
-          </View>
-        </ScrollView>
-
-        <ScreenFooter breakOut style={styles.footer}>
-          <FormError message={errorMessage} />
-          <AppButton
-            title={t("Post")}
-            size="lg"
-            onPress={handlePost}
-            loading={isPosting}
-            disabled={!isPostButtonEnabled}
+        ) : (
+          <GalleryGrid
+            assets={assets}
+            selectedUri={postDraft.media?.uri}
+            onSelect={handleSelectAsset}
+            onEndReached={loadPage}
+            tileSize={layout.tileSize}
+            gap={layout.galleryGap}
+            columns={layout.galleryColumns}
+            contentPaddingBottom={layout.galleryBottomPadding}
           />
-        </ScreenFooter>
-      </KeyboardAvoidingView>
+        )}
+      </View>
+
+      {!isTaskMenuOpen && (
+        <PostActionBar
+          taskTitle={selectedTask?.title}
+          taskIcon={selectedTask?.icon}
+          canContinue={canContinue}
+          onPressTask={() => {
+            setHasOpenedTaskMenu(true);
+            setIsTaskMenuOpen(true);
+          }}
+          onContinue={handleContinue}
+          floating
+          style={[styles.actionBar, { bottom: layout.actionBarOffset }]}
+        />
+      )}
+
+      {hasOpenedTaskMenu && (
+        <TaskPickerSheet
+          isVisible={isTaskMenuOpen}
+          onClose={() => setIsTaskMenuOpen(false)}
+          recent={recent}
+          all={all}
+          selectedTaskId={postDraft.taskId}
+          onSelectTask={setPostDraftTask}
+          canContinue={canContinue}
+          onContinue={handleContinue}
+          onBrowseCatalog={handleBrowseCatalog}
+        />
+      )}
+
+      {isConfirmingDiscard && (
+        <View style={styles.confirmOverlay}>
+          <View style={styles.confirmBox} accessibilityViewIsModal>
+            <AppText bold accessibilityLiveRegion="polite">
+              {t("Discard post?")}
+            </AppText>
+            <View style={styles.confirmButtons}>
+              <AppButton
+                title={t("Keep editing")}
+                variant="ghost"
+                style={styles.confirmButton}
+                onPress={() => setIsConfirmingDiscard(false)}
+              />
+              <AppButton title={t("Discard")} variant="outline" style={styles.confirmButton} onPress={discard} />
+            </View>
+          </View>
+        </View>
+      )}
     </ScreenWrapper>
   );
 }
 
-const getStyles = () =>
+const getStyles = (theme) =>
   StyleSheet.create({
-    container: {
+    wrapper: {
+      flex: 1,
+      paddingTop: 0,
+      paddingBottom: 0
+    },
+    preview: {
+      width: "100%",
+      backgroundColor: theme.surface
+    },
+    previewImage: {
+      ...StyleSheet.absoluteFillObject
+    },
+    previewEmpty: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center"
+    },
+    topBar: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: Spacing.md
+    },
+    // Titel über die ganze Breite zentriert, unabhängig von der Breite des Schließen-Buttons
+    topTitle: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center"
+    },
+    gallery: {
       flex: 1
     },
-    scrollContent: {
-      paddingBottom: Spacing.md,
-      gap: Spacing.lg
+    galleryHeader: {
+      justifyContent: "center",
+      paddingHorizontal: Spacing.md
     },
-    emptyTasksCard: {
+    centered: {
+      flex: 1,
       alignItems: "center",
+      justifyContent: "center",
+      gap: Spacing.md,
+      padding: Spacing.lg
+    },
+    muted: {
+      color: theme.textMuted,
+      textAlign: "center"
+    },
+    actionBar: {
+      position: "absolute",
+      left: Spacing.md,
+      right: Spacing.md
+    },
+    confirmOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: theme.scrim,
+      justifyContent: "center",
+      padding: Spacing.lg
+    },
+    confirmBox: {
+      backgroundColor: theme.background,
+      borderRadius: Radius.lg,
+      padding: Spacing.lg,
       gap: Spacing.md
     },
-    footer: {
+    confirmButtons: {
+      flexDirection: "row",
       gap: Spacing.sm
+    },
+    confirmButton: {
+      flex: 1
     }
   });

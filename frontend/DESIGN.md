@@ -163,7 +163,7 @@ Everything pressable goes through one of four building blocks, so press feedback
 
 ### AppButton
 
-Pill (`Radius.full`). Sizes: `sm` (text `small`, padding 6/12, icon-only 32 px with hitSlop 8), `md` (text `body`, padding 10/16, icon-only 42 px), `lg` (text `body`, padding 16/32, icon-only 52 px). Props: `title`, `icon`, `iconPosition`, `loading`, `disabled`, `fullWidth`.
+Pill (`Radius.full`). Sizes: `sm` (text `small`, padding 6/12, icon-only 32 px with hitSlop 8), `md` (text `body`, padding 10/16, icon-only 42 px), `lg` (text `body`, padding 16/32, icon-only 52 px), `xl` (like `lg`, icon-only 64 px: the next button in "create post"). Props: `title`, `icon`, `iconPosition`, `loading`, `disabled`, `fullWidth`.
 
 | Variant | Look | Use |
 |---|---|---|

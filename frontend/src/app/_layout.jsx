@@ -170,6 +170,7 @@ export default function RootLayout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="post/create" />
+              <Stack.Screen name="post/details" />
               <Stack.Screen name="setting" />
               <Stack.Screen name="journal" />
               <Stack.Screen name="task/[id]" />

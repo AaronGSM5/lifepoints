@@ -17,7 +17,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 | Belohnung | LP, XP, Level, LevelUp-Modal, LP-Anzeige im Toolbar |
 | Quests | Daily/Weekly-Quests im QuestModal aus `GET /quests` (Fortschritt und Reset vom Server), Einlösen über `POST /quests/:id/claim`. Nur Quests mit automatischem Trigger (`TASK_COMPLETED`) |
 | Home-Feed | Bild-Posts aus `GET /feed` (eigene und gefolgte) oben, Mock-Posts darunter; Aktionsleiste „Herz + Like-Zahl“ links und „Teilen“ rechts |
-| Post erstellen | Bild + Beschreibung + ein in den letzten 24 h erledigter Task; immer öffentlich (kein Schalter), gespeichert über `POST /posts` |
+| Post erstellen | Zwei Screens: Bild aus der Galerie (Web: System-Dateidialog) und ein in den letzten 24 h erledigter Task (`post/create`), dann Beschreibung und ein Button „Teilen“ (`post/details`); immer öffentlich (kein Schalter), gespeichert über `POST /posts` |
 | Social | „Freunde“: einseitig folgen, Live-Suche (Teil von Name oder Benutzername), Vorschläge, Einladen-Karte (nur hier, nicht im Profil) |
 | Profil | Header (Avatar, Name, Level/XP), Journal, Profil bearbeiten |
 | Settings | Profil, Sicherheit, Sprache, Hilfe, Datenschutz, AGB, Logout |

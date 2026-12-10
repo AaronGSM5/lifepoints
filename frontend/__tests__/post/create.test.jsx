@@ -1,175 +1,359 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AppState, Linking, Platform } from "react-native";
+
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
+import * as MediaLibrary from "expo-media-library";
+import { router } from "expo-router";
 
-import CreatePost from "@/app/post/create";
+import CreatePostScreen from "@/app/post/create";
+import useStore from "@/store/useStore";
 
-jest.mock("expo-image-picker", () => ({
-  requestMediaLibraryPermissionsAsync: jest.fn(),
-  launchImageLibraryAsync: jest.fn()
+jest.mock("expo-media-library", () => ({
+  MediaType: { photo: "photo" },
+  SortBy: { creationTime: "creationTime" },
+  requestPermissionsAsync: jest.fn(),
+  getPermissionsAsync: jest.fn(),
+  getAssetsAsync: jest.fn()
 }));
 
-const mockCreatePost = jest.fn();
-let mockIsPosting = false;
-jest.mock("@/api/posts/usePosts", () => ({
-  useCreatePost: () => ({ mutate: mockCreatePost, isPending: mockIsPosting })
+jest.mock("expo-image-picker", () => ({
+  requestMediaLibraryPermissionsAsync: jest.fn(() => Promise.resolve({ status: "granted", granted: true })),
+  launchImageLibraryAsync: jest.fn(),
+  UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" }
+}));
+
+const mockCatalog = [
+  { id: "t-1", title: "Joggen", icon: "run", lp: 15 },
+  { id: "t-2", title: "Müll sammeln", icon: "trash", lp: 40 },
+  { id: "t-3", title: "Fahrrad statt Auto", icon: "bike", lp: 30 }
+];
+jest.mock("@/api/tasks/useTasks", () => ({
+  useTasks: () => ({ data: mockCatalog, isLoading: false, isError: false })
 }));
 
 // Journal aus GET /runs?status=done (Form von mapDoneRun)
 let mockJournal = [];
 jest.mock("@/api/runs/useRuns", () => ({
-  useJournal: () => ({ entries: mockJournal })
+  useJournal: () => ({ entries: mockJournal, isLoading: false })
 }));
 
-jest.mock("@/components/layout/ScreenWrapper", () => {
-  const { View } = require("react-native");
-  return function ScreenWrapper({ children }) {
-    return <View>{children}</View>;
-  };
-});
+const EMPTY_DRAFT = { media: null, taskId: null, caption: "" };
+const hoursAgo = (h) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString();
 
-// Hält die angebotenen Tasks fest und macht sie per Button wählbar
-let mockSelectableTasks;
-jest.mock("@/components/post/TaskSelector", () => {
-  const { Button, View } = require("react-native");
-  return function TaskSelector({ tasks, onSelectTask }) {
-    mockSelectableTasks = tasks;
-    return (
-      <View>
-        {tasks.map((task) => (
-          <Button key={task.id} title={`select ${task.title}`} onPress={() => onSelectTask(task.id)} />
-        ))}
-      </View>
-    );
-  };
-});
+const asset = (id) => ({ id, uri: `file://photos/${id}.jpg`, width: 1080, height: 1350, creationTime: 0 });
+const PAGE_1 = { assets: [asset("p1"), asset("p2"), asset("p3")], endCursor: "c1", hasNextPage: true };
+const PAGE_2 = { assets: [asset("p4")], endCursor: "c2", hasNextPage: false };
 
-jest.mock("@/components/post/MediaUploader", () => {
-  const { Button } = require("react-native");
-  return function MediaUploader({ pickMedia }) {
-    return <Button title="pick image" onPress={pickMedia} />;
-  };
-});
-
-const taskId = "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e";
-const HOUR = 60 * 60 * 1000;
-const done = (runId, doneTaskId, hoursAgo) => ({
-  id: runId,
-  runId,
-  taskId: doneTaskId,
-  title: `Task ${doneTaskId}`,
-  icon: "bed",
-  time: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
-  points: 75,
-  type: "earn"
-});
-const asset = { uri: "file:///photo.jpg", mimeType: "image/jpeg", fileSize: 2000 };
-
-const fillForm = async () => {
-  await fireEvent.press(screen.getByText("select Bed Boost"));
-  await fireEvent.changeText(screen.getByPlaceholderText("What did you achieve today?"), "Bett gemacht");
-  await fireEvent.press(screen.getByText("pick image"));
+const grantAccess = () => {
+  MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
+  MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
 };
 
-describe("CreatePost", () => {
-  // Globaler expo-router-Mock: useRouter() liefert immer dieselben jest.fn()
-  const mockBack = useRouter().back;
+const openTaskMenu = async () => {
+  await fireEvent.press(screen.getByRole("button", { name: "Select task" }));
+  return screen.findByTestId("task-picker-header");
+};
 
+// Ticket Screen 1 „Bild und Task wählen“ (src/app/post/create.jsx). Galerie und Katalog sind gemockt, der Store ist echt.
+describe("CreatePostScreen (Bild und Task wählen)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockIsPosting = false;
-    mockSelectableTasks = undefined;
+    MediaLibrary.getAssetsAsync.mockReset();
+    MediaLibrary.getAssetsAsync.mockResolvedValueOnce(PAGE_1).mockResolvedValueOnce(PAGE_2);
+    useStore.setState({ postDraft: EMPTY_DRAFT });
     mockJournal = [
-      { id: "run-1", runId: "run-1", taskId, title: "Bed Boost", icon: "bed", time: new Date().toISOString(), points: 50 }
+      { id: "r1", runId: "r1", taskId: "t-1", title: "Joggen", points: 15, type: "earn", icon: "run", time: hoursAgo(1) },
+      { id: "r2", runId: "r2", taskId: "t-2", title: "Müll sammeln", points: 40, type: "earn", icon: "trash", time: hoursAgo(30) }
     ];
-    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({ status: "granted" });
-    ImagePicker.launchImageLibraryAsync.mockResolvedValue({ canceled: false, assets: [asset] });
   });
 
-  // Deckt ab: Auswahl aus dem Journal (Server), nur Tasks der letzten 24 h, je Task der neueste Durchlauf
-  it("offers each task completed in the last 24 hours once, with its newest run", async () => {
-    mockJournal = [
-      done("run-3", "task-a", 1),
-      done("run-2", "task-b", 2),
-      done("run-1", "task-a", 5),
-      done("run-0", "task-c", 30)
-    ];
-
-    await render(<CreatePost />);
-
-    expect(mockSelectableTasks).toEqual([
-      { id: "task-a", runId: "run-3", title: "Task task-a", icon: "bed", points: 75 },
-      { id: "task-b", runId: "run-2", title: "Task task-b", icon: "bed", points: 75 }
-    ]);
+  // Platform.OS (Web-Test) und Spies nach jedem Test zurücksetzen
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
-  it("offers no task without a completion in the last 24 hours", async () => {
-    mockJournal = [done("run-0", "task-c", 30)];
+  // Ticket „Galerie“: Fotos aus expo-media-library, neuestes zuerst, seitenweise, Berechtigung.
+  describe("gallery", () => {
+    // Deckt ab: „Beim Öffnen ist das neueste Foto vorausgewählt“ (Fotos neuestes zuerst).
+    // Ablauf: Berechtigung erteilt → erstes Foto der ersten Seite landet im Entwurf und ist als gewählt markiert, das zweite nicht.
+    it("loads photos and preselects the newest one", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
 
-    await render(<CreatePost />);
+      await waitFor(() => expect(useStore.getState().postDraft.media?.uri).toBe("file://photos/p1.jpg"));
+      expect(MediaLibrary.getAssetsAsync).toHaveBeenCalledWith(expect.objectContaining({ mediaType: "photo" }));
+      expect(screen.getByTestId("gallery-tile-p1")).toBeSelected();
+      expect(screen.getByTestId("gallery-tile-p2")).not.toBeSelected();
+    });
 
-    expect(mockSelectableTasks).toBeUndefined();
-    expect(screen.getByText("No available tasks")).toBeTruthy();
+    // Deckt ab: Tippen auf ein Foto zeigt es in der Vorschau / wählt es.
+    // Ablauf: Tippen auf p3 → Entwurf enthält p3 mit Maßen; p3 markiert, p1 nicht mehr.
+    it("selects another photo when it is tapped", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
+      await screen.findByTestId("gallery-tile-p3");
+
+      await fireEvent.press(screen.getByTestId("gallery-tile-p3"));
+
+      expect(useStore.getState().postDraft.media).toEqual(
+        expect.objectContaining({ uri: "file://photos/p3.jpg", width: 1080, height: 1350 })
+      );
+      expect(screen.getByTestId("gallery-tile-p3")).toBeSelected();
+      expect(screen.getByTestId("gallery-tile-p1")).not.toBeSelected();
+    });
+
+    // Deckt ab: „Fotos werden seitenweise nachgeladen.“
+    // Ablauf: Ende der Liste erreicht → zweite Seite mit Cursor c1 geladen, p4 erscheint.
+    it("loads the next page when scrolled to the end", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
+      await screen.findByTestId("gallery-tile-p3");
+
+      await act(async () => {
+        fireEvent(screen.getByTestId("gallery-grid"), "onEndReached");
+      });
+
+      expect(await screen.findByTestId("gallery-tile-p4")).toBeTruthy();
+      expect(MediaLibrary.getAssetsAsync).toHaveBeenLastCalledWith(expect.objectContaining({ after: "c1" }));
+    });
+
+    // Deckt ab: Zurück von Screen 2: gewähltes Bild bleibt (keine erneute Vorauswahl).
+    // Ablauf: Entwurf hat schon p2 → nach dem Laden bleibt p2 gewählt.
+    it("keeps an image the user already picked instead of preselecting the newest", async () => {
+      grantAccess();
+      useStore.setState({ postDraft: { ...EMPTY_DRAFT, media: { uri: "file://photos/p2.jpg" } } });
+      await render(<CreatePostScreen />);
+      await screen.findByTestId("gallery-tile-p2");
+
+      expect(useStore.getState().postDraft.media.uri).toBe("file://photos/p2.jpg");
+      expect(screen.getByTestId("gallery-tile-p2")).toBeSelected();
+    });
+
+    // Deckt ab: „Fehlt die Berechtigung, steht hier ein Hinweis mit Button ‚Zugriff erlauben‘.“
+    // Ablauf: Berechtigung verweigert → Hinweis, keine Fotos geladen; nach „Allow access“ mit Erlaubnis erscheinen die Fotos.
+    it("asks for access when the gallery permission is missing", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+      await render(<CreatePostScreen />);
+
+      // Erwartung: Hinweis statt Galerie, keine Fotos abgefragt
+      expect(await screen.findByText("Allow access to your photos to choose an image.")).toBeTruthy();
+      expect(MediaLibrary.getAssetsAsync).not.toHaveBeenCalled();
+
+      // Aktion: User erlaubt den Zugriff → Galerie lädt
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
+      await fireEvent.press(screen.getByRole("button", { name: "Allow access" }));
+
+      expect(await screen.findByTestId("gallery-tile-p1")).toBeTruthy();
+    });
+
+    // Deckt ab: Review PR #15, Punkt 1: Fragt das System nicht mehr, führt der Button in die Einstellungen.
+    // Ablauf: verweigert mit canAskAgain false → Hinweis + „Open settings“ öffnet die Einstellungen, kein neuer Dialog.
+    it("opens the settings when the system no longer asks for photo access", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+      await render(<CreatePostScreen />);
+
+      expect(
+        await screen.findByText("Photo access is turned off. Allow it in your settings or choose a single image.")
+      ).toBeTruthy();
+      MediaLibrary.requestPermissionsAsync.mockClear();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Open settings" }));
+
+      await waitFor(() => expect(openSettings).toHaveBeenCalledTimes(1));
+      expect(MediaLibrary.requestPermissionsAsync).not.toHaveBeenCalled();
+      openSettings.mockRestore();
+    });
+
+    // Deckt ab: Review PR #15 (2. Review), Punkt 2: Android 13+ soll nur nach Fotos fragen, nicht nach Videos und Audio.
+    it("requests photo access only", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+      await render(<CreatePostScreen />);
+
+      await waitFor(() => expect(MediaLibrary.requestPermissionsAsync).toHaveBeenCalled());
+      expect(MediaLibrary.getPermissionsAsync).toHaveBeenCalledWith(false, ["photo"]);
+      expect(MediaLibrary.requestPermissionsAsync).toHaveBeenCalledWith(false, ["photo"]);
+    });
+
+    // Deckt ab: Review PR #15 (2. Review), Punkt 4: Wer den Zugriff in den Einstellungen erlaubt und zurückkommt,
+    // sieht die Galerie, ohne den Screen neu zu öffnen.
+    // Ablauf: verweigert → App geht in den Hintergrund → Zugriff erlaubt → App wieder aktiv → Galerie lädt.
+    it("loads the gallery when access was allowed in the settings meanwhile", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      await render(<CreatePostScreen />);
+      await screen.findByText("Photo access is turned off. Allow it in your settings or choose a single image.");
+      expect(MediaLibrary.getAssetsAsync).not.toHaveBeenCalled();
+
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
+      // AppState ist im React-Native-Jest-Setup ein Mock: zuletzt registrierten Listener holen
+      const onChange = AppState.addEventListener.mock.calls.filter(([type]) => type === "change").at(-1)[1];
+      await act(async () => {
+        await onChange("background");
+        await onChange("active");
+      });
+
+      expect(await screen.findByTestId("gallery-tile-p1")).toBeTruthy();
+    });
+
+    // Deckt ab: Review PR #15, Punkt 1: Ohne Galerie-Zugriff bleibt der System-Dateidialog als Ausweg.
+    // Ablauf: verweigert → „Choose image“ öffnet den Picker, Ergebnis landet im Entwurf.
+    it("lets the user pick a single image without gallery access", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: "file://picked.jpg", width: 800, height: 1000 }]
+      });
+      await render(<CreatePostScreen />);
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Choose image" }));
+
+      await waitFor(() => expect(useStore.getState().postDraft.media?.uri).toBe("file://picked.jpg"));
+    });
+
+    // Deckt ab: Entscheidung: Im Web gibt es keine Mediathek, stattdessen „Bild auswählen“ über expo-image-picker.
+    // Ablauf: Platform web → Button „Choose image“ öffnet den Picker, Ergebnis landet im Entwurf, Mediathek wird nicht abgefragt.
+    it("uses the system picker on the web, where there is no photo library", async () => {
+      jest.replaceProperty(Platform, "OS", "web");
+      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: "blob:web-image", width: 800, height: 1000, mimeType: "image/png", fileSize: 1234 }]
+      });
+      await render(<CreatePostScreen />);
+
+      await fireEvent.press(screen.getByRole("button", { name: "Choose image" }));
+
+      await waitFor(() => expect(useStore.getState().postDraft.media?.uri).toBe("blob:web-image"));
+      expect(MediaLibrary.getAssetsAsync).not.toHaveBeenCalled();
+      // Upload braucht Typ und Größe; iOS soll HEIC als JPEG liefern
+      expect(useStore.getState().postDraft.media).toEqual(
+        expect.objectContaining({ mimeType: "image/png", fileSize: 1234 })
+      );
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ preferredAssetRepresentationMode: "compatible" })
+      );
+    });
   });
 
-  // Das Backend nimmt höchstens 500 Zeichen an (CreatePostBody.caption); längere Texte lässt das Feld gar nicht zu
-  it("limits the description to 500 characters", async () => {
-    await render(<CreatePost />);
+  // Ticket „Aktionsleiste“ und „Task-Menü“ im Zusammenspiel.
+  describe("task and continue", () => {
+    // Deckt ab: „→“ deaktiviert, solange der Task fehlt.
+    // Ablauf: Bild vorausgewählt, kein Task → „Continue“ deaktiviert.
+    it("keeps the arrow disabled until a task is chosen", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
+      await waitFor(() => expect(useStore.getState().postDraft.media).not.toBeNull());
 
-    expect(screen.getByPlaceholderText("What did you achieve today?").props.maxLength).toBe(500);
+      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    });
+
+    // Deckt ab: Kompletter Weg: Menü öffnen, erledigten Task wählen, aus dem Sheet weiter zu Screen 2.
+    // Ablauf: Menü öffnen, „Joggen“ wählen → Entwurf hat t-1; „Continue“ im Sheet-Kopf aktiv und führt zu /post/details.
+    it("chooses a completed task in the menu and continues to the description", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
+      await waitFor(() => expect(useStore.getState().postDraft.media).not.toBeNull());
+
+      // Aktion: Menü öffnen und einen erledigten Task wählen
+      const header = await openTaskMenu();
+      await fireEvent.press(screen.getByRole("button", { name: "Joggen" }));
+
+      // Erwartung: Task im Entwurf, Pfeil im Sheet-Kopf aktiv
+
+      expect(useStore.getState().postDraft.taskId).toBe("t-1");
+      const arrow = within(header).getByRole("button", { name: "Continue" });
+      expect(arrow).toBeEnabled();
+
+      // Aktion + Erwartung: weiter zu Screen 2
+      await fireEvent.press(arrow);
+      expect(router.push).toHaveBeenCalledWith("/post/details");
+    });
+
+    // Deckt ab: Nur in 24 h erledigte Tasks sind wählbar.
+    // Ablauf: „Müll sammeln“ (30 h alt) und „Fahrrad statt Auto“ (nie erledigt) sind deaktiviert; Tippen setzt keinen Task.
+    it("shows tasks that were not completed in the last 24 h only as disabled", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
+      await openTaskMenu();
+
+      // t-2 liegt 30 h zurück, t-3 wurde nie erledigt
+      for (const title of ["Müll sammeln", "Fahrrad statt Auto"]) {
+        const row = screen.getByRole("button", { name: title });
+        expect(row).toBeDisabled();
+        await fireEvent.press(row);
+      }
+      expect(useStore.getState().postDraft.taskId).toBeNull();
+    });
+
+    // Deckt ab: Leerer Zustand mit Link zum Katalog.
+    // Ablauf: Leeres Journal → „Go to catalog“ navigiert zu /tasks.
+    it("leads to the catalog when nothing was completed", async () => {
+      grantAccess();
+      mockJournal = [];
+      await render(<CreatePostScreen />);
+      await openTaskMenu();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Go to catalog" }));
+
+      expect(router.push).toHaveBeenCalledWith("/tasks");
+    });
+
+    // Deckt ab: Edge-Case: leere Galerie, Task schon gewählt.
+    // Ablauf: Keine Fotos → „Continue“ bleibt deaktiviert.
+    it("does not continue without an image", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
+      MediaLibrary.getAssetsAsync.mockReset();
+      MediaLibrary.getAssetsAsync.mockResolvedValue({ assets: [], endCursor: null, hasNextPage: false });
+      useStore.setState({ postDraft: { ...EMPTY_DRAFT, taskId: "t-1" } });
+      await render(<CreatePostScreen />);
+
+      await waitFor(() => expect(MediaLibrary.getAssetsAsync).toHaveBeenCalled());
+      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    });
   });
 
-  // Entscheidung: kein „Öffentlich teilen“-Schalter, jeder Post ist öffentlich
-  it("has no switch for public sharing", async () => {
-    await render(<CreatePost />);
+  // Ticket Topbar: „X“ zum Abbrechen, bei vorhandener Auswahl nachfragen (Entscheidung: Auswahl = gewählter Task).
+  describe("cancel", () => {
+    // Deckt ab: Abbrechen ohne Auswahl: keine Rückfrage.
+    // Ablauf: Nur vorausgewähltes Bild → „Close“ schließt sofort, Entwurf ist leer.
+    it("closes right away and clears the draft when no task was chosen", async () => {
+      grantAccess();
+      await render(<CreatePostScreen />);
+      await waitFor(() => expect(useStore.getState().postDraft.media).not.toBeNull());
 
-    expect(screen.queryByText("Share publicly")).toBeNull();
-  });
+      await fireEvent.press(screen.getByRole("button", { name: "Close" }));
 
-  // Deckt ab: der Post geht an den Server (Bild, Beschreibung, runId des erledigten Durchlaufs)
-  it("creates the post on the server with the run of the selected task", async () => {
-    mockCreatePost.mockImplementation((_vars, { onSuccess }) => onSuccess());
-    await render(<CreatePost />);
-    await fillForm();
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(useStore.getState().postDraft).toEqual(EMPTY_DRAFT);
+    });
 
-    await fireEvent.press(screen.getByText("Post"));
+    // Deckt ab: Abbrechen mit Auswahl: Rückfrage, weiter bearbeiten oder verwerfen.
+    // Ablauf: Task gewählt → „Close“ zeigt Rückfrage; „Keep editing“ behält alles; erneut „Close“ + „Discard“ schließt und leert den Entwurf.
+    it("asks before discarding a post with a chosen task", async () => {
+      grantAccess();
+      useStore.setState({ postDraft: { ...EMPTY_DRAFT, taskId: "t-1" } });
+      await render(<CreatePostScreen />);
+      await waitFor(() => expect(useStore.getState().postDraft.media).not.toBeNull());
 
-    expect(mockCreatePost).toHaveBeenCalledWith(
-      { image: expect.objectContaining(asset), taskRunId: "run-1", caption: "Bett gemacht" },
-      expect.any(Object)
-    );
-    expect(mockBack).toHaveBeenCalledTimes(1);
-  });
+      // Aktion: Schließen → Rückfrage statt sofortigem Schließen
+      await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+      expect(screen.getByText("Discard post?")).toBeTruthy();
+      expect(router.back).not.toHaveBeenCalled();
 
-  it("requires an image", async () => {
-    await render(<CreatePost />);
-    await fireEvent.press(screen.getByText("select Bed Boost"));
-    await fireEvent.changeText(screen.getByPlaceholderText("What did you achieve today?"), "Bett gemacht");
+      // Aktion: weiter bearbeiten → Rückfrage weg, Auswahl bleibt
+      await fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
+      expect(screen.queryByText("Discard post?")).toBeNull();
+      expect(useStore.getState().postDraft.taskId).toBe("t-1");
 
-    await fireEvent.press(screen.getByText("Post"));
-
-    expect(mockCreatePost).not.toHaveBeenCalled();
-  });
-
-  it("shows the reason inline when the server rejects the post and stays on the screen", async () => {
-    jest.spyOn(console, "error").mockImplementation(() => {});
-    mockCreatePost.mockImplementation((_vars, { onError }) => onError({ code: "run_already_posted" }));
-    await render(<CreatePost />);
-    await fillForm();
-
-    await fireEvent.press(screen.getByText("Post"));
-
-    expect(screen.getByText("You have already posted this task.")).toBeTruthy();
-    expect(mockBack).not.toHaveBeenCalled();
-    console.error.mockRestore();
-  });
-
-  it("shows an inline hint instead of an alert without gallery access", async () => {
-    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({ status: "denied" });
-    await render(<CreatePost />);
-
-    await fireEvent.press(screen.getByText("pick image"));
-
-    expect(screen.getByText("We need access to your gallery so you can post pictures!")).toBeTruthy();
+      // Aktion: erneut schließen und verwerfen → Screen zu, Entwurf leer
+      await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(useStore.getState().postDraft).toEqual(EMPTY_DRAFT);
+    });
   });
 });

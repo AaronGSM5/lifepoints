@@ -18,7 +18,7 @@ const AppButton = memo(
     title,
     onPress,
     variant = "primary", // 'primary' | 'secondary' | 'outline' | 'ghost' | 'link' | 'danger'
-    size = "md", // 'sm' | 'md' | 'lg'
+    size = "md", // 'sm' | 'md' | 'lg' | 'xl' (xl: großer runder Icon-Button, 64 px)
     icon, // z.B. <Ionicons ... />
     iconPosition = "left",
     loading = false,
@@ -156,6 +156,8 @@ const getStyles = (theme) =>
     smIconOnly: { width: 32, height: 32, paddingHorizontal: 0, paddingVertical: 0 },
     mdIconOnly: { width: 42, height: 42, paddingHorizontal: 0, paddingVertical: 0 },
     lgIconOnly: { width: 52, height: 52, paddingHorizontal: 0, paddingVertical: 0 },
+    xl: { paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl },
+    xlIconOnly: { width: 64, height: 64, paddingHorizontal: 0, paddingVertical: 0 },
     secondary: {
       backgroundColor: theme.glass
     },

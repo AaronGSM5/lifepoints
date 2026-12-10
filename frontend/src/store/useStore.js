@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { createFeedSlice, getFeedResetState } from './slices/createFeedSlice';
+import { createPostDraftSlice, getPostDraftResetState } from './slices/createPostDraftSlice';
 import { createProfileSlice, getProfileResetState } from './slices/createProfileSlice';
 import { createUISlice } from './slices/createUISlice';
 
@@ -41,7 +42,8 @@ const logger = (config) => (set, get, api) => config(
 export const getAccountResetState = (state) => ({
   trackError: null,
   ...getProfileResetState(state),
-  ...getFeedResetState()
+  ...getFeedResetState(),
+  ...getPostDraftResetState()
 });
 
 const useStore = create(
@@ -51,6 +53,8 @@ const useStore = create(
         ...createUISlice(set, get, api),
         ...createProfileSlice(set, get, api),
         ...createFeedSlice(set, get, api),
+        // Entwurf „Post erstellen“: absichtlich nicht in partialize (nicht gespeichert)
+        ...createPostDraftSlice(set, get, api),
 
         // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
         // (eingeloggt ohne Daten) wird gerendert oder gespeichert. Aufruf nur über clearLocalSession().
