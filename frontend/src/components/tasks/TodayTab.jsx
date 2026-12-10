@@ -55,7 +55,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
 
   const handleTaskFinished = useCallback(
     (task) => {
-      // completeTask schließt den Durchlauf im Backend ab (Punkte vom Server) und meldet den Abschluss an die Quests
+      // completeTask schließt den Durchlauf im Backend ab; Punkte und Quest-Fortschritt berechnet der Server
       const completed = completeTask(task.id);
       if (!completed) return;
 

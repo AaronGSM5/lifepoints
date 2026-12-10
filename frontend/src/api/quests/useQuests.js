@@ -15,7 +15,8 @@ export const useQuests = (options = {}) => useQuery({ ...createQuestsQueryOption
 // POST /quests/:id/claim: Belohnung einlösen. Die Antwort enthält die eingelöste Quest und den neuen Fortschritt;
 // beides geht sofort in den Cache (Quest-Liste, LP im Toolbar), danach lädt die App vom Server nach.
 // Die Antwort meldet keinen Levelaufstieg: er ergibt sich aus dem Level vor und nach dem Einlösen.
-// Bei einem Fehler (schon eingelöst, nicht erfüllt, Zeitraum vorbei) gilt der Stand des Servers.
+// Bei einem Fehler (schon eingelöst, nicht erfüllt, Zeitraum vorbei) gilt der Stand des Servers: Quests und
+// GET /me neu laden, denn z. B. nach einem Einlösen auf einem anderen Gerät sind auch die LP im Cache veraltet.
 export const useClaimQuest = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -39,8 +40,11 @@ export const useClaimQuest = () => {
           useStore.getState().setShowLevelUpModal(true);
         }
       }
-      queryClient.invalidateQueries({ queryKey: profileKeys.me });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: questsKeys.all })
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: questsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: profileKeys.me })
+      ])
   });
 };
