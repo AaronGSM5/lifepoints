@@ -19,7 +19,7 @@ const ShareButtons = memo(({ onShare, loadingVisibility = null, style }) => {
     <View style={[styles.row, style]}>
       <AppButton
         title={t("Friends")}
-        icon={<Icon name="social" size={20} color={isBusy ? MyTheme.muted : MyTheme.primaryAccent} />}
+        icon={<Icon name="social" size={20} color={isBusy ? MyTheme.textMuted : MyTheme.accent} />}
         variant="outline"
         size="lg"
         style={styles.button}
@@ -29,7 +29,7 @@ const ShareButtons = memo(({ onShare, loadingVisibility = null, style }) => {
       />
       <AppButton
         title={t("Public")}
-        icon={<Icon name="globe" size={20} color={isBusy ? MyTheme.muted : MyTheme.background} />}
+        icon={<Icon name="globe" size={20} color={isBusy ? MyTheme.textMuted : MyTheme.textOnAccent} />}
         variant="primary"
         size="lg"
         style={styles.button}

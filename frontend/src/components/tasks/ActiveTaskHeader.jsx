@@ -1,11 +1,15 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { LayoutAnimation, StyleSheet, TouchableOpacity, View } from "react-native";
+import { LayoutAnimation, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import ConfirmableIcon from "../ui/ConfirmableIcon";
 
@@ -13,11 +17,12 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("tasks");
+  const reduceMotion = useReducedMotion();
 
   const toggleExpand = useCallback(() => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setIsExpanded((prev) => !prev);
-  }, [setIsExpanded]);
+  }, [setIsExpanded, reduceMotion]);
 
   const safeProgress = Math.min(Math.max(progress, 0), 100);
 
@@ -33,8 +38,7 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
             confirmLabel={t("Tap again to confirm")}
           />
         )}
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <AppPressable
           onPress={toggleExpand}
           style={styles.expandableContainer}
           accessibilityRole="button"
@@ -45,12 +49,12 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
               {t(title)}
             </AppText>
             <View style={styles.metaRow}>
-              <Icon name={"time"} size={13} color={MyTheme.muted} />
+              <Icon name={"time"} size={13} color={MyTheme.textMuted} />
               <AppText type={"caption"}>10m • Focus</AppText>
             </View>
           </View>
-          <Icon name={isExpanded ? "down" : "right"} color={MyTheme.muted} />
-        </TouchableOpacity>
+          <Icon name={isExpanded ? "down" : "right"} color={MyTheme.textMuted} />
+        </AppPressable>
       </View>
       <View
         style={[
@@ -59,7 +63,7 @@ const ActiveTaskHeader = memo(({ title, icon, progress, isExpanded, setIsExpande
           isExpanded && styles.progressShadow
         ]}
       >
-        <View style={[styles.progressFill, { width: `${safeProgress}%`, backgroundColor: MyTheme.primaryAccent }]} />
+        <View style={[styles.progressFill, { width: `${safeProgress}%`, backgroundColor: MyTheme.accent }]} />
       </View>
     </View>
   );
@@ -93,16 +97,16 @@ const getStyles = (theme) =>
     },
     progressTrack: {
       height: 8,
-      backgroundColor: theme.separator,
+      backgroundColor: theme.border,
       marginHorizontal: -Spacing.md
     },
     progressShadow: {
-      boxShadow: "0px 4px 5px rgba(0, 0, 0, 0.15)"
+      boxShadow: Shadows.raised
     },
     progressFill: {
       height: "100%",
-      borderTopRightRadius: 4,
-      borderBottomRightRadius: 4
+      borderTopRightRadius: Radius.xs,
+      borderBottomRightRadius: Radius.xs
     }
   });
 

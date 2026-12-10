@@ -1,7 +1,9 @@
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import AppPressable from "@/components/ui/AppPressable";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -19,36 +21,32 @@ const FeedItemHeader = memo(
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
+          <AppPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
             <View style={styles.headerUser}>
               <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
                 <Avatar source={avatar} name={avatarName} />
               </Animated.View>
               {badge ? (
                 <View style={styles.badge}>
-                  <AppText bold style={styles.username}>
-                    {username}
-                  </AppText>
+                  <AppText bold>{username}</AppText>
                   <StatusBadge id={badge} />
                 </View>
               ) : (
-                <AppText bold style={styles.username}>
-                  {username}
-                </AppText>
+                <AppText bold>{username}</AppText>
               )}
             </View>
-          </Pressable>
+          </AppPressable>
         </View>
         {taskName && (
-          <Pressable
+          <AppPressable
             style={styles.taskRow}
             onPress={onTaskPress}
             disabled={!onTaskPress}
             accessibilityRole={onTaskPress ? "link" : undefined}
             accessibilityState={{ disabled: !onTaskPress }}
           >
-            <Icon name="target" size={14} color={MyTheme.muted} />
-            <AppText style={styles.taskText} numberOfLines={1}>
+            <Icon name="target" size={14} color={MyTheme.textMuted} />
+            <AppText type="caption" style={styles.taskText} numberOfLines={1}>
               {taskName}
               {typeof taskPoints === "number" && (
                 <>
@@ -57,7 +55,7 @@ const FeedItemHeader = memo(
                 </>
               )}
             </AppText>
-          </Pressable>
+          </AppPressable>
         )}
       </View>
     );
@@ -85,15 +83,12 @@ const getStyles = (theme) =>
     // Rahmen liegt außen am Avatar an; ohne feste Größe wird das 40px-Bild nicht von der Border beschnitten
     avatar: {
       borderWidth: 1,
-      borderColor: addOpacity(theme.primaryAccent, 0.6),
-      borderRadius: Spacing.borderRadius.full,
+      borderColor: addOpacity(theme.accent, 0.6),
+      borderRadius: Radius.full,
       // gleiche Farbe wie der Rahmen, damit keine dunkle Haarlinie zwischen Rahmen und Bild entsteht
-      backgroundColor: addOpacity(theme.primaryAccent, 0.6),
+      backgroundColor: addOpacity(theme.accent, 0.6),
       justifyContent: "center",
       alignItems: "center"
-    },
-    username: {
-      fontSize: 15
     },
     badge: {
       flexDirection: "row",
@@ -108,12 +103,10 @@ const getStyles = (theme) =>
       gap: Spacing.sm,
       borderTopWidth: 1,
       borderBottomWidth: 1,
-      borderBottomColor: theme.glas,
-      borderTopColor: theme.glas
+      borderBottomColor: theme.glass,
+      borderTopColor: theme.glass
     },
     taskText: {
-      fontSize: 13,
-      color: theme.muted,
       flexShrink: 1
     }
   });

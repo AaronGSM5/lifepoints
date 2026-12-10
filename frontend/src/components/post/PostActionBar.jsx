@@ -1,10 +1,12 @@
 import React, { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -19,14 +21,14 @@ const PostActionBar = memo(({ taskTitle, taskIcon, canContinue, onPressTask, onC
 
   return (
     <View style={[styles.bar, style]}>
-      <Pressable
+      <AppPressable
         onPress={onPressTask}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ expanded: isOpen }}
-        style={({ pressed }) => [styles.taskButton, pressed && styles.pressed]}
+        style={styles.taskButton}
       >
-        <Icon name={taskIcon || "tasks"} size={22} color={taskTitle ? MyTheme.primaryAccent : MyTheme.muted} />
+        <Icon name={taskIcon || "tasks"} size={22} color={taskTitle ? MyTheme.accent : MyTheme.textMuted} />
         <View style={styles.taskText}>
           <AppText type="caption" style={styles.taskLabel}>
             {t("Task")}
@@ -35,17 +37,16 @@ const PostActionBar = memo(({ taskTitle, taskIcon, canContinue, onPressTask, onC
             {label}
           </AppText>
         </View>
-        <Icon name={isOpen ? "down" : "up"} size={18} color={MyTheme.muted} />
-      </Pressable>
+        <Icon name={isOpen ? "down" : "up"} size={18} color={MyTheme.textMuted} />
+      </AppPressable>
 
       <AppButton
-        icon={<Icon name="right" size={26} color={canContinue ? MyTheme.background : MyTheme.muted} />}
+        icon={<Icon name="right" size={26} color={canContinue ? MyTheme.textOnAccent : MyTheme.textMuted} />}
         accessibilityLabel={t("Continue")}
         onPress={onContinue}
         disabled={!canContinue}
         variant={canContinue ? "primary" : "secondary"}
-        style={styles.arrow}
-        borderStyle={styles.arrowInner}
+        size="xl"
       />
     </View>
   );
@@ -68,30 +69,15 @@ const getStyles = (theme) =>
       alignItems: "center",
       gap: Spacing.sm,
       paddingHorizontal: Spacing.md,
-      borderRadius: Spacing.borderRadius.lg,
-      backgroundColor: theme.primary,
+      borderRadius: Radius.lg,
+      backgroundColor: theme.background,
       borderWidth: 1,
-      borderColor: theme.inputBorder
-    },
-    pressed: {
-      opacity: 0.8
+      borderColor: theme.border
     },
     taskText: {
       flex: 1
     },
     taskLabel: {
-      color: theme.muted,
-      fontSize: 11
-    },
-    arrow: {
-      width: ACTION_BAR_HEIGHT,
-      height: ACTION_BAR_HEIGHT
-    },
-    arrowInner: {
-      width: ACTION_BAR_HEIGHT,
-      height: ACTION_BAR_HEIGHT,
-      borderRadius: Spacing.borderRadius.lg,
-      paddingHorizontal: 0,
-      paddingVertical: 0
+      color: theme.textMuted
     }
   });

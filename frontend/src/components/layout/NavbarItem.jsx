@@ -1,8 +1,10 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Platform, StyleSheet, View } from "react-native";
 
-import { Spacing } from "@/constants/Spacing";
+import AppPressable from "@/components/ui/AppPressable";
+import { Duration } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import useStore from "@/store/useStore";
@@ -17,14 +19,16 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
   const { t } = useTranslation("common");
   const reduceMotion = useReducedMotion();
 
-  const activeColor = MyTheme.primaryAccent;
+  const activeColor = MyTheme.accent;
   const inactiveColor = MyTheme.text;
 
   const animatePop = useCallback(() => {
     if (reduceMotion) return;
-    Animated.timing(scale, { toValue: 1.15, duration: 150, useNativeDriver: Platform.OS !== "web" }).start(() => {
-      Animated.timing(scale, { toValue: 1, duration: 150, useNativeDriver: Platform.OS !== "web" }).start();
-    });
+    Animated.timing(scale, { toValue: 1.15, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start(
+      () => {
+        Animated.timing(scale, { toValue: 1, duration: Duration.fast, useNativeDriver: Platform.OS !== "web" }).start();
+      }
+    );
   }, [scale, reduceMotion]);
 
   const handlePress = useCallback(() => {
@@ -36,7 +40,8 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
   const label = t(`tab_${route.name}`, { defaultValue: route.name });
 
   return (
-    <Pressable
+    <AppPressable
+      feedback="none"
       onPress={handlePress}
       style={styles.tabButton}
       accessibilityRole="tab"
@@ -45,7 +50,7 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
       testID={`tab-${route.name}`}
     >
       <Animated.View style={{ transform: [{ scale }] }}>
-        {showBadge && <View style={[styles.badge, { backgroundColor: MyTheme.warning || "#ff0000" }]} />}
+        {showBadge && <View style={[styles.badge, { backgroundColor: MyTheme.error }]} />}
         <Icon
           name={route.name || "help"}
           size={26}
@@ -53,7 +58,7 @@ const NavbarItem = memo(({ route, isFocused, onPress }) => {
           outline={!isFocused}
         />
       </Animated.View>
-    </Pressable>
+    </AppPressable>
   );
 });
 NavbarItem.displayName = "NavbarItem";
@@ -73,7 +78,7 @@ const getStyles = () =>
       zIndex: 1,
       width: 8,
       height: 8,
-      borderRadius: Spacing.borderRadius.full
+      borderRadius: Radius.full
     }
   });
 

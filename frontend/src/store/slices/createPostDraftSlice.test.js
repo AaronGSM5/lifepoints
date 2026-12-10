@@ -70,4 +70,15 @@ describe("useStore post draft", () => {
     const persisted = useStore.persist.getOptions().partialize(useStore.getState());
     expect(persisted).not.toHaveProperty("postDraft");
   });
+
+  // Deckt ab: Der Entwurf gehört zum Konto und wird beim Abmelden verworfen.
+  // Ablauf: Entwurf füllen, logout() aufrufen, Entwurf ist wieder leer.
+  it("is cleared on logout", () => {
+    useStore.getState().setPostDraftTask("t-1");
+    useStore.getState().setPostDraftCaption("Hallo");
+
+    useStore.getState().logout();
+
+    expect(useStore.getState().postDraft).toEqual(EMPTY_DRAFT);
+  });
 });

@@ -1,3 +1,6 @@
+// Logout: eigene Posts und geladene Feed-Daten des Kontos verwerfen
+export const getFeedResetState = () => ({ feedItems: [], videoProgress: {}, myPosts: [] });
+
 export const createFeedSlice = (set) => ({
   feedItems: [],
   setFeedItems: (items) => set({ feedItems: items }),

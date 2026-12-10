@@ -1,6 +1,8 @@
 import React, { memo, useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -11,7 +13,7 @@ const AppBadge = memo(
     label,
     emoji,
     iconNode,
-    variant = "glas", // primary, secondary, outline, glas
+    variant = "glass", // primary, outline, glass
     onPress,
     style,
     textStyle,
@@ -25,7 +27,11 @@ const AppBadge = memo(
     if (iconNode) {
       leftElement = <View style={[styles.iconContainer, label && { marginRight: Spacing.xs }]}>{iconNode}</View>;
     } else if (emoji) {
-      leftElement = <AppText style={[styles.emoji, label && { marginRight: Spacing.xs }]}>{emoji}</AppText>;
+      leftElement = (
+        <AppText type="bodySmall" style={label && { marginRight: Spacing.xs }}>
+          {emoji}
+        </AppText>
+      );
     }
 
     const content = (
@@ -41,15 +47,14 @@ const AppBadge = memo(
 
     if (onPress) {
       return (
-        <TouchableOpacity
+        <AppPressable
           onPress={onPress}
-          activeOpacity={0.7}
           style={[styles.badge, styles[variant], style]}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel || label}
         >
           {content}
-        </TouchableOpacity>
+        </AppPressable>
       );
     }
 
@@ -70,7 +75,7 @@ const getStyles = (theme) =>
       alignSelf: "flex-start",
       paddingHorizontal: Spacing.sm,
       paddingVertical: 4,
-      borderRadius: Spacing.borderRadius?.full || 99,
+      borderRadius: Radius.full,
       borderWidth: 1,
       borderColor: "transparent"
     },
@@ -78,47 +83,32 @@ const getStyles = (theme) =>
       justifyContent: "center",
       alignItems: "center"
     },
-    emoji: {
-      fontSize: 14
-    },
     text: {
-      fontSize: 13,
       letterSpacing: 0.5,
       textTransform: "uppercase"
     },
 
     primary: {
-      backgroundColor: theme.primaryAccent
+      backgroundColor: theme.accent
     },
     primaryText: {
-      color: "#000"
-    },
-
-    secondary: {
-      backgroundColor: "rgba(0, 255, 127, 0.2)",
-      paddingVertical: 2,
-      borderRadius: Spacing.borderRadius.sm,
-      marginBottom: Spacing.xs,
-      borderColor: "rgba(0, 255, 127, 0.8)"
-    },
-    secondaryText: {
-      color: "#00FF7F"
+      color: theme.textOnAccent
     },
 
     outline: {
       backgroundColor: "transparent",
-      borderColor: theme.separator
+      borderColor: theme.border
     },
     outlineText: {
-      color: theme.muted
+      color: theme.textMuted
     },
 
-    glas: {
+    glass: {
       backgroundColor: theme.background,
-      borderColor: theme.separator
+      borderColor: theme.border
     },
-    glasText: {
-      color: theme.primaryAccentText
+    glassText: {
+      color: theme.accent
     }
   });
 

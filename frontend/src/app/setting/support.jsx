@@ -9,6 +9,7 @@ import AppInput from "@/components/ui/AppInput";
 import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
 import ScreenTitle from "@/components/ui/ScreenTitle";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -27,10 +28,10 @@ export default function SupportScreen() {
 
   const categories = useMemo(
     () => [
-      { id: "1", title: "Account", icon: "user", color: "#3b82f6" },
-      { id: "2", title: "LifePoints", icon: "wallet", color: "#f59e0b" },
-      { id: "3", title: "Tasks", icon: "tasks", color: "#10b981" },
-      { id: "4", title: "Rewards", icon: "giftCat", color: "#ef4444" }
+      { id: "1", title: "Account", icon: "user" },
+      { id: "2", title: "LifePoints", icon: "wallet" },
+      { id: "3", title: "Tasks", icon: "tasks" },
+      { id: "4", title: "Rewards", icon: "giftCat" }
     ],
     []
   );
@@ -59,7 +60,6 @@ export default function SupportScreen() {
         id: 1,
         title: "E-Mail",
         caption: "Response in 24h",
-        color: "#3b82f6",
         iconName: "mail",
         onPress: () => handleContactSupport("email")
       },
@@ -67,7 +67,6 @@ export default function SupportScreen() {
         id: 2,
         title: "Live-Chat",
         caption: "Mon-Fri, 9 a.m.-6 p.m.",
-        color: "#10b981",
         iconName: "chat"
       }
     ],
@@ -86,8 +85,8 @@ export default function SupportScreen() {
       <View style={styles.contactRow}>
         {contactRowData.map((entry) => (
           <BaseCard key={entry.id} style={styles.contactCard} onPress={entry.onPress ?? undefined}>
-            <View style={[styles.iconCircle, { backgroundColor: addOpacity(entry.color, 0.1) }]}>
-              <Icon name={entry.iconName} color={entry.color} />
+            <View style={styles.iconCircle}>
+              <Icon name={entry.iconName} color={MyTheme.accent} />
             </View>
             <AppText bold>{entry.title}</AppText>
             <AppText type="caption">{entry.caption}</AppText>
@@ -99,7 +98,7 @@ export default function SupportScreen() {
         <View style={styles.categoryGrid}>
           {categories.map((entry) => (
             <BaseCard key={entry.id} style={styles.categoryItem}>
-              <Icon name={entry.icon} size={28} color={entry.color} />
+              <Icon name={entry.icon} size={28} color={MyTheme.accent} />
               <AppText bold>{t(entry.title)}</AppText>
             </BaseCard>
           ))}
@@ -112,7 +111,7 @@ export default function SupportScreen() {
             <View style={{ flex: 1 }}>
               <AppText bold>{entry.q}</AppText>
             </View>
-            <Icon name="right" size={18} color={MyTheme.muted} />
+            <Icon name="right" size={18} color={MyTheme.textMuted} />
           </BaseCard>
         ))}
       </SettingsSection>
@@ -130,7 +129,7 @@ export default function SupportScreen() {
 const getStyles = (theme) =>
   StyleSheet.create({
     subtitle: {
-      color: theme.muted,
+      color: theme.textMuted,
       marginTop: Spacing.xs
     },
     contactRow: {
@@ -147,7 +146,8 @@ const getStyles = (theme) =>
     iconCircle: {
       width: 50,
       height: 50,
-      borderRadius: 25,
+      borderRadius: Radius.full,
+      backgroundColor: addOpacity(theme.accent, 0.1),
       justifyContent: "center",
       alignItems: "center",
       marginBottom: Spacing.xs
@@ -172,16 +172,16 @@ const getStyles = (theme) =>
       justifyContent: "center",
       backgroundColor: theme.background,
       borderWidth: 1,
-      borderColor: addOpacity(theme.primaryAccent, 0.5),
+      borderColor: addOpacity(theme.accent, 0.5),
       padding: Spacing.md,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       gap: Spacing.sm,
       marginBottom: Spacing.xl
     },
     statusIndicator: {
       width: 8,
       height: 8,
-      borderRadius: 4,
-      backgroundColor: "#10b981"
+      borderRadius: Radius.full,
+      backgroundColor: theme.success
     }
   });

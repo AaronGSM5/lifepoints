@@ -1,6 +1,7 @@
 ---
 name: tdd
-description: Test-Driven-Development-Ablauf von LifePoints mit eingefrorenen Tests. Bei JEDER Feature-Anfrage und JEDEM Bugfix im Code (Frontend oder Backend) verwenden, auch ohne /tdd. Nicht für reine Doku, Tickets, Konfiguration oder wenn der User ausdrücklich „ohne TDD“ sagt.
+description: Optionaler Test-Driven-Development-Ablauf von LifePoints mit eingefrorenen Tests. Läuft nur, wenn der User ihn ausdrücklich mit /tdd startet.
+disable-model-invocation: true
 ---
 
 # TDD mit eingefrorenen Tests
@@ -13,12 +14,15 @@ Rollen: 🧑 = User, 🤖 = du. Bei 🧑-Schritten **stoppst du** und wartest au
 
 Melde dem User am Anfang jeder Antwort den aktuellen Schritt, z. B. „**TDD Schritt 2/7: Tests schreiben**“.
 
+## Wann TDD gilt
+
+Dieser Ablauf ist **optional**. Er läuft nur, wenn der User ihn ausdrücklich mit `/tdd` startet; Claude startet ihn nie selbst und schlägt ihn auch nicht von sich aus vor. Ohne `/tdd` gilt der normale Ablauf (Änderung umsetzen, Checks aus `.claude/rules/verification.md`).
+
+Ist `/tdd` gestartet, gilt der Ablauf für die ganze Aufgabe: Ein mit TDD begonnenes Feature wird auch mit TDD beendet. Er endet nur mit einem `TDD-Done`-Commit, entweder nach der Abnahme in Schritt 7 oder wenn der User ausdrücklich abbricht (leerer Commit mit Trailer `TDD-Done: <Feature> (abgebrochen)`, pushen). Ein offener Freeze lässt den CI-Check `tdd-guard.yml` der PR fehlschlagen.
+
 ## Was eingefroren ist
 
-Ab Schritt 4 sind alle folgenden Dateien schreibgeschützt (`.claude/hooks/tdd-guard.mjs`, Liste `PROTECTED`):
-- Testdateien: `*.test.js(x)`, `*.test.ts`, `*.int.test.ts`, alles in `__tests__/`
-- Mocks und Test-Infrastruktur: `__mocks__/`, `backend/src/test/` (Helfer, globalSetup), `frontend/jest.config.js`, `jest.setup.js`, `jest.globalSetup.js`, `backend/vitest.config.ts`
-- Der Wächter selbst: `.claude/hooks/`, `.claude/settings.json`, `.claude/skills/tdd/`, `.claude/rules/tdd-workflow.md`, `.github/workflows/tdd-guard.yml`
+Ab Schritt 4 sind Tests, Snapshots, Mocks, Test-Setup und der Wächter selbst schreibgeschützt. Die verbindliche Liste ist `PROTECTED` in `.claude/hooks/tdd-guard.mjs`; sie steht nur dort.
 
 Auch Umwege zählen als Änderung am Test: `.skip`, `.only`, Testfilter in `package.json`-Skripten, geänderte Timeouts, Snapshots aktualisieren. Nichts davon ohne Anweisung des Users.
 
@@ -38,10 +42,10 @@ Arbeite auf einem eigenen Branch (siehe `.claude/rules/git-workflow.md`), nie au
    ```
    Längere Tests gliedern ihre Schritte zusätzlich mit kurzen Kommentaren (`// Vorbereitung: …`, `// Aktion: …`, `// Erwartung: …`). Ein `describe` bekommt einen Kommentar, wenn er einen Bereich des Tickets bündelt.
 3. **Pro Verhalten mehrere Fälle** mit unterschiedlichen Werten, damit ein hart codierter Rückgabewert die Tests nicht besteht.
-4. Kein Produktionscode. **Einzige Ausnahme:** Würde ein Test sonst nur an einem Import-Fehler scheitern, darf ein Stub ohne Logik angelegt werden: Funktionen geben neutrale Werte zurück (`undefined`, `[]`, `{}`), Komponenten rendern `null`, Kommentar `// TDD-Stub (Schritt 2)`. So scheitern die Tests an Assertions statt an Exceptions. Neue Abhängigkeiten, die ein Test importiert (z. B. ein Expo-Paket), dürfen installiert werden. Jede Stub-Datei und jedes Paket dem User einzeln nennen.
+4. Kein Produktionscode. **Einzige Ausnahme:** Würde ein Test sonst nur an einem Import-Fehler scheitern, darf ein Stub ohne Logik angelegt werden: Funktionen geben neutrale Werte zurück (`undefined`, `[]`, `{}`), Komponenten rendern `null`, Kommentar `// TDD-Stub (Schritt 2)`. So scheitern die Tests an Assertions statt an Exceptions. Bereits installierte Pakete dürfen genutzt werden. Braucht ein Test ein **neues** Paket (z. B. ein Expo-Paket), vorher den User fragen und erst nach Zustimmung installieren. Jede Stub-Datei und jedes neue Paket dem User einzeln nennen.
 5. Führe die neuen Tests aus. Jeder neue Test muss **an einer Assertion** fehlschlagen, nicht an Syntax-, Import- oder Setup-Fehlern. Bereits grüne Tests ausdrücklich markieren (Verhalten existiert schon oder Test prüft nichts).
 6. Ausgabe an den User: Tabelle **Testname | Datei | Fehlermeldung (erste relevante Zeile)**, dazu die Liste der Edge-Cases und der Stubs. Die „Deckt ab“-Kommentare helfen dem User im Review, Lücken zu finden.
-7. Committe die Tests (mit Stubs und neuen Paketen) und **pushe** sie, damit der User sie auf seiner Seite sieht. Commit-Message z. B. „Tests zur Prüfung: <Feature>“, **ohne** `TDD-Freeze`-Trailer. Das ist keine Freigabe: Die Tests gelten erst mit dem Freeze in Schritt 4 als abgenommen.
+7. Committe die Tests (mit Stubs und neuen Paketen) und **pushe** sie, damit der User sie auf seiner Seite sieht. Commit-Message auf Englisch, z. B. „test: <feature> (for review)“, **ohne** `TDD-Freeze`-Trailer. Das ist keine Freigabe: Die Tests gelten erst mit dem Freeze in Schritt 4 als abgenommen.
 8. **STOPP.** Frage: „Schritt 3: Bitte prüfe die Tests. Passen sie fachlich, fehlen Edge-Cases, sind die Assertions aussagekräftig? Änderungen sagen oder selbst vornehmen; Freigabe mit ‚Freigabe‘.“
 
 ## 🧑 Schritt 3: Review der Tests
@@ -82,6 +86,8 @@ Schlägt ein Test dauerhaft fehl und liegt der Fehler deiner Meinung nach im Tes
 
 Nie selbst einen `TDD-Unfreeze`, `TDD-Freeze` oder `TDD-Done` setzen, ohne dass der jeweilige Schritt das vorsieht.
 
+**Vor jedem `TDD-Unfreeze` und `TDD-Done`:** `node .claude/hooks/tdd-guard.mjs report` muss ohne Verstöße sein. Ein Verstoß lässt sich nur beheben, solange der Freeze offen ist; nach dem Marker bleibt er in der History stehen und der CI-Check der PR bleibt rot. Erst die Verstöße beheben (Schritt 6, Punkt 3), dann den Marker committen.
+
 ## 🤖 Schritt 6 (Schleife): Vor-Test
 
 1. Führe `node .claude/hooks/tdd-guard.mjs report` aus und zeige die Ausgabe vollständig.
@@ -100,5 +106,5 @@ Gib dem User:
 - Was nicht geprüft wurde (z. B. kein Gerätetest)
 
 Dann warten:
-- **Abnahme** durch den User → leerer Commit mit Trailer `TDD-Done: <Feature>`, pushen. Der Ablauf ist beendet.
+- **Abnahme** durch den User → `report` ohne Verstöße prüfen, dann leerer Commit mit Trailer `TDD-Done: <Feature>`, pushen. Der Ablauf ist beendet.
 - **Nicht abgenommen** → zurück zu Schritt 5 (bzw. zu „Eingefrorener Test ist falsch“, wenn der User einen Test ändern lässt).

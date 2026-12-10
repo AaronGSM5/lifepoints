@@ -12,7 +12,9 @@ import ShareButtons from "@/components/post/ShareButtons";
 import AppIconButton from "@/components/ui/AppIconButton";
 import AppText from "@/components/ui/AppText";
 import Avatar from "@/components/ui/Avatar";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
+import { Typography } from "@/constants/Typography";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import useStore from "@/store/useStore";
@@ -97,7 +99,7 @@ export default function PostDetailsScreen() {
 
   const chip = (
     <View style={styles.chip}>
-      <Icon name={task.icon || "tasks"} size={18} color={MyTheme.primaryAccent} />
+      <Icon name={task.icon || "tasks"} size={18} color={MyTheme.accent} />
       <View style={styles.chipText}>
         <AppText bold numberOfLines={1}>
           {task.title}
@@ -146,7 +148,7 @@ export default function PostDetailsScreen() {
               value={postDraft.caption}
               onChangeText={setPostDraftCaption}
               placeholder={t("Write a caption...")}
-              placeholderTextColor={MyTheme.muted}
+              placeholderTextColor={MyTheme.textMuted}
               multiline
               maxLength={CAPTION_MAX_LENGTH}
               style={[styles.input, { color: MyTheme.text }]}
@@ -188,9 +190,9 @@ const getStyles = (theme) =>
       width: 24
     },
     imageCard: {
-      borderRadius: 24,
+      borderRadius: Radius.lg,
       overflow: "hidden",
-      backgroundColor: theme.primary
+      backgroundColor: theme.surface
     },
     image: {
       ...StyleSheet.absoluteFillObject
@@ -206,27 +208,29 @@ const getStyles = (theme) =>
       alignItems: "center",
       gap: Spacing.sm,
       padding: Spacing.sm,
-      borderRadius: Spacing.borderRadius.md,
-      backgroundColor: theme.isDark ? "rgba(15, 23, 41, 0.8)" : theme.glas
+      borderRadius: Radius.lg,
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border
     },
     chipText: {
       flex: 1
     },
     points: {
-      color: theme.primaryAccent
+      color: theme.accent
     },
     muted: {
-      color: theme.muted
+      color: theme.textMuted
     },
     captionCard: {
       flex: 1,
       minHeight: 120,
       padding: Spacing.md,
       gap: Spacing.sm,
-      borderRadius: Spacing.borderRadius.lg,
-      backgroundColor: theme.glas,
+      borderRadius: Radius.lg,
+      backgroundColor: theme.glass,
       borderWidth: 1,
-      borderColor: theme.inputBorder
+      borderColor: theme.borderStrong
     },
     captionCardCompact: {
       minHeight: 0
@@ -244,16 +248,16 @@ const getStyles = (theme) =>
     compactImage: {
       width: COMPACT_IMAGE_SIZE,
       height: COMPACT_IMAGE_SIZE,
-      borderRadius: Spacing.borderRadius.md
+      borderRadius: Radius.sm
     },
     input: {
       flex: 1,
-      fontSize: 15,
+      ...Typography.body,
       textAlignVertical: "top"
     },
     counter: {
       alignSelf: "flex-end",
-      color: theme.muted
+      color: theme.textMuted
     },
     shareBar: {
       height: SHARE_BAR_HEIGHT

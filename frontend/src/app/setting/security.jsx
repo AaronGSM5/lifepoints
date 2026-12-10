@@ -2,8 +2,6 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Switch, View } from "react-native";
 
-import { router } from "expo-router";
-
 import { authClient, authErrorKey } from "@/api/client/authClient";
 import { clearLocalSession } from "@/api/client/session";
 import FormError from "@/components/auth/FormError";
@@ -15,6 +13,7 @@ import AppInput from "@/components/ui/AppInput";
 import AppText from "@/components/ui/AppText";
 import ScreenTitle from "@/components/ui/ScreenTitle";
 import Separator from "@/components/ui/Separator";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
@@ -97,9 +96,8 @@ export default function SecurityScreen() {
         setIsDeleting(false);
         return;
       }
-      // Kein setIsDeleting(false) nach Erfolg: der Screen wird durch die Navigation verlassen
+      // Kein setIsDeleting(false) nach Erfolg: der Guard im Root-Layout leitet zum Login um und verlässt den Screen
       clearLocalSession();
-      router.replace("/auth/login");
     } catch (error) {
       console.error("Konto löschen fehlgeschlagen:", error);
       setDeleteError(t("auth:Something went wrong. Please try again."));
@@ -139,7 +137,11 @@ export default function SecurityScreen() {
         <View style={{ height: Spacing.sm }} />
         <FormError message={passwordError} />
         {isPasswordChanged && (
-          <AppText style={[styles.successText, { color: MyTheme.primaryAccentText }]} accessibilityLiveRegion="polite">
+          <AppText
+            type="small"
+            style={[styles.successText, { color: MyTheme.accent }]}
+            accessibilityLiveRegion="polite"
+          >
             {t("Your password has been updated.")}
           </AppText>
         )}
@@ -147,7 +149,9 @@ export default function SecurityScreen() {
           title={t("Update Password")}
           onPress={handlePasswordChange}
           style={{ marginTop: Spacing.md }}
-          disabled={!passwords.current || !passwords.new || passwords.new !== passwords.confirm || isSamePassword || isSaving}
+          disabled={
+            !passwords.current || !passwords.new || passwords.new !== passwords.confirm || isSamePassword || isSaving
+          }
           loading={isSaving}
           variant={"outline"}
         />
@@ -173,7 +177,7 @@ export default function SecurityScreen() {
 
       <View style={[styles.section, styles.deleteSection]}>
         {isConfirmingDelete ? (
-          <View style={[styles.confirmBox, { borderColor: addOpacity(MyTheme.warning, 0.6) }]}>
+          <View style={[styles.confirmBox, { borderColor: addOpacity(MyTheme.error, 0.6) }]}>
             <AppText bold accessibilityLiveRegion="polite">
               {t("Are you sure? All your LifePoints will be lost forever.")}
             </AppText>
@@ -191,11 +195,9 @@ export default function SecurityScreen() {
               />
               <AppButton
                 title={t("Delete forever")}
-                icon={<Icon name="trash" size={20} color={MyTheme.warning} />}
-                variant={"outline"}
+                icon={<Icon name="trash" size={20} color={MyTheme.error} />}
+                variant={"danger"}
                 style={styles.confirmButton}
-                borderStyle={{ borderWidth: 1, borderColor: MyTheme.warning }}
-                textStyle={{ color: MyTheme.text }}
                 loading={isDeleting}
                 onPress={deleteAccount}
               />
@@ -205,11 +207,9 @@ export default function SecurityScreen() {
           <>
             <AppButton
               title={t("Permanently delete account")}
-              icon={<Icon name="trash" size={20} color={MyTheme.warning} />}
+              icon={<Icon name="trash" size={20} color={MyTheme.error} />}
               onPress={handleDeleteAccount}
-              borderStyle={{ borderWidth: 1, borderColor: addOpacity(MyTheme.warning, 0.6) }}
-              textStyle={{ color: MyTheme.text }}
-              variant={"outline"}
+              variant={"danger"}
             />
             <FormError message={deleteError} />
           </>
@@ -234,7 +234,6 @@ const getStyles = (theme) =>
       flex: 1
     },
     successText: {
-      fontSize: 12,
       marginHorizontal: Spacing.xs
     },
     deleteSection: {
@@ -242,7 +241,7 @@ const getStyles = (theme) =>
     },
     confirmBox: {
       borderWidth: 1,
-      borderRadius: Spacing.borderRadius.md,
+      borderRadius: Radius.md,
       padding: Spacing.md,
       gap: Spacing.md
     },
@@ -254,7 +253,7 @@ const getStyles = (theme) =>
       flex: 1
     },
     switch: {
-      false: theme.muted,
-      true: theme.primaryAccent
+      false: theme.textMuted,
+      true: theme.accent
     }
   });

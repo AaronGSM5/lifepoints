@@ -15,15 +15,15 @@ const FeedItemFooter = memo(({ username, description, createdAt, now, onPress })
   const timeAgo = formatTimeAgo(createdAt, t, now, i18n?.language);
   return (
     <View style={styles.footer}>
-      <AppText style={styles.descriptionText}>
-        <AppText bold onPress={onPress}>
+      <AppText type="bodySmall">
+        <AppText type="bodySmall" bold onPress={onPress}>
           {username}{" "}
         </AppText>
         {description}
       </AppText>
 
       {timeAgo ? (
-        <AppText type="caption" style={styles.timeAgo}>
+        <AppText type="small" style={styles.timeAgo}>
           {timeAgo}
         </AppText>
       ) : null}
@@ -32,18 +32,14 @@ const FeedItemFooter = memo(({ username, description, createdAt, now, onPress })
 });
 FeedItemFooter.displayName = "FeedItemFooter";
 
-const getStyles = () =>
+const getStyles = (theme) =>
   StyleSheet.create({
     footer: {
       paddingHorizontal: Spacing.md,
       paddingBottom: Spacing.md
     },
-    descriptionText: {
-      fontSize: 14,
-      lineHeight: 20
-    },
     timeAgo: {
-      fontSize: 12,
+      color: theme.textMuted,
       marginTop: Spacing.xs
     }
   });

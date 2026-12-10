@@ -3,7 +3,8 @@ import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 
-import { LightTheme } from "@/constants/Colors";
+import { Press, Spring } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -16,17 +17,14 @@ const AppButton = memo(
   ({
     title,
     onPress,
-    variant = "primary", // 'primary' | 'secondary' | 'outline' | 'ghost'
-    size = "md", // 'sm' | 'md' | 'lg'
+    variant = "primary", // 'primary' | 'secondary' | 'outline' | 'ghost' | 'link' | 'danger'
+    size = "md", // 'sm' | 'md' | 'lg' | 'xl' (xl: großer runder Icon-Button, 64 px)
     icon, // z.B. <Ionicons ... />
     iconPosition = "left",
     loading = false,
     disabled = false,
     style,
     fullWidth = false,
-    textStyle,
-    borderStyle,
-    bgColor,
     accessibilityLabel
   }) => {
     const MyTheme = useAppTheme();
@@ -37,9 +35,8 @@ const AppButton = memo(
     const handlePressIn = useCallback(() => {
       if (reduceMotion) return;
       Animated.spring(scaleAnim, {
-        toValue: 0.95,
-        speed: 500,
-        bounciness: 10,
+        toValue: Press.scaleButton,
+        ...Spring.pressIn,
         useNativeDriver: Platform.OS !== "web"
       }).start();
     }, [scaleAnim, reduceMotion]);
@@ -48,8 +45,7 @@ const AppButton = memo(
       if (reduceMotion) return;
       Animated.spring(scaleAnim, {
         toValue: 1,
-        speed: 20,
-        bounciness: 10,
+        ...Spring.pressOut,
         useNativeDriver: Platform.OS !== "web"
       }).start();
     }, [scaleAnim, reduceMotion]);
@@ -58,6 +54,8 @@ const AppButton = memo(
     const isSecondary = variant === "secondary";
     const isOutline = variant === "outline";
     const isGhost = variant === "ghost";
+    const isLink = variant === "link";
+    const isDanger = variant === "danger";
     const isDisabled = disabled || loading;
     const isIconOnly = Boolean(icon) && !title;
 
@@ -71,11 +69,13 @@ const AppButton = memo(
     }, [isIconOnly, accessibilityLabel, icon]);
 
     const getTextColor = () => {
-      if (disabled) return MyTheme.muted;
-      if (isPrimary) return LightTheme.text;
+      if (disabled) return MyTheme.textMuted;
+      if (isPrimary) return MyTheme.textOnAccent;
       if (isSecondary) return MyTheme.text;
-      if (isOutline) return MyTheme.primaryAccent;
-      if (isGhost) return MyTheme.muted;
+      if (isOutline) return MyTheme.accent;
+      if (isGhost) return MyTheme.textMuted;
+      if (isLink) return MyTheme.accent;
+      if (isDanger) return MyTheme.text;
       return MyTheme.text;
     };
 
@@ -96,15 +96,14 @@ const AppButton = memo(
             isIconOnly && styles[`${size}IconOnly`],
             isSecondary && styles.secondary,
             isOutline && styles.outline,
-            isGhost && styles.ghost,
-            bgColor && { backgroundColor: bgColor },
-            borderStyle && borderStyle,
+            (isGhost || isLink) && styles.ghost,
+            isDanger && styles.danger,
             isDisabled && styles.disabled
           ]}
         >
-          {isPrimary && !isDisabled && !bgColor && (
+          {isPrimary && !isDisabled && (
             <LinearGradient
-              colors={[addOpacity(MyTheme.primaryAccent, 1), addOpacity(MyTheme.primaryAccent, 0.75)]}
+              colors={[addOpacity(MyTheme.accent, 1), addOpacity(MyTheme.accent, 0.75)]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}
@@ -112,21 +111,13 @@ const AppButton = memo(
           )}
 
           {loading ? (
-            <AppLoadingSpinner size={"small"} color={isPrimary ? LightTheme.text : undefined} />
+            <AppLoadingSpinner size={"small"} color={isPrimary ? MyTheme.textOnAccent : undefined} />
           ) : (
             <View style={[styles.content, iconPosition === "right" && styles.contentReverse]}>
               {icon && icon}
 
               {Boolean(title) && (
-                <AppText
-                  bold
-                  style={[
-                    { color: getTextColor() },
-                    size === "sm" && { fontSize: 12 },
-                    size === "lg" && { fontSize: 16 },
-                    textStyle
-                  ]}
-                >
+                <AppText bold type={size === "sm" ? "small" : "body"} style={{ color: getTextColor() }}>
                   {title}
                 </AppText>
               )}
@@ -142,7 +133,7 @@ AppButton.displayName = "AppButton";
 const getStyles = (theme) =>
   StyleSheet.create({
     base: {
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       justifyContent: "center",
       alignItems: "center",
       overflow: "hidden",
@@ -165,19 +156,25 @@ const getStyles = (theme) =>
     smIconOnly: { width: 32, height: 32, paddingHorizontal: 0, paddingVertical: 0 },
     mdIconOnly: { width: 42, height: 42, paddingHorizontal: 0, paddingVertical: 0 },
     lgIconOnly: { width: 52, height: 52, paddingHorizontal: 0, paddingVertical: 0 },
+    xl: { paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl },
+    xlIconOnly: { width: 64, height: 64, paddingHorizontal: 0, paddingVertical: 0 },
     secondary: {
-      backgroundColor: theme.glas
+      backgroundColor: theme.glass
     },
     outline: {
       borderWidth: 1,
-      borderColor: theme.primaryAccent
+      borderColor: theme.accent
     },
     ghost: {
       backgroundColor: "transparent"
     },
+    danger: {
+      borderWidth: 1,
+      borderColor: theme.error
+    },
     disabled: {
-      backgroundColor: theme.separator,
-      opacity: 0.7
+      backgroundColor: theme.border,
+      opacity: Press.disabledButtonOpacity
     }
   });
 

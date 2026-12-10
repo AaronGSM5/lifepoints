@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
+import { Animated, Platform, StyleSheet, View } from "react-native";
 
 import AppText from "@/components/ui/AppText";
+import { Curve, Duration, Spring } from "@/constants/Motion";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -34,18 +35,17 @@ export default function AnimatedLpReward({ points }) {
       Animated.sequence([
         Animated.timing(flyAnim, {
           toValue: 1,
-          duration: 350,
-          easing: Easing.in(Easing.back(1)),
+          duration: Duration.slow,
+          easing: Curve.anticipate,
           useNativeDriver: Platform.OS !== "web"
         }),
         Animated.spring(stackAnim, {
           toValue: 1,
-          friction: 4,
-          tension: 50,
+          ...Spring.reward,
           useNativeDriver: Platform.OS !== "web"
         })
       ]).start();
-    }, 800);
+    }, Duration.rewardDelay);
 
     return () => clearTimeout(timeout);
   }, [flyAnim, stackAnim, reduceMotion]);
@@ -95,7 +95,7 @@ export default function AnimatedLpReward({ points }) {
           }
         ]}
       >
-        <AppText type={"caption"} bold style={[styles.pointsText, { color: MyTheme.primaryAccentText }]}>
+        <AppText type="h2" accessibilityRole="text" style={[styles.pointsText, { color: MyTheme.accent }]}>
           {points}
         </AppText>
       </Animated.View>
@@ -142,8 +142,6 @@ const styles = StyleSheet.create({
     zIndex: -1
   },
   pointsText: {
-    letterSpacing: 0.5,
-    fontSize: 22,
-    lineHeight: 28
+    letterSpacing: 0.5
   }
 });

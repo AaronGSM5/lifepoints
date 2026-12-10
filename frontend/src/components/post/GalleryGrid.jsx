@@ -1,8 +1,10 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, Image, StyleSheet, View } from "react-native";
 
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 // Galerie von Screen 1: 4 Spalten, quadratische Kacheln, gewähltes Foto mit mint-grünem Rahmen und „1“-Badge
@@ -26,7 +28,7 @@ const GalleryGrid = memo(
       ({ item }) => {
         const isSelected = item.uri === selectedUri;
         return (
-          <Pressable
+          <AppPressable
             testID={`gallery-tile-${item.id}`}
             onPress={() => onSelect(item)}
             accessibilityRole="imagebutton"
@@ -38,13 +40,13 @@ const GalleryGrid = memo(
             {isSelected && (
               <View style={styles.selected}>
                 <View style={styles.badge}>
-                  <AppText bold style={styles.badgeText}>
+                  <AppText bold type="small" style={styles.badgeText}>
                     1
                   </AppText>
                 </View>
               </View>
             )}
-          </Pressable>
+          </AppPressable>
         );
       },
       [onSelect, selectedUri, styles, t, tileSize]
@@ -76,12 +78,12 @@ const getStyles = (theme) =>
     image: {
       width: "100%",
       height: "100%",
-      backgroundColor: theme.primary
+      backgroundColor: theme.surface
     },
     selected: {
       ...StyleSheet.absoluteFillObject,
       borderWidth: 3,
-      borderColor: theme.primaryAccent
+      borderColor: theme.accent
     },
     badge: {
       position: "absolute",
@@ -89,13 +91,12 @@ const getStyles = (theme) =>
       right: 6,
       width: 22,
       height: 22,
-      borderRadius: 11,
-      backgroundColor: theme.primaryAccent,
+      borderRadius: Radius.full,
+      backgroundColor: theme.accent,
       alignItems: "center",
       justifyContent: "center"
     },
     badgeText: {
-      color: theme.background,
-      fontSize: 12
+      color: theme.textOnAccent
     }
   });

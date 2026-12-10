@@ -1,7 +1,6 @@
 import React, { forwardRef, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Easing, StyleSheet, View } from "react-native";
-import { TouchableOpacity } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { router, useLocalSearchParams } from "expo-router";
@@ -12,18 +11,25 @@ import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { addOpacity } from "@/utils/colorHelpers";
 
 // Animated setzt immer collapsable={false}; react-native-svg schreibt das im Web als Attribut in <circle>
 // und React warnt ("non-boolean attribute collapsable"). Für SVG-Elemente ist es bedeutungslos, also verwerfen.
-const CircleWithoutCollapsable = forwardRef(({ collapsable: _collapsable, ...props }, ref) => <Circle ref={ref} {...props} />);
+const CircleWithoutCollapsable = forwardRef(({ collapsable: _collapsable, ...props }, ref) => (
+  <Circle ref={ref} {...props} />
+));
 CircleWithoutCollapsable.displayName = "CircleWithoutCollapsable";
 
 const AnimatedCircle = Animated.createAnimatedComponent(CircleWithoutCollapsable);
 
 // Nach der Registrierung bzw. bei Login mit unbestätigter E-Mail (E-Mail kommt als Parameter)
+// Countdown läuft in Sekunden; der Ring füllt sich im selben Takt
+const TICK_MS = 1000;
+
 const EmailVerification = () => {
   const { email } = useLocalSearchParams();
   const theme = useAppTheme();
@@ -35,6 +41,7 @@ const EmailVerification = () => {
   const [isResent, setIsResent] = useState(false);
   const [timeLeft, setTimeLeft] = useState(30);
   const [progressAnim] = useState(() => new Animated.Value(0));
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (timeLeft <= 0) {
@@ -43,20 +50,26 @@ const EmailVerification = () => {
     }
     const nextProgress = (30 - (timeLeft - 1)) / 30;
 
+    // Mit "Bewegung reduzieren" springt der Ring sekundenweise statt zu gleiten
+    if (reduceMotion) {
+      progressAnim.setValue(nextProgress);
+      return;
+    }
+
     Animated.timing(progressAnim, {
       toValue: nextProgress,
-      duration: 1000,
+      duration: TICK_MS,
       easing: Easing.linear,
       useNativeDriver: false
     }).start();
-  }, [timeLeft, progressAnim]);
+  }, [timeLeft, progressAnim, reduceMotion]);
 
   useEffect(() => {
     if (timeLeft <= 0) return;
 
     const intervalId = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    }, TICK_MS);
 
     return () => clearInterval(intervalId);
   }, [timeLeft]);
@@ -102,12 +115,12 @@ const EmailVerification = () => {
       <View style={styles.container}>
         <View style={{ flex: 1, justifyContent: "space-between" }}>
           <View>
-            <View style={[styles.iconContainer, { backgroundColor: addOpacity(theme.primaryAccent, 0.1) }]}>
-              <Icon name="mail" size={48} color={theme.primaryAccentText} />
+            <View style={[styles.iconContainer, { backgroundColor: addOpacity(theme.accent, 0.1) }]}>
+              <Icon name="mail" size={48} color={theme.accent} />
             </View>
 
             <View style={styles.textContainer}>
-              <AppText bold type="heading" style={styles.title}>
+              <AppText type="h2" style={styles.title}>
                 {t("Verify your email")}
               </AppText>
               <AppText type="body" style={styles.subtitle}>
@@ -121,7 +134,7 @@ const EmailVerification = () => {
           <View style={styles.timerWrapper}>
             <Svg width={size} height={size} style={{ transform: [{ rotate: "-90deg" }] }}>
               <Circle
-                stroke={addOpacity(theme.muted, 0.2)}
+                stroke={addOpacity(theme.textMuted, 0.2)}
                 cx={size / 2}
                 cy={size / 2}
                 r={radius}
@@ -129,7 +142,7 @@ const EmailVerification = () => {
                 fill="none"
               />
               <AnimatedCircle
-                stroke={theme.primaryAccent}
+                stroke={theme.accent}
                 cx={size / 2}
                 cy={size / 2}
                 r={radius}
@@ -142,10 +155,12 @@ const EmailVerification = () => {
             </Svg>
 
             <View style={styles.timerTextContainer}>
-              <AppText bold style={[styles.timerText, { color: timeLeft > 0 ? theme.text : theme.primaryAccentText }]}>
+              <AppText type="h1" accessibilityRole="text" style={{ color: timeLeft > 0 ? theme.text : theme.accent }}>
                 {timeLeft > 0 ? timeLeft : "0"}
               </AppText>
-              <AppText style={styles.timerLabel}>{t("sec")}</AppText>
+              <AppText type="bodySmall" style={styles.timerLabel}>
+                {t("sec")}
+              </AppText>
             </View>
           </View>
         </View>
@@ -153,16 +168,11 @@ const EmailVerification = () => {
         <View style={styles.buttonContainer}>
           <FormError message={resendError} />
           {isResent && (
-            <AppText style={[styles.resentText, { color: theme.primaryAccentText }]} accessibilityLiveRegion="polite">
+            <AppText type="small" style={[styles.resentText, { color: theme.accent }]} accessibilityLiveRegion="polite">
               {t("We've sent you a new verification email.")}
             </AppText>
           )}
-          <AppButton
-            title={t("Resend email")}
-            disabled={isResendDisabled}
-            loading={isSending}
-            onPress={handleResend}
-          />
+          <AppButton title={t("Resend email")} disabled={isResendDisabled} loading={isSending} onPress={handleResend} />
 
           <AppButton
             title={t("Confirmed – go to login")}
@@ -170,16 +180,12 @@ const EmailVerification = () => {
             onPress={() => router.replace("/auth/login")}
           />
 
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles.secondaryButton}
+          <AppButton
+            title={t("Use a different email address")}
+            variant="ghost"
+            size="sm"
             onPress={() => router.replace("/auth/register")}
-            accessibilityRole="button"
-          >
-            <AppText style={[styles.secondaryButtonText, { color: theme.muted }]}>
-              {t("Use a different email address")}
-            </AppText>
-          </TouchableOpacity>
+          />
         </View>
       </View>
     </ScreenWrapper>
@@ -197,7 +203,7 @@ const getStyles = (theme) =>
     iconContainer: {
       width: 96,
       height: 96,
-      borderRadius: Spacing.borderRadius.full,
+      borderRadius: Radius.full,
       justifyContent: "center",
       alignItems: "center",
       alignSelf: "center",
@@ -208,15 +214,13 @@ const getStyles = (theme) =>
       marginBottom: Spacing.xl
     },
     title: {
-      fontSize: 22,
       textAlign: "center",
       marginBottom: Spacing.sm,
       color: theme.text
     },
     subtitle: {
       textAlign: "center",
-      color: theme.muted,
-      lineHeight: 20,
+      color: theme.textMuted,
       paddingHorizontal: Spacing.md
     },
     timerWrapper: {
@@ -232,13 +236,8 @@ const getStyles = (theme) =>
       justifyContent: "center",
       alignItems: "center"
     },
-    timerText: {
-      fontSize: 32,
-      lineHeight: 36
-    },
     timerLabel: {
-      fontSize: 14,
-      color: theme.muted,
+      color: theme.textMuted,
       marginTop: -4
     },
     buttonContainer: {
@@ -247,26 +246,7 @@ const getStyles = (theme) =>
       marginBottom: Spacing.md
     },
     resentText: {
-      fontSize: 12,
       textAlign: "center"
-    },
-    primaryButton: {
-      height: 50,
-      borderRadius: Spacing.borderRadius.md,
-      justifyContent: "center",
-      alignItems: "center"
-    },
-    primaryButtonText: {
-      color: "#FFFFFF",
-      fontSize: 16
-    },
-    secondaryButton: {
-      height: 44,
-      justifyContent: "center",
-      alignItems: "center"
-    },
-    secondaryButtonText: {
-      fontSize: 15
     }
   });
 

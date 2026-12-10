@@ -4,6 +4,9 @@ import { CAPTION_MAX_LENGTH } from "@/utils/postHelpers";
 // Wird bewusst nicht gespeichert (fehlt in partialize), ein App-Neustart beginnt mit leerem Entwurf.
 const EMPTY_DRAFT = { media: null, taskId: null, caption: "" };
 
+// Beim Abmelden verwerfen (getAccountResetState): der Entwurf gehört zum Konto
+export const getPostDraftResetState = () => ({ postDraft: EMPTY_DRAFT });
+
 export const createPostDraftSlice = (set) => ({
   postDraft: EMPTY_DRAFT,
   setPostDraftMedia: (media) => set((state) => ({ postDraft: { ...state.postDraft, media } })),

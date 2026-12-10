@@ -37,7 +37,7 @@ const getStyles = (theme) =>
       marginBottom: Spacing.sm
     },
     subtitle: {
-      color: theme.muted
+      color: theme.textMuted
     }
   });
 

@@ -1,14 +1,18 @@
 import React, { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import BaseBottomSheet from "@/components/ui/BaseBottomSheet";
+import { Press } from "@/constants/Motion";
+import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { addOpacity } from "@/utils/colorHelpers";
 import { filterTasksByQuery } from "@/utils/postHelpers";
 
 import PostActionBar from "./PostActionBar";
@@ -20,22 +24,18 @@ const formatTime = (iso) => {
 };
 
 const TaskRow = memo(({ task, isSelected, onPress, styles, theme }) => (
-  <Pressable
+  <AppPressable
+    feedback="highlight"
     onPress={onPress}
     disabled={task.disabled}
     accessibilityRole="button"
     accessibilityLabel={task.title}
     accessibilityState={{ selected: isSelected, disabled: task.disabled }}
-    style={({ pressed }) => [
-      styles.row,
-      isSelected && styles.rowSelected,
-      task.disabled && styles.rowDisabled,
-      pressed && !task.disabled && styles.rowPressed
-    ]}
+    style={[styles.row, isSelected && styles.rowSelected, task.disabled && styles.rowDisabled]}
   >
-    <Icon name={task.icon || "tasks"} size={22} color={task.disabled ? theme.muted : theme.primaryAccent} />
+    <Icon name={task.icon || "tasks"} size={22} color={task.disabled ? theme.textMuted : theme.accent} />
     <View style={styles.rowText}>
-      <AppText bold numberOfLines={1} style={task.disabled && { color: theme.muted }}>
+      <AppText bold numberOfLines={1} style={task.disabled && { color: theme.textMuted }}>
         {task.title}
       </AppText>
       {task.completedAt ? (
@@ -47,8 +47,8 @@ const TaskRow = memo(({ task, isSelected, onPress, styles, theme }) => (
     {typeof task.points === "number" && !task.disabled ? (
       <AppText bold style={styles.points}>{`+${task.points} LP`}</AppText>
     ) : null}
-    {isSelected ? <Icon name="checkmark" size={20} color={theme.primaryAccent} /> : null}
-  </Pressable>
+    {isSelected ? <Icon name="checkmark" size={20} color={theme.accent} /> : null}
+  </AppPressable>
 ));
 TaskRow.displayName = "TaskRow";
 
@@ -113,7 +113,7 @@ const TaskPickerSheet = memo(
             <AppText style={styles.hint}>{t("No matching tasks")}</AppText>
           ) : (
             <>
-              <AppText bold style={styles.sectionTitle}>
+              <AppText type="caption" bold style={styles.sectionTitle}>
                 {t("Recently completed · 24 h")}
               </AppText>
               {recent.length === 0 ? (
@@ -136,7 +136,7 @@ const TaskPickerSheet = memo(
 
               {visibleAll.length > 0 && (
                 <>
-                  <AppText bold style={styles.sectionTitle}>
+                  <AppText type="caption" bold style={styles.sectionTitle}>
                     {t("All tasks")}
                   </AppText>
                   {visibleAll.map((task) => (
@@ -182,8 +182,8 @@ const getStyles = (theme) =>
       gap: Spacing.xs
     },
     sectionTitle: {
-      color: theme.muted,
-      fontSize: 12,
+      color: theme.textMuted,
+      letterSpacing: 0.5,
       marginTop: Spacing.md,
       marginBottom: Spacing.xs,
       textTransform: "uppercase"
@@ -194,27 +194,24 @@ const getStyles = (theme) =>
       gap: Spacing.sm,
       paddingVertical: Spacing.sm,
       paddingHorizontal: Spacing.sm,
-      borderRadius: Spacing.borderRadius.md
+      borderRadius: Radius.lg
     },
     rowSelected: {
-      backgroundColor: theme.glas,
+      backgroundColor: addOpacity(theme.accent, 0.1),
       borderWidth: 1,
-      borderColor: theme.primaryAccent
+      borderColor: theme.accent
     },
     rowDisabled: {
-      opacity: 0.5
-    },
-    rowPressed: {
-      backgroundColor: theme.glas
+      opacity: Press.disabledOpacity
     },
     rowText: {
       flex: 1
     },
     rowMeta: {
-      color: theme.muted
+      color: theme.textMuted
     },
     points: {
-      color: theme.primaryAccent
+      color: theme.accent
     },
     empty: {
       gap: Spacing.sm,
@@ -222,6 +219,6 @@ const getStyles = (theme) =>
       paddingVertical: Spacing.sm
     },
     hint: {
-      color: theme.muted
+      color: theme.textMuted
     }
   });

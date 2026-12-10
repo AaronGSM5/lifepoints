@@ -15,6 +15,8 @@ import TaskPickerSheet from "@/components/post/TaskPickerSheet";
 import AppButton from "@/components/ui/AppButton";
 import AppIconButton from "@/components/ui/AppIconButton";
 import AppText from "@/components/ui/AppText";
+import { Radius } from "@/constants/Radius";
+import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
@@ -262,7 +264,7 @@ const getStyles = (theme) =>
     },
     preview: {
       width: "100%",
-      backgroundColor: theme.primary
+      backgroundColor: theme.surface
     },
     previewImage: {
       ...StyleSheet.absoluteFillObject
@@ -303,25 +305,25 @@ const getStyles = (theme) =>
       padding: Spacing.lg
     },
     muted: {
-      color: theme.muted,
+      color: theme.textMuted,
       textAlign: "center"
     },
     actionBar: {
       position: "absolute",
       left: Spacing.md,
       right: Spacing.md,
-      borderRadius: Spacing.borderRadius.lg,
-      boxShadow: "0px 8px 24px rgba(0, 0, 0, 0.45)"
+      borderRadius: Radius.lg,
+      boxShadow: Shadows.floating
     },
     confirmOverlay: {
       ...StyleSheet.absoluteFillObject,
-      backgroundColor: theme.backdrop,
+      backgroundColor: theme.scrim,
       justifyContent: "center",
       padding: Spacing.lg
     },
     confirmBox: {
       backgroundColor: theme.background,
-      borderRadius: Spacing.borderRadius.lg,
+      borderRadius: Radius.lg,
       padding: Spacing.lg,
       gap: Spacing.md
     },

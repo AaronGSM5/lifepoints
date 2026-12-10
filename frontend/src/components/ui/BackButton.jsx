@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { Spacing } from "@/constants/Spacing";
+import { Radius } from "@/constants/Radius";
 
 import AppIconButton from "./AppIconButton";
 
@@ -20,7 +20,7 @@ const BackButton = memo(
         if (router.canGoBack()) {
           router.back();
         } else {
-          router.replace("/");
+          router.replace("/home");
         }
       }
     }, [onPress, router]);
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   button: {
     width: 40,
     height: 40,
-    borderRadius: Spacing.borderRadius.full
+    borderRadius: Radius.full
   }
 });
 

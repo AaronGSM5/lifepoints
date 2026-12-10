@@ -61,8 +61,8 @@ export default function LoginScreen() {
         return;
       }
 
+      // Kein eigenes Navigieren: der Guard im Root-Layout leitet nach Home um
       useStore.getState().login();
-      router.replace("/home");
     } catch (error) {
       console.error("Login fehlgeschlagen:", error);
       setLoginError(t("Something went wrong. Please try again."));
@@ -79,7 +79,7 @@ export default function LoginScreen() {
 
           <BaseCard
             style={{
-              backgroundColor: MyTheme.glas,
+              backgroundColor: MyTheme.glass,
               borderWidth: 0,
               marginHorizontal: Spacing.lg,
               paddingVertical: Spacing.xl,
@@ -109,9 +109,8 @@ export default function LoginScreen() {
             <AppButton title={t("Log in")} disabled={isLoginDisabled} loading={isLoading} onPress={handleLogin} />
             <AppButton
               title={t("Forgot password?")}
-              variant="ghost"
+              variant="link"
               size="sm"
-              textStyle={{ color: MyTheme.primaryAccentText }}
               onPress={() => router.push({ pathname: "/auth/forgot-password", params: { email: emailInput.trim() } })}
             />
           </BaseCard>

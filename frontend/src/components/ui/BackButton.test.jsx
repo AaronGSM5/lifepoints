@@ -34,13 +34,13 @@ describe("BackButton", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("should call router.replace('/') as a fallback if canGoBack returns false", async () => {
+  it("should call router.replace('/home') as a fallback if canGoBack returns false", async () => {
     router.canGoBack.mockReturnValue(false);
     const { getByLabelText } = await render(<BackButton />);
 
     await fireEvent.press(getByLabelText("back"));
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.replace).toHaveBeenCalledWith("/home");
     expect(router.back).not.toHaveBeenCalled();
   });
 });

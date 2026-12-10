@@ -1,8 +1,9 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import AppButton from "@/components/ui/AppButton";
 import AppModal from "@/components/ui/AppModal";
+import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -29,15 +30,17 @@ const InstaTrackingModal = memo(({ visible, onClose, onConfirm }) => {
           Nutzen Sie Insta-Tracking nur bei erfüllten Aufgaben
         </AppText>
 
-        <Pressable
+        <AppPressable
           style={styles.checkboxContainer}
           onPress={toggleDontShowAgain}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: dontShowAgain }}
         >
           <AppCheckbox checked={dontShowAgain} />
-          <AppText style={styles.checkboxText}>Nicht wieder anzeigen</AppText>
-        </Pressable>
+          <AppText type="bodySmall" style={styles.checkboxText}>
+            Nicht wieder anzeigen
+          </AppText>
+        </AppPressable>
 
         <AppButton title="Verstanden" onPress={handleConfirm} />
       </View>
@@ -62,8 +65,7 @@ const getStyles = () =>
       paddingVertical: Spacing.xs
     },
     checkboxText: {
-      marginLeft: Spacing.sm,
-      fontSize: 14
+      marginLeft: Spacing.sm
     }
   });
 

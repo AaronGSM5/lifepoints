@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Spacing } from "@/constants/Spacing";
+import { Radius } from "@/constants/Radius";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 import AppImage from "./AppImage";
@@ -14,9 +14,9 @@ const SIZE_TO_VARIANT = {
 };
 
 const DIMENSIONS = {
-  small: { width: 36, height: 36, fontSize: 14 },
-  medium: { width: 40, height: 40, fontSize: 16 },
-  big: { width: 120, height: 120, fontSize: 40 }
+  small: { width: 36, height: 36, textType: "bodySmall" },
+  medium: { width: 40, height: 40, textType: "body" },
+  big: { width: 120, height: 120, textType: "display" }
 };
 
 const getInitial = (name) => {
@@ -44,15 +44,16 @@ const Avatar = memo(
             {
               width: currentDimensions.width,
               height: currentDimensions.height,
-              backgroundColor: MyTheme.primary
+              backgroundColor: MyTheme.surface
             },
             style
           ]}
         >
           <AppText
-            type={"title"}
+            type={currentDimensions.textType}
+            bold
             accessibilityRole="text"
-            style={{ fontSize: currentDimensions.fontSize, color: MyTheme.primaryAccentText }}
+            style={{ color: MyTheme.accent }}
           >
             {getInitial(name)}
           </AppText>
@@ -67,7 +68,7 @@ Avatar.displayName = "Avatar";
 
 const styles = StyleSheet.create({
   fallbackContainer: {
-    borderRadius: Spacing.borderRadius.full,
+    borderRadius: Radius.full,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden"
