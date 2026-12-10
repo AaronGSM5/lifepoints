@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { createDataSlice } from './slices/createDataSlice';
-import { createFeedSlice } from './slices/createFeedSlice';
-import { createProfileSlice } from './slices/createProfileSlice';
-import { createQuestSlice } from './slices/createQuestSlice';
+import { createDataSlice, getDataResetState } from './slices/createDataSlice';
+import { createFeedSlice, getFeedResetState } from './slices/createFeedSlice';
+import { createProfileSlice, getProfileResetState } from './slices/createProfileSlice';
+import { createQuestSlice, getQuestResetState } from './slices/createQuestSlice';
 import { createUISlice } from './slices/createUISlice';
 
 const logger = (config) => (set, get, api) => config(
@@ -37,6 +37,16 @@ const logger = (config) => (set, get, api) => config(
   api
 );
 
+// Startzustand aller Kontodaten, damit ein anderes Konto am selben Gerät leer startet.
+// Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
+// Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
+export const getAccountResetState = (state) => ({
+  ...getDataResetState(),
+  ...getProfileResetState(state),
+  ...getQuestResetState(),
+  ...getFeedResetState()
+});
+
 const useStore = create(
   logger(
     persist(
@@ -46,6 +56,10 @@ const useStore = create(
         ...createProfileSlice(set, get, api),
         ...createQuestSlice(set, get, api),
         ...createFeedSlice(set, get, api),
+
+        // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
+        // (eingeloggt ohne Daten) wird gerendert oder gespeichert. Aufruf nur über clearLocalSession().
+        logout: () => set((state) => ({ ...getAccountResetState(state), isAuthenticated: false })),
       }),
       {
         name: 'lifepoints-storage',

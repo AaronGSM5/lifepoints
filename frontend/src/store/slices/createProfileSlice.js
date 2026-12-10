@@ -33,6 +33,19 @@ const initialUserState = {
   pushToken: null,
 }
 
+// Profil komplett auf den Startzustand (auch Felder, die nicht in initialUserState stehen).
+// Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät, nicht zum Konto, und bleiben erhalten.
+// Offen: Sobald das Push-Token im Backend registriert wird, beim Logout dort abmelden und beim Login
+// für das neue Konto registrieren, sonst bekommt das alte Konto weiter Pushes auf dieses Gerät.
+export const getProfileResetState = (state) => ({
+  profile: {
+    ...initialUserState,
+    hasSeenNotificationPrompt: state.profile.hasSeenNotificationPrompt,
+    pushToken: state.profile.pushToken
+  },
+  showLevelUpModal: false
+});
+
 export const createProfileSlice = (set, get) => ({
   profile: initialUserState,
 
@@ -191,21 +204,5 @@ export const createProfileSlice = (set, get) => ({
       ...state.profile,
       friends: state.profile.friends.filter((id) => id !== userId)
     }
-  })),
-
-  // Beim Logout: nur Stammdaten des Kontos verwerfen, lokaler Fortschritt bleibt
-  clearProfileIdentity: () => set((state) => ({
-    profile: {
-      ...state.profile,
-      name: initialUserState.name,
-      username: initialUserState.username,
-      description: initialUserState.description,
-      avatar: initialUserState.avatar
-    }
-  })),
-
-  resetProfile: () => {
-    const { updateProfile } = get()
-    updateProfile(initialUserState)
-  }
+  }))
 });

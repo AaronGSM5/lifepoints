@@ -52,12 +52,6 @@ describe("createUISlice", () => {
     expect(store.getState().hasCompletedOnboarding).toBeTruthy()
   });
 
-  it("should set isAuthenticated to false on logout", () => {
-    store.getState().logout()
-
-    expect(store.getState().isAuthenticated).toBeFalsy()
-  });
-
   it("should complete a tutorial step and trigger addLp if not already completed", () => {
     store.getState().completeTutorialStep("step_1")
 

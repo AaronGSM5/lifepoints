@@ -14,6 +14,14 @@ const resolveTask = (taskOrId, trackedTasks = {}) => {
   return trackedTasks?.[String(taskOrId)] || normalizeTask(findStaticTask(taskOrId));
 };
 
+// Logout: Journal und Tasks des Kontos verwerfen
+export const getDataResetState = () => ({
+  activities: [],
+  activeTaskIds: [],
+  completedTaskIds: [],
+  trackedTasks: {}
+});
+
 export const createDataSlice = (set, get) => ({
   activities: [],
   activeTaskIds: [],

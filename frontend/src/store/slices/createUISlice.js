@@ -9,7 +9,6 @@ export const createUISlice = (set, get) => ({
   setHasCompletedOnboarding: (value) => set({ hasCompletedOnboarding: value }),
   // Wer eingeloggt ist, braucht kein Onboarding mehr (auch nach Logout oder auf neuem Gerät)
   login: () => set({ isAuthenticated: true, hasCompletedOnboarding: true }),
-  logout: () => set({ isAuthenticated: false }),
 
   completeTutorialStep: (stepId) => set((state) => {
     const step = state.tutorialSteps.find(s => s.id === stepId);
