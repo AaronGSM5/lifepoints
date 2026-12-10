@@ -4,10 +4,12 @@ import { StyleSheet, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { useCompletionReward } from "@/api/runs/useCompletionReward";
 import { Icon } from "@/components/icons/Icon";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import AnimatedLpReward from "@/components/ui/AnimatedLpReward";
 import AppButton from "@/components/ui/AppButton";
+import AppSkeleton from "@/components/ui/AppSkeleton";
 import AppText from "@/components/ui/AppText";
 import BaseBottomSheet from "@/components/ui/BaseBottomSheet";
 import { Radius } from "@/constants/Radius";
@@ -20,7 +22,9 @@ export default function TaskCompletedScreen() {
   const MyTheme = useAppTheme();
   const { t } = useTranslation();
 
-  const { title = t("Task Complete!"), points = "+50 LP", redirectUrl = "/(tabs)/tasks" } = useLocalSearchParams();
+  const { title = t("Task Complete!"), completionRef, redirectUrl = "/(tabs)/tasks" } = useLocalSearchParams();
+  // Gutgeschriebene LP aus der Antwort des Servers (inkl. Bonus beim ersten Abschluss), nicht die Basispunkte
+  const reward = useCompletionReward(completionRef);
 
   const [isSheetVisible, setIsSheetVisible] = useState(true);
 
@@ -51,7 +55,15 @@ export default function TaskCompletedScreen() {
           <AppText type="title" style={styles.title}>
             {title}
           </AppText>
-          {points && <AnimatedLpReward points={points} />}
+          {/* Server antwortet noch: Platzhalter. Fehler: keine Punkte anzeigen, der Server hat nichts vergeben. */}
+          {reward?.status === "pending" && (
+            <View testID="reward-skeleton" style={styles.rewardSkeleton}>
+              <AppSkeleton width={96} height={35} />
+            </View>
+          )}
+          {reward?.status === "success" && reward.lifepoints != null && (
+            <AnimatedLpReward points={reward.lifepoints} />
+          )}
         </View>
         <ScreenFooter>
           <AppButton title={t("Continue")} onPress={handleCloseIntent} />
@@ -82,6 +94,9 @@ const styles = StyleSheet.create({
   title: {
     textAlign: "center",
     marginBottom: Spacing.sm
+  },
+  rewardSkeleton: {
+    alignItems: "center"
   },
   badge: {
     flexDirection: "row",

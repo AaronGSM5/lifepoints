@@ -62,7 +62,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
         pathname: "/task-completed",
         params: {
           title: completed.title,
-          points: completed.lp,
+          completionRef: completed.completionRef,
           redirectUrl: "/(tabs)/tasks"
         }
       });

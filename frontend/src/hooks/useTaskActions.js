@@ -15,6 +15,9 @@ const findActiveRunId = async (taskId) => {
   return page?.data?.[0]?.id ?? null;
 };
 
+// Kennung eines Abschlusses: Der Erfolgsscreen liest damit die Belohnung aus der passenden Mutation
+const createCompletionRef = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
 // Run-ID unbekannt oder ungültig: der Server schließt den aktiven Durchlauf ab oder legt einen erledigten an
 const RUN_GONE = new Set(["run_not_found", "run_not_active"]);
 
@@ -48,7 +51,8 @@ export const useTaskActions = () => {
     [trackTaskLocal, startRun, setTaskRunId]
   );
 
-  // Akzeptiert ein Task-Objekt oder eine ID; gibt den abgeschlossenen Task zurück (oder null)
+  // Akzeptiert ein Task-Objekt oder eine ID; gibt den abgeschlossenen Task zurück (oder null).
+  // Geht der Abschluss ans Backend, trägt der Task eine `completionRef` für den Erfolgsscreen.
   const completeTask = useCallback(
     (taskOrId) => {
       const taskId = typeof taskOrId === "object" ? taskOrId?.id : taskOrId;
@@ -58,12 +62,13 @@ export const useTaskActions = () => {
 
       // Nicht gestartet (Insta-Track), Start noch unterwegs oder fehlgeschlagen: Der Server schließt einen
       // bereits aktiven Durchlauf ab oder legt direkt einen erledigten an (kein 409 mehr).
+      const completionRef = createCompletionRef();
       const instaComplete = () =>
-        startRun({ taskId: completed.id, complete: true }, { onError: warn("abschließen") });
+        startRun({ taskId: completed.id, complete: true, completionRef }, { onError: warn("abschließen") });
 
       if (runId) {
         completeRun(
-          { runId },
+          { runId, completionRef },
           {
             onError: (error) => (RUN_GONE.has(error?.code) ? instaComplete() : warn("abschließen")(error))
           }
@@ -71,7 +76,7 @@ export const useTaskActions = () => {
       } else {
         instaComplete();
       }
-      return completed;
+      return { ...completed, completionRef };
     },
     [completeTaskLocal, completeRun, startRun]
   );

@@ -64,7 +64,12 @@ describe("useTaskActions", () => {
     });
 
     expect(completed.title).toBe("Bed Boost");
-    expect(mockCompleteRun).toHaveBeenCalledWith({ runId: "run-1" }, expect.any(Object));
+    // Kennung für den Erfolgsscreen geht mit der Mutation und kommt mit dem Task zurück
+    expect(completed.completionRef).toEqual(expect.any(String));
+    expect(mockCompleteRun).toHaveBeenCalledWith(
+      { runId: "run-1", completionRef: completed.completionRef },
+      expect.any(Object)
+    );
   });
 
   it("creates a completed run for insta-tracked backend tasks", async () => {
@@ -74,7 +79,10 @@ describe("useTaskActions", () => {
       result.current.completeTask(serverTask);
     });
 
-    expect(mockStartRun).toHaveBeenCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
+    expect(mockStartRun).toHaveBeenCalledWith(
+      { taskId: serverTask.id, complete: true, completionRef: expect.any(String) },
+      expect.any(Object)
+    );
     expect(mockCompleteRun).not.toHaveBeenCalled();
   });
 
@@ -95,11 +103,18 @@ describe("useTaskActions", () => {
     const { result } = await renderHook(() => useTaskActions());
     await act(() => result.current.trackTask(serverTask));
 
+    let completed;
     await act(() => {
-      result.current.completeTask(serverTask.id);
+      completed = result.current.completeTask(serverTask.id);
     });
 
-    expect(mockStartRun).toHaveBeenLastCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
+    // Der Ersatz-Abschluss trägt dieselbe Kennung, damit der Erfolgsscreen ihn findet
+    const [[{ completionRef: firstRef }]] = mockCompleteRun.mock.calls;
+    expect(firstRef).toBe(completed.completionRef);
+    expect(mockStartRun).toHaveBeenLastCalledWith(
+      { taskId: serverTask.id, complete: true, completionRef: completed.completionRef },
+      expect.any(Object)
+    );
   });
 
   // Schutz für Einträge ohne UUID (z. B. alte Daten aus dem entfernten Mock-Katalog)

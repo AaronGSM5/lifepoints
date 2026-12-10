@@ -74,10 +74,16 @@ describe("TodayTab", () => {
     expect(useStore.getState().activeTaskIds).toHaveLength(0);
     // Abschluss geht genau einmal ans Backend (Punkte vom Server), Quest-Fortschritt genau einmal
     expect(mockStartRunMutate).toHaveBeenCalledTimes(1);
-    expect(mockStartRunMutate).toHaveBeenCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
+    expect(mockStartRunMutate).toHaveBeenCalledWith(
+      { taskId: serverTask.id, complete: true, completionRef: expect.any(String) },
+      expect.any(Object)
+    );
     expect(useStore.getState().notifyQuestSystem).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith(
-      expect.objectContaining({ pathname: "/task-completed", params: expect.objectContaining({ title: "Bed Boost" }) })
+      expect.objectContaining({
+        pathname: "/task-completed",
+        params: expect.objectContaining({ title: "Bed Boost", completionRef: expect.any(String) })
+      })
     );
   });
 

@@ -87,7 +87,7 @@ const CatalogTab = ({ scrollY, onOpenInstaTracking }) => {
               triggerHaptic("success");
               router.push({
                 pathname: "/task-completed",
-                params: { title: completed.title, points: completed.lp, redirectUrl: "/(tabs)/tasks" }
+                params: { title: completed.title, completionRef: completed.completionRef, redirectUrl: "/(tabs)/tasks" }
               });
             }
           }}

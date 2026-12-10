@@ -47,7 +47,7 @@ export default function TaskDetailScreen() {
     triggerHaptic("success");
     router.replace({
       pathname: "/task-completed",
-      params: { title: completed.title, points: completed.lp, redirectUrl: "/(tabs)/tasks" }
+      params: { title: completed.title, completionRef: completed.completionRef, redirectUrl: "/(tabs)/tasks" }
     });
   }, [task, completeTask, router]);
 

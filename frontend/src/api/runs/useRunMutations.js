@@ -8,7 +8,10 @@ import { mapProgress } from "../profile/profileMappers";
 import { profileKeys } from "../profile/profileOptions";
 
 export const runsKeys = {
-  all: ["runs"]
+  all: ["runs"],
+  // Mutation-Keys: der Erfolgsscreen findet darüber den Abschluss (useCompletionReward)
+  start: ["runs", "start"],
+  complete: ["runs", "complete"]
 };
 
 // Belohnung vom Server übernehmen: neuer Fortschritt sofort im Profil-Cache (LP im Toolbar, Level, XP),
@@ -31,20 +34,23 @@ const useApplyRunResult = () => {
   };
 };
 
-// POST /runs: Task starten; mit complete: true sofort abschließen (Insta-Track)
+// POST /runs: Task starten; mit complete: true sofort abschließen (Insta-Track).
+// `completionRef` (optional) kennzeichnet den Abschluss für den Erfolgsscreen und geht nicht an den Server.
 export const useStartRun = () => {
   const applyRunResult = useApplyRunResult();
   return useMutation({
+    mutationKey: runsKeys.start,
     mutationFn: ({ taskId, complete = false }) =>
       apiRequest("/runs", { method: "POST", body: JSON.stringify({ taskId, complete }) }),
     onSuccess: applyRunResult
   });
 };
 
-// POST /runs/:id/complete
+// POST /runs/:id/complete (`completionRef` wie bei useStartRun)
 export const useCompleteRun = () => {
   const applyRunResult = useApplyRunResult();
   return useMutation({
+    mutationKey: runsKeys.complete,
     mutationFn: ({ runId }) => apiRequest(`/runs/${runId}/complete`, { method: "POST", body: JSON.stringify({}) }),
     onSuccess: applyRunResult
   });

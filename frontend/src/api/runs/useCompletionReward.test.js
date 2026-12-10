@@ -1,0 +1,102 @@
+import React from "react";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+
+import { useCompletionReward } from "@/api/runs/useCompletionReward";
+import { useCompleteRun, useStartRun } from "@/api/runs/useRunMutations";
+
+const mockApiRequest = jest.fn();
+jest.mock("@/api/client/api", () => ({
+  apiRequest: (...args) => mockApiRequest(...args)
+}));
+jest.mock("@/utils/haptics", () => ({ triggerHaptic: jest.fn() }));
+jest.mock("@/store/useStore", () => {
+  const { create } = require("zustand");
+  return { __esModule: true, default: create(() => ({ setShowLevelUpModal: jest.fn() })) };
+});
+
+const progress = { lifepoints: 90, totalEarnedLifepoints: 90, level: 1, currentXp: 90, nextLevelXp: 1000, streak: 1 };
+const rewardResult = (lifepoints) => ({ run: { id: "run-1" }, reward: { lifepoints, leveledUp: false, progress } });
+
+// Mutationen und Hook teilen sich den QueryClient wie in der App (Erfolgsscreen liest den Mutation-Cache)
+const useHarness = (ref) => ({
+  start: useStartRun(),
+  complete: useCompleteRun(),
+  reward: useCompletionReward(ref)
+});
+
+describe("useCompletionReward", () => {
+  let wrapper;
+  let queryClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockApiRequest.mockReset();
+    // gcTime Infinity: keine Aufräum-Timer, die Jest nach den Tests offen halten
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } }
+    });
+    jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+    wrapper = ({ children }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+  });
+
+  it("returns null without a completion ref", async () => {
+    const { result } = await renderHook(() => useCompletionReward(undefined), { wrapper });
+
+    expect(result.current).toBeNull();
+  });
+
+  it("is pending until the server answers, then returns the awarded LP incl. bonus", async () => {
+    let resolveRequest;
+    mockApiRequest.mockReturnValue(new Promise((resolve) => (resolveRequest = resolve)));
+    const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
+
+    expect(result.current.reward).toEqual({ status: "pending", lifepoints: null });
+
+    await act(async () => {
+      result.current.start.mutate({ taskId: "task-1", complete: true, completionRef: "ref-1" });
+    });
+    expect(result.current.reward.status).toBe("pending");
+
+    await act(async () => resolveRequest(rewardResult(90)));
+
+    await waitFor(() => expect(result.current.reward).toEqual({ status: "success", lifepoints: 90 }));
+  });
+
+  // Deckt ab: nur der eigene Abschluss zählt, nicht das Starten eines Tasks oder ein anderer Abschluss
+  it("ignores other completions and plain starts", async () => {
+    mockApiRequest.mockResolvedValue(rewardResult(50));
+    const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
+
+    await act(async () => {
+      await result.current.start.mutateAsync({ taskId: "task-1", completionRef: "ref-1" });
+      await result.current.complete.mutateAsync({ runId: "run-2", completionRef: "ref-other" });
+    });
+
+    expect(result.current.reward).toEqual({ status: "pending", lifepoints: null });
+  });
+
+  // Abgelaufene Run-ID: erst Fehler, dann Insta-Abschluss mit derselben Kennung; der letzte Versuch zählt
+  it("uses the last attempt of a completion", async () => {
+    mockApiRequest
+      .mockRejectedValueOnce(Object.assign(new Error("run_not_found"), { status: 404, code: "run_not_found" }))
+      .mockResolvedValueOnce(rewardResult(75));
+    const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
+
+    await act(async () => {
+      await result.current.complete.mutateAsync({ runId: "run-1", completionRef: "ref-1" }).catch(() => {});
+    });
+    await waitFor(() => expect(result.current.reward.status).toBe("error"));
+
+    await act(async () => {
+      await result.current.start.mutateAsync({ taskId: "task-1", complete: true, completionRef: "ref-1" });
+    });
+
+    await waitFor(() => expect(result.current.reward).toEqual({ status: "success", lifepoints: 75 }));
+  });
+});
