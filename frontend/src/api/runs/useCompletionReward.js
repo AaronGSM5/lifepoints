@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { useMutationState } from "@tanstack/react-query";
 
 // Mutation-Keys aus useRunMutations: ["runs", "start"] (mit complete: true) und ["runs", "complete"]
@@ -5,6 +7,8 @@ const isCompletion = (mutation) => {
   const [, kind] = mutation.options.mutationKey || [];
   return kind === "complete" || (kind === "start" && mutation.state.variables?.complete === true);
 };
+
+const PENDING = { status: "pending", lifepoints: null };
 
 // Belohnung eines Abschlusses (useTaskActions → completionRef) aus dem Mutation-Cache.
 // Gibt es mehrere Versuche (abgelaufene Run-ID → Insta-Abschluss), zählt der letzte.
@@ -21,7 +25,16 @@ export const useCompletionReward = (completionRef) => {
     })
   });
 
+  // Zuletzt gesehener Stand: TanStack räumt Mutationen ohne Beobachter nach gcTime (5 min) weg.
+  // Bleibt der Erfolgsscreen so lange offen, soll er nicht wieder auf "pending" springen.
+  const lastSeen = useRef({ completionRef: undefined, value: null });
+  if (lastSeen.current.completionRef !== completionRef) {
+    lastSeen.current = { completionRef, value: null };
+  }
+  const latest = attempts[attempts.length - 1];
+  if (latest) lastSeen.current.value = latest;
+
   if (!completionRef) return null;
   // Noch keine Mutation im Cache: der Aufruf ist gerade erst unterwegs
-  return attempts[attempts.length - 1] ?? { status: "pending", lifepoints: null };
+  return lastSeen.current.value ?? PENDING;
 };

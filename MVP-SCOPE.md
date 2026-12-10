@@ -73,4 +73,3 @@ Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes
 - Freunde-Vorschläge basieren noch auf Mock-Daten (`mocks/PublicProfile.js`); unter den echten Posts zeigt der Feed weiter die Mock-Posts aus `mocks/FeedData.js`.
 - Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
-- Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).
