@@ -35,6 +35,8 @@ const initialUserState = {
 
 // Profil komplett auf den Startzustand (auch Felder, die nicht in initialUserState stehen).
 // Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät, nicht zum Konto, und bleiben erhalten.
+// Offen: Sobald das Push-Token im Backend registriert wird, beim Logout dort abmelden und beim Login
+// für das neue Konto registrieren, sonst bekommt das alte Konto weiter Pushes auf dieses Gerät.
 export const getProfileResetState = (state) => ({
   profile: {
     ...initialUserState,
