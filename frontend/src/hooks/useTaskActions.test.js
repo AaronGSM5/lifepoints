@@ -5,6 +5,7 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { runsKeys } from "@/api/runs/runsOptions";
 import { useTaskActions } from "@/hooks/useTaskActions";
+import useStore from "@/store/useStore";
 
 const mockStartRun = jest.fn();
 const mockCompleteRun = jest.fn();
@@ -13,6 +14,17 @@ jest.mock("@/api/runs/useRunMutations", () => ({
   useStartRun: () => ({ mutateAsync: mockStartRun }),
   useCompleteRun: () => ({ mutateAsync: mockCompleteRun })
 }));
+
+jest.mock("@/store/useStore", () => {
+  const { create } = require("zustand");
+  return {
+    __esModule: true,
+    default: create((set) => ({
+      trackError: null,
+      setTrackError: (trackError) => set({ trackError })
+    }))
+  };
+});
 
 // Form von mapTask (GET /tasks)
 const serverTask = {
@@ -25,6 +37,15 @@ const serverTask = {
 };
 // Form von mapActiveRun (GET /runs?status=active)
 const activeRun = { id: serverTask.id, runId: "run-1", title: "Bed Boost", icon: "bed", category: "home" };
+const deferred = () => {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
 
 describe("useTaskActions", () => {
   let queryClient;
@@ -35,6 +56,7 @@ describe("useTaskActions", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    useStore.setState({ trackError: null });
     mockStartRun.mockReset();
     mockCompleteRun.mockReset();
     mockStartRun.mockResolvedValue({ run: { id: "run-1" } });
@@ -77,6 +99,41 @@ describe("useTaskActions", () => {
 
     expect(activeRuns()).toEqual([]);
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: runsKeys.active });
+    // Hinweis im Tasks-Screen, statt dass der Task kommentarlos verschwindet
+    expect(useStore.getState().trackError).toEqual({ title: "Bed Boost" });
+  });
+
+  // Deckt ab: abgelaufene Session (401) zeigt dem nächsten Konto keinen Hinweis zum Task des alten Kontos
+  it("shows no notice when the start fails because the session expired", async () => {
+    mockStartRun.mockRejectedValue({ status: 401, code: "unauthorized" });
+    const { result } = await renderActions();
+
+    await act(async () => result.current.trackTask(serverTask));
+
+    expect(useStore.getState().trackError).toBeNull();
+  });
+
+  // Deckt ab: ein neuer Versuch blendet den alten Hinweis aus
+  it("clears the notice when a task is tracked again", async () => {
+    useStore.setState({ trackError: { title: "Bed Boost" } });
+    const { result } = await renderActions();
+
+    await act(async () => result.current.trackTask(serverTask));
+
+    expect(useStore.getState().trackError).toBeNull();
+  });
+
+  // Deckt ab: Logout während der Start unterwegs ist, ein später Fehler legt den geleerten Cache nicht neu an
+  it("does not refill the cleared cache when the start fails after a logout", async () => {
+    const start = deferred();
+    mockStartRun.mockReturnValue(start.promise);
+    const { result } = await renderActions();
+
+    await act(async () => result.current.trackTask(serverTask));
+    queryClient.clear();
+    await act(async () => start.reject({ status: 401, code: "unauthorized" }));
+
+    expect(activeRuns()).toBeUndefined();
   });
 
   // Läuft schon im Backend (z. B. von einem anderen Gerät): Eintrag bleibt, Nachladen holt die Run-ID
@@ -119,7 +176,50 @@ describe("useTaskActions", () => {
     expect(mockCompleteRun).not.toHaveBeenCalled();
   });
 
-  // Start noch unterwegs (noch keine Run-ID): der Server schließt den aktiven Durchlauf ab
+  // Deckt ab: Abschluss, während der Start noch unterwegs ist. Kein zweiter POST /runs parallel zum Start,
+  // der Abschluss wartet auf die Run-ID des Starts.
+  it("waits for a pending start and completes its run", async () => {
+    const start = deferred();
+    mockStartRun.mockReturnValueOnce(start.promise);
+    const { result } = await renderActions();
+
+    await act(async () => result.current.trackTask(serverTask));
+    let completed;
+    await act(async () => {
+      completed = result.current.completeTask(serverTask.id);
+    });
+
+    expect(completed).toMatchObject({ id: serverTask.id, completionRef: expect.any(String) });
+    expect(activeRuns()).toEqual([]);
+    expect(mockStartRun).toHaveBeenCalledTimes(1);
+    expect(mockCompleteRun).not.toHaveBeenCalled();
+
+    await act(async () => start.resolve({ run: { id: "run-9" }, reward: null }));
+
+    expect(mockCompleteRun).toHaveBeenCalledWith({ runId: "run-9", completionRef: completed.completionRef });
+    expect(mockStartRun).toHaveBeenCalledTimes(1);
+  });
+
+  // Start fehlgeschlagen (z. B. Netzwerk): der Abschluss geht als Insta-Abschluss an den Server
+  it("insta-completes when the pending start fails", async () => {
+    const start = deferred();
+    mockStartRun.mockReturnValueOnce(start.promise);
+    const { result } = await renderActions();
+
+    await act(async () => result.current.trackTask(serverTask));
+    await act(async () => {
+      result.current.completeTask(serverTask.id);
+    });
+    await act(async () => start.reject({ status: 500, code: "internal_error" }));
+
+    expect(mockCompleteRun).not.toHaveBeenCalled();
+    expect(mockStartRun).toHaveBeenLastCalledWith(expect.objectContaining({ taskId: serverTask.id, complete: true }));
+    // Der Abschluss lädt selbst nach; der fehlgeschlagene Start zeigt keinen Hinweis zu einem erledigten Task
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+    expect(useStore.getState().trackError).toBeNull();
+  });
+
+  // Run-ID unbekannt und kein Start unterwegs (z. B. nach einem Neustart): der Server schließt den aktiven Durchlauf ab
   it("insta-completes when the run id is not known yet", async () => {
     queryClient.setQueryData(runsKeys.active, [{ ...activeRun, runId: null }]);
     const { result } = await renderActions();

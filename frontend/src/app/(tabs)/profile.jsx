@@ -10,13 +10,23 @@ import { useProfileView } from "@/hooks/useProfileView";
 export default function ProfileScreen() {
   const { data: profileData, isLoading } = useProfileView();
   // Journal aus GET /runs?status=done: nach Logout und auf jedem Gerät gleich
-  const { entries: journalEntries, isLoading: isJournalLoading } = useJournal();
+  const {
+    entries: journalEntries,
+    isLoading: isJournalLoading,
+    isError: isJournalError,
+    refetch: refetchJournal
+  } = useJournal();
 
   return (
     <ScreenWrapper variant="tab" style={styles.sections}>
       <ProfileHeader isLoading={isLoading} isExternUser={false} profileData={profileData} />
 
-      <JournalPreview activities={journalEntries} isLoading={isJournalLoading} />
+      <JournalPreview
+        activities={journalEntries}
+        isLoading={isJournalLoading}
+        isError={isJournalError}
+        onRetry={refetchJournal}
+      />
     </ScreenWrapper>
   );
 }

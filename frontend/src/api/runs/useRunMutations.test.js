@@ -5,6 +5,8 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { profileKeys } from "@/api/profile/profileOptions";
 import { questsKeys } from "@/api/quests/questsOptions";
+import { runsKeys } from "@/api/runs/runsOptions";
+import { getRunSync } from "@/api/runs/runsSync";
 import { useCompleteRun, useStartRun } from "@/api/runs/useRunMutations";
 import useStore from "@/store/useStore";
 import { triggerHaptic } from "@/utils/haptics";
@@ -33,6 +35,13 @@ const runResult = (leveledUp) => ({
   reward: { lifepoints: 75, breakdown: {}, leveledUp, progress }
 });
 
+// Mutation ausführen und warten, bis TanStack den Status gemeldet hat (notifyManager nutzt setTimeout)
+const mutateAndSettle = (result, variables) =>
+  act(async () => {
+    await result.current.mutateAsync(variables);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
 describe("useRunMutations", () => {
   let queryClient;
   let wrapper;
@@ -60,7 +69,7 @@ describe("useRunMutations", () => {
     mockApiRequest.mockResolvedValue(runResult(false));
     const { result } = await renderHook(() => useStartRun(), { wrapper });
 
-    await act(() => result.current.mutateAsync({ taskId: "task-1", complete: true }));
+    await mutateAndSettle(result, { taskId: "task-1", complete: true });
 
     expect(mockApiRequest).toHaveBeenCalledWith("/runs", {
       method: "POST",
@@ -83,7 +92,7 @@ describe("useRunMutations", () => {
     mockApiRequest.mockResolvedValue(runResult(true));
     const { result } = await renderHook(() => useCompleteRun(), { wrapper });
 
-    await act(() => result.current.mutateAsync({ runId: "run-1" }));
+    await mutateAndSettle(result, { runId: "run-1" });
 
     expect(mockApiRequest).toHaveBeenCalledWith("/runs/run-1/complete", expect.objectContaining({ method: "POST" }));
     expect(useStore.getState().showLevelUpModal).toBe(true);
@@ -108,10 +117,57 @@ describe("useRunMutations", () => {
     mockApiRequest.mockResolvedValue({ run: { id: "run-1" }, reward: null });
     const { result } = await renderHook(() => useStartRun(), { wrapper });
 
-    await act(() => result.current.mutateAsync({ taskId: "task-1" }));
+    await mutateAndSettle(result, { taskId: "task-1" });
 
     expect(queryClient.getQueryData(profileKeys.me)).toMatchObject({ level: 1, lifepoints: 100 });
     expect(useStore.getState().showLevelUpModal).toBe(false);
     expect(queryClient.invalidateQueries).not.toHaveBeenCalledWith({ queryKey: questsKeys.all });
+  });
+
+  // Deckt ab: nach dem Start steht die Run-ID sofort im Today-Tab, ohne GET /runs (das könnte einen Task
+  // zurückbringen, dessen Abschluss gerade unterwegs ist)
+  it("writes the run id of a started run into Today without reloading", async () => {
+    queryClient.setQueryData(runsKeys.active, [{ id: "task-1", runId: null, title: "Bed Boost" }]);
+    mockApiRequest.mockResolvedValue({ run: { id: "run-1", taskId: "task-1" }, reward: null });
+    const { result } = await renderHook(() => useStartRun(), { wrapper });
+
+    await mutateAndSettle(result, { taskId: "task-1" });
+
+    expect(queryClient.getQueryData(runsKeys.active)).toEqual([{ id: "task-1", runId: "run-1", title: "Bed Boost" }]);
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  // Eintrag fehlt (z. B. ein Nachladen kam vor dem Start an): Today vom Server holen
+  it("reloads the active runs when the started task is not in Today", async () => {
+    queryClient.setQueryData(runsKeys.active, []);
+    mockApiRequest.mockResolvedValue({ run: { id: "run-1", taskId: "task-1" }, reward: null });
+    const { result } = await renderHook(() => useStartRun(), { wrapper });
+
+    await mutateAndSettle(result, { taskId: "task-1" });
+
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: runsKeys.active });
+  });
+
+  // Abschluss unterwegs: der Task bleibt aus Today draußen, die Antwort auf den Abschluss lädt nach
+  it("does not reload while the task is being completed", async () => {
+    queryClient.setQueryData(runsKeys.active, []);
+    getRunSync(queryClient).completing.add("task-1");
+    mockApiRequest.mockResolvedValue({ run: { id: "run-1", taskId: "task-1" }, reward: null });
+    const { result } = await renderHook(() => useStartRun(), { wrapper });
+
+    await mutateAndSettle(result, { taskId: "task-1" });
+
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(runsKeys.active)).toEqual([]);
+  });
+
+  // Abschluss (Insta-Track): Journal, Historie und Today neu laden
+  it("reloads all runs after a completion", async () => {
+    mockApiRequest.mockResolvedValue(runResult(false));
+    const { result } = await renderHook(() => useStartRun(), { wrapper });
+
+    await mutateAndSettle(result, { taskId: "task-1", complete: true });
+
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: runsKeys.all });
   });
 });

@@ -39,6 +39,7 @@ const logger = (config) => (set, get, api) => config(
 // Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
 // Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
 export const getAccountResetState = (state) => ({
+  trackError: null,
   ...getProfileResetState(state),
   ...getFeedResetState()
 });
@@ -58,6 +59,22 @@ const useStore = create(
       {
         name: 'lifepoints-storage',
         storage: createJSONStorage(() => AsyncStorage),
+        // Version 1: Journal, laufende Tasks, Quests und eigene Posts liegen auf dem Server, nicht mehr im Store.
+        // Gespeicherte Stände älterer App-Versionen verlieren diese Felder beim Laden.
+        version: 1,
+        migrate: (persistedState) => {
+          const {
+            activities,
+            activeTaskIds,
+            completedTaskIds,
+            trackedTasks,
+            questProgress,
+            questPeriods,
+            myPosts,
+            ...rest
+          } = persistedState || {};
+          return rest;
+        },
         // Bei einem Fehler meldet zustand die Hydration nie als fertig; ohne dieses Flag bliebe die App
         // auf dem Splash-Screen hängen. Die App startet dann mit den Standardwerten.
         onRehydrateStorage: () => (_state, error) => {

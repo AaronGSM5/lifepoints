@@ -8,6 +8,7 @@ import SegmentedTabScreen from "@/components/layout/SegmentedTabScreen";
 import CatalogTab from "@/components/tasks/CatalogTab";
 import QuestModal from "@/components/tasks/QuestModal";
 import TodayTab from "@/components/tasks/TodayTab";
+import TrackErrorNotice from "@/components/tasks/TrackErrorNotice";
 import { useTaskActions } from "@/hooks/useTaskActions";
 import useStore from "@/store/useStore";
 
@@ -77,6 +78,7 @@ const TasksScreen = () => {
 
   return (
     <SegmentedTabScreen tabs={TABS} activeIndex={activeTabIndex} onTabChange={setActiveTabIndex} scrollY={scrollY}>
+      <TrackErrorNotice />
       {renderActiveTab()}
       <InstaTrackingModal
         visible={instaTrackingModalVisible}

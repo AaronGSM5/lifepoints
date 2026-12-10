@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { useMyProfile } from "@/api/profile/useMyProfile";
 import ProfileScreen from "@/app/(tabs)/profile";
@@ -8,7 +8,7 @@ jest.mock("@/api/profile/useMyProfile", () => ({
 }));
 
 // Journal aus GET /runs?status=done
-const mockJournal = { entries: [], isLoading: false };
+const mockJournal = { entries: [], isLoading: false, isError: false, refetch: jest.fn() };
 jest.mock("@/api/runs/useRuns", () => ({
   useJournal: () => mockJournal
 }));
@@ -29,9 +29,13 @@ jest.mock("@/components/profile/ProfileHeader", () => {
 
 jest.mock("@/components/journal/JournalPreview", () => {
   const { Text } = require("react-native");
-  return function JournalPreview({ activities, isLoading }) {
+  return function JournalPreview({ activities, isLoading, isError, onRetry }) {
     return (
-      <Text testID="journal-preview" accessibilityState={{ busy: isLoading }}>
+      <Text
+        testID="journal-preview"
+        accessibilityState={{ busy: isLoading, disabled: Boolean(isError) }}
+        onPress={onRetry}
+      >
         {(activities || []).map((entry) => entry.title).join(",")}
       </Text>
     );
@@ -62,6 +66,7 @@ describe("ProfileScreen", () => {
     jest.clearAllMocks();
     mockJournal.entries = [];
     mockJournal.isLoading = false;
+    mockJournal.isError = false;
   });
 
   // Deckt ab: die Journal-Vorschau zeigt die erledigten Durchläufe vom Server, nicht lokale Daten
@@ -72,6 +77,18 @@ describe("ProfileScreen", () => {
     await render(<ProfileScreen />);
 
     expect(screen.getByTestId("journal-preview")).toHaveTextContent("Bed Boost");
+  });
+
+  // Deckt ab: kann das Journal nicht laden, bekommt die Vorschau den Fehler und kann neu laden
+  it("passes a journal load error and the retry to the preview", async () => {
+    setMockProfileData({ data: { username: "TestUser", level: 2 } });
+    mockJournal.isError = true;
+
+    await render(<ProfileScreen />);
+
+    expect(screen.getByTestId("journal-preview")).toHaveProp("accessibilityState", { busy: false, disabled: true });
+    await fireEvent.press(screen.getByTestId("journal-preview"));
+    expect(mockJournal.refetch).toHaveBeenCalledTimes(1);
   });
 
   it("should render loading state when profile data is being fetched", async () => {
@@ -88,8 +105,7 @@ describe("ProfileScreen", () => {
       isLoading: false,
       data: {
         username: "TestUser",
-        level: 2,
-        activities: []
+        level: 2
       }
     });
 
