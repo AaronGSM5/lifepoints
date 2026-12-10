@@ -46,4 +46,18 @@ describe("createFeedSlice", () => {
 
     expect(store.getState().myPosts.map((post) => post.id)).toEqual(["post-2"])
   });
+
+  // Deckt ab: Logout verwirft eigene Posts und geladene Feed-Daten
+  // Ablauf: Post, Feed und Video-Fortschritt setzen, resetFeedState, alles leer
+  it("should drop own posts and feed data via resetFeedState", () => {
+    store.getState().addPost({ id: "post-1" })
+    store.getState().setFeedItems([{ id: "feed-1" }])
+    store.getState().setVideoProgress("vid_1", 45)
+
+    store.getState().resetFeedState()
+
+    expect(store.getState().myPosts).toEqual([])
+    expect(store.getState().feedItems).toEqual([])
+    expect(store.getState().videoProgress).toEqual({})
+  });
 });

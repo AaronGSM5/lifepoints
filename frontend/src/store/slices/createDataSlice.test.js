@@ -153,5 +153,22 @@ describe("createDataSlice", () => {
 
       expect(store.getState().trackedTasks).toEqual({});
     });
+
+    // Deckt ab: Logout verwirft Journal sowie laufende und erledigte Tasks
+    // Ablauf: Task tracken, Run-ID setzen, Task abschließen und neuen tracken, resetDataState, alles leer
+    it("should drop activities and all task state via resetDataState", () => {
+      store.getState().trackTask(apiTask);
+      store.getState().setTaskRunId(apiTask._id, "run-1");
+      store.getState().completeTask(apiTask._id);
+      store.getState().trackTask(apiTask);
+
+      store.getState().resetDataState();
+
+      const state = store.getState();
+      expect(state.activities).toEqual([]);
+      expect(state.activeTaskIds).toEqual([]);
+      expect(state.completedTaskIds).toEqual([]);
+      expect(state.trackedTasks).toEqual({});
+    });
   });
 });

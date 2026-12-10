@@ -1,23 +1,57 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import useStore from "@/store/useStore";
+
 import { queryClient } from "./queryClient";
 import { clearLocalSession } from "./session";
 
-jest.mock("@/store/useStore", () => {
-  const { create } = require("zustand");
-  return {
-    __esModule: true,
-    default: create((set) => ({
-      isAuthenticated: true,
-      profile: { name: "Mira", username: "mira.lp" },
-      logout: jest.fn(() => set({ isAuthenticated: false })),
-      clearProfileIdentity: jest.fn(() => set((s) => ({ profile: { ...s.profile, name: "", username: "" } })))
-    }))
-  };
-});
+jest.mock("expo-haptics", () => ({
+  notificationAsync: jest.fn(),
+  NotificationFeedbackType: { Success: "Success" }
+}));
 
-const useStore = require("@/store/useStore").default;
+const initialState = useStore.getState();
+
+// Konto A am Gerät: Fortschritt, Journal, Tasks, Quests, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal)
+const seedAccount = () => {
+  useStore.setState({
+    isAuthenticated: true,
+    hasCompletedOnboarding: true,
+    showInstaTrackingModal: false,
+    profile: {
+      ...initialState.profile,
+      name: "Mira",
+      username: "mira.lp",
+      avatar: "file:///mira.jpg",
+      profileLp: 420,
+      profileXp: 80,
+      level: 5,
+      friends: ["user-2"]
+    },
+    activities: [{ id: "activity-1" }],
+    activeTaskIds: ["task-1"],
+    trackedTasks: { "task-1": { id: "task-1", runId: "run-1" } },
+    completedTaskIds: ["task-2"],
+    questProgress: { "quest-1": { progress: 2, isCollected: false } },
+    questPeriods: { daily: "2026-12-10", weekly: "2026-12-07" },
+    myPosts: [{ id: "post-1" }],
+    feedItems: [{ id: "feed-1" }]
+  });
+};
+
+const readPersisted = async () => JSON.parse(await AsyncStorage.getItem("lifepoints-storage")).state;
 
 describe("clearLocalSession", () => {
-  it("clears the query cache, the profile identity and the login state", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    useStore.setState(initialState, true);
+    queryClient.clear();
+  });
+
+  // Deckt ab: Query-Cache und Login-Status werden verworfen
+  // Ablauf: Cache befüllen, eingeloggt, clearLocalSession, Cache leer und ausgeloggt
+  it("clears the query cache and the login state", () => {
+    seedAccount();
     queryClient.setQueryData(["profile", "me"], { username: "mira.lp" });
     queryClient.setQueryData(["runs"], [{ id: "run-1" }]);
 
@@ -25,7 +59,59 @@ describe("clearLocalSession", () => {
 
     expect(queryClient.getQueryData(["profile", "me"])).toBeUndefined();
     expect(queryClient.getQueryData(["runs"])).toBeUndefined();
-    expect(useStore.getState().clearProfileIdentity).toHaveBeenCalled();
     expect(useStore.getState().isAuthenticated).toBe(false);
+  });
+
+  // Deckt ab: kein Datenleck beim Kontowechsel, alle Kontodaten sind nach dem Logout weg
+  // Ablauf: Konto A befüllen, clearLocalSession, Store entspricht dem Startzustand
+  it("drops all account data from the store", () => {
+    seedAccount();
+
+    clearLocalSession();
+
+    const state = useStore.getState();
+    expect(state.profile).toEqual(initialState.profile);
+    expect(state.activities).toEqual([]);
+    expect(state.activeTaskIds).toEqual([]);
+    expect(state.trackedTasks).toEqual({});
+    expect(state.completedTaskIds).toEqual([]);
+    expect(state.questProgress).toEqual({});
+    expect(state.questPeriods).toBeNull();
+    expect(state.myPosts).toEqual([]);
+    expect(state.feedItems).toEqual([]);
+  });
+
+  // Deckt ab: Geräteeinstellungen überstehen den Logout
+  // Ablauf: Einstellungen setzen, clearLocalSession, Einstellungen unverändert
+  it("keeps device settings", () => {
+    seedAccount();
+
+    clearLocalSession();
+
+    const state = useStore.getState();
+    expect(state.hasCompletedOnboarding).toBe(true);
+    expect(state.showInstaTrackingModal).toBe(false);
+  });
+
+  // Deckt ab: der Reset landet im Speicher, ein Neustart lädt keine alten Kontodaten
+  // Ablauf: Konto A befüllen, clearLocalSession, gespeicherten Stand aus AsyncStorage lesen
+  it("persists the reset so a restart does not bring the old account back", async () => {
+    seedAccount();
+    await useStore.persist.rehydrate();
+    expect((await readPersisted()).profile.profileLp).toBe(420);
+
+    clearLocalSession();
+
+    const persisted = await readPersisted();
+    expect(persisted.profile).toEqual(initialState.profile);
+    expect(persisted.activities).toEqual([]);
+    expect(persisted.activeTaskIds).toEqual([]);
+    expect(persisted.trackedTasks).toEqual({});
+    expect(persisted.completedTaskIds).toEqual([]);
+    expect(persisted.questProgress).toEqual({});
+    expect(persisted.myPosts).toEqual([]);
+    expect(persisted.isAuthenticated).toBe(false);
+    expect(persisted.hasCompletedOnboarding).toBe(true);
+    expect(persisted.showInstaTrackingModal).toBe(false);
   });
 });

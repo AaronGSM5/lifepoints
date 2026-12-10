@@ -98,6 +98,9 @@ export const createQuestSlice = (set, get) => ({
     return false;
   },
 
+  // Logout: Quest-Fortschritt des Kontos verwerfen
+  resetQuestState: () => set({ questProgress: {}, questPeriods: null }),
+
   resetDailyQuests: () => {
     const dailyIds = questCatalog.today.map(q => q.id);
     set((state) => {

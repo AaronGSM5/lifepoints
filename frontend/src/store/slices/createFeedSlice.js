@@ -7,5 +7,8 @@ export const createFeedSlice = (set) => ({
   // MVP: eigene Posts werden lokal gespeichert, bis es einen Posts-Endpoint gibt
   myPosts: [],
   addPost: (post) => set((state) => ({ myPosts: [post, ...state.myPosts] })),
-  removePost: (postId) => set((state) => ({ myPosts: state.myPosts.filter((post) => post.id !== postId) }))
+  removePost: (postId) => set((state) => ({ myPosts: state.myPosts.filter((post) => post.id !== postId) })),
+
+  // Logout: eigene Posts und geladene Feed-Daten des Kontos verwerfen
+  resetFeedState: () => set({ feedItems: [], videoProgress: {}, myPosts: [] })
 });

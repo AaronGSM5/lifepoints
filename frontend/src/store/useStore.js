@@ -46,6 +46,17 @@ const useStore = create(
         ...createProfileSlice(set, get, api),
         ...createQuestSlice(set, get, api),
         ...createFeedSlice(set, get, api),
+
+        // Logout: alle Daten des Kontos verwerfen, damit ein anderes Konto am selben Gerät leer startet.
+        // Geräteeinstellungen (Dark Mode, Onboarding-Status, Insta-Track-Modal) bleiben erhalten.
+        // persist schreibt den zurückgesetzten Stand bei jedem set sofort in den Speicher.
+        resetAccountState: () => {
+          const { resetDataState, resetProfile, resetQuestState, resetFeedState } = get();
+          resetDataState();
+          resetProfile();
+          resetQuestState();
+          resetFeedState();
+        },
       }),
       {
         name: 'lifepoints-storage',

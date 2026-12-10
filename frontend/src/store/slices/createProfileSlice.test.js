@@ -59,6 +59,19 @@ describe("createProfileSlice", () => {
       expect(newState.profile.name).toBe("New User");
       expect(newState.profile.profileLp).toBe(0);
     });
+
+    // Deckt ab: resetProfile ersetzt das Profil komplett, auch Felder außerhalb des Startzustands
+    // Ablauf: Profil mit Fortschritt und Zusatzfeld, Level-Up-Modal offen, resetProfile, Startzustand
+    it("replaces the whole profile on reset and closes the level-up modal", () => {
+      const initialProfile = store.getState().profile;
+      store.getState().updateProfile({ friends: ["user-2"], unlockedTrophies: ["t1"], extraField: "x" });
+      store.getState().setShowLevelUpModal(true);
+
+      store.getState().resetProfile();
+
+      expect(store.getState().profile).toEqual(initialProfile);
+      expect(store.getState().showLevelUpModal).toBe(false);
+    });
   });
 
   describe("XP & Level System", () => {
