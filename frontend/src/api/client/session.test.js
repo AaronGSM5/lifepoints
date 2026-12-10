@@ -12,7 +12,7 @@ jest.mock("expo-haptics", () => ({
 
 const initialState = useStore.getState();
 
-// Konto A am Gerät: Fortschritt, Journal, Tasks, Quests, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal)
+// Konto A am Gerät: Fortschritt, Journal, Tasks, Quests, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal, Benachrichtigungen)
 const seedAccount = () => {
   useStore.setState({
     isAuthenticated: true,
@@ -26,7 +26,9 @@ const seedAccount = () => {
       profileLp: 420,
       profileXp: 80,
       level: 5,
-      friends: ["user-2"]
+      friends: ["user-2"],
+      hasSeenNotificationPrompt: true,
+      pushToken: "ExponentPushToken[abc]"
     },
     activities: [{ id: "activity-1" }],
     activeTaskIds: ["task-1"],
@@ -38,6 +40,9 @@ const seedAccount = () => {
     feedItems: [{ id: "feed-1" }]
   });
 };
+
+// Startprofil, nur die gerätebezogenen Felder aus seedAccount bleiben stehen
+const deviceProfile = { ...initialState.profile, hasSeenNotificationPrompt: true, pushToken: "ExponentPushToken[abc]" };
 
 const readPersisted = async () => JSON.parse(await AsyncStorage.getItem("lifepoints-storage")).state;
 
@@ -70,7 +75,7 @@ describe("clearLocalSession", () => {
     clearLocalSession();
 
     const state = useStore.getState();
-    expect(state.profile).toEqual(initialState.profile);
+    expect(state.profile).toEqual(deviceProfile);
     expect(state.activities).toEqual([]);
     expect(state.activeTaskIds).toEqual([]);
     expect(state.trackedTasks).toEqual({});
@@ -91,6 +96,8 @@ describe("clearLocalSession", () => {
     const state = useStore.getState();
     expect(state.hasCompletedOnboarding).toBe(true);
     expect(state.showInstaTrackingModal).toBe(false);
+    expect(state.profile.hasSeenNotificationPrompt).toBe(true);
+    expect(state.profile.pushToken).toBe("ExponentPushToken[abc]");
   });
 
   // Deckt ab: der Reset landet im Speicher, ein Neustart lädt keine alten Kontodaten
@@ -103,7 +110,7 @@ describe("clearLocalSession", () => {
     clearLocalSession();
 
     const persisted = await readPersisted();
-    expect(persisted.profile).toEqual(initialState.profile);
+    expect(persisted.profile).toEqual(deviceProfile);
     expect(persisted.activities).toEqual([]);
     expect(persisted.activeTaskIds).toEqual([]);
     expect(persisted.trackedTasks).toEqual({});

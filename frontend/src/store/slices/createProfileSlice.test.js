@@ -72,6 +72,19 @@ describe("createProfileSlice", () => {
       expect(store.getState().profile).toEqual(initialProfile);
       expect(store.getState().showLevelUpModal).toBe(false);
     });
+
+    // Deckt ab: Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät und überstehen den Reset
+    // Ablauf: Abfrage gesehen, Token gesetzt, Fortschritt, resetProfile, Gerätefelder unverändert, Rest zurückgesetzt
+    it("keeps the device notification settings on reset", () => {
+      store.getState().setNotificationPermissionSettings(true, "ExponentPushToken[abc]");
+      store.getState().updateProfile({ profileLp: 500 });
+
+      store.getState().resetProfile();
+
+      expect(store.getState().profile.hasSeenNotificationPrompt).toBe(true);
+      expect(store.getState().profile.pushToken).toBe("ExponentPushToken[abc]");
+      expect(store.getState().profile.profileLp).toBe(0);
+    });
   });
 
   describe("XP & Level System", () => {

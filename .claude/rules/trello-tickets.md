@@ -2,6 +2,8 @@
 
 Board „Lifepoints“, neue Tickets in die Liste „Backlog“.
 
+- Arbeit an einem Ticket beginnen: als allerersten Schritt die Karte nach „In Progress“ verschieben, vor Code, Branch oder Analyse.
+
 - Titel: MVP-relevante Tickets beginnen mit `MVP: `. Reworks mit `REWORK: `. Titel nennt das Problem, nicht die Lösung allein.
 - Labels: `Frontend` und/oder `Backend`, dazu `Bug` oder `Improvement`.
 - Beschreibung auf Deutsch, Aufbau:
