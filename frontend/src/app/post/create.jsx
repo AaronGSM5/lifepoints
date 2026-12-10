@@ -16,7 +16,6 @@ import AppButton from "@/components/ui/AppButton";
 import AppIconButton from "@/components/ui/AppIconButton";
 import AppText from "@/components/ui/AppText";
 import { Radius } from "@/constants/Radius";
-import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import useStore from "@/store/useStore";
@@ -215,6 +214,7 @@ export default function CreatePostScreen() {
             setIsTaskMenuOpen(true);
           }}
           onContinue={handleContinue}
+          floating
           style={[styles.actionBar, { bottom: layout.actionBarOffset }]}
         />
       )}
@@ -311,9 +311,7 @@ const getStyles = (theme) =>
     actionBar: {
       position: "absolute",
       left: Spacing.md,
-      right: Spacing.md,
-      borderRadius: Radius.lg,
-      boxShadow: Shadows.floating
+      right: Spacing.md
     },
     confirmOverlay: {
       ...StyleSheet.absoluteFillObject,

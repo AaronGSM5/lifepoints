@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icons/Icon";
+import AppBadge from "@/components/ui/AppBadge";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
 import AppPressable from "@/components/ui/AppPressable";
@@ -44,15 +45,20 @@ const TaskRow = memo(({ task, isSelected, onPress, styles, theme }) => (
         </AppText>
       ) : null}
     </View>
-    {typeof task.points === "number" && !task.disabled ? (
-      <AppText bold style={styles.points}>{`+${task.points} LP`}</AppText>
+    {typeof task.points === "number" ? (
+      // Erledigt: verdiente LP (glass, mint); noch nicht erledigt: mögliche LP (outline, grau)
+      <AppBadge
+        label={task.disabled ? `${task.points} LP` : `+${task.points} LP`}
+        variant={task.disabled ? "outline" : "glass"}
+        style={styles.points}
+      />
     ) : null}
     {isSelected ? <Icon name="checkmark" size={20} color={theme.accent} /> : null}
   </AppPressable>
 ));
 TaskRow.displayName = "TaskRow";
 
-// Task-Menü (Bottom-Sheet, ca. 75 % Höhe). Kopf: dieselbe Leiste wie auf Screen 1 (Task-Auswahl + „→“).
+// Task-Menü (Bottom-Sheet, 80 % Höhe wie alle Sheets). Kopf: dieselbe Leiste wie auf Screen 1 (Task-Auswahl + „→“).
 // recent: in den letzten 24 h erledigte, wählbare Tasks · all: übriger Katalog, ausgegraut
 const TaskPickerSheet = memo(
   ({
@@ -165,8 +171,7 @@ export default TaskPickerSheet;
 const getStyles = (theme) =>
   StyleSheet.create({
     sheet: {
-      height: "75%",
-      maxHeight: "95%"
+      height: "80%"
     },
     header: {
       paddingHorizontal: Spacing.md,
@@ -211,7 +216,7 @@ const getStyles = (theme) =>
       color: theme.textMuted
     },
     points: {
-      color: theme.accent
+      alignSelf: "center"
     },
     empty: {
       gap: Spacing.sm,

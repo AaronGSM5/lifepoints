@@ -9,6 +9,7 @@ import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import ShareButtons from "@/components/post/ShareButtons";
+import AppBadge from "@/components/ui/AppBadge";
 import AppIconButton from "@/components/ui/AppIconButton";
 import AppText from "@/components/ui/AppText";
 import Avatar from "@/components/ui/Avatar";
@@ -108,7 +109,7 @@ export default function PostDetailsScreen() {
           {`${t("Completed today")}, ${formatTime(task.completedAt)}`}
         </AppText>
       </View>
-      <AppText bold style={styles.points}>{`+${task.points} LP`}</AppText>
+      <AppBadge label={`+${task.points} LP`} variant="glass" style={styles.points} />
     </View>
   );
 
@@ -217,7 +218,7 @@ const getStyles = (theme) =>
       flex: 1
     },
     points: {
-      color: theme.accent
+      alignSelf: "center"
     },
     muted: {
       color: theme.textMuted
