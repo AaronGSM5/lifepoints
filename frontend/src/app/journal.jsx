@@ -4,6 +4,7 @@ import { SectionList, StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
 
+import { useJournal } from "@/api/runs/useRuns";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppLoadingSpinner from "@/components/ui/AppLoadingSpinner";
 import AppText from "@/components/ui/AppText";
@@ -13,7 +14,6 @@ import ScreenTitle from "@/components/ui/ScreenTitle";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { useProfileView } from "@/hooks/useProfileView";
 import { groupDataByDate } from "@/utils/dateHelpers";
 
 const ItemSeparator = () => <View style={{ height: Spacing.sm }} />;
@@ -22,8 +22,21 @@ const JournalPage = () => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
-  const { data: profileData, isLoading } = useProfileView();
-  const activities = useMemo(() => profileData?.activities, [profileData?.activities]);
+  // GET /runs?status=done, seitenweise: beim Scrollen ans Ende die nächste Seite laden
+  const {
+    entries: activities,
+    data,
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage
+  } = useJournal();
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const groupedActivities = useMemo(() => {
     if (!activities?.length) return [];
@@ -77,6 +90,25 @@ const JournalPage = () => {
     );
   }
 
+  // Keine Seite geladen und Fehler: nicht „Noch nichts erledigt“ zeigen
+  if (isError && !data) {
+    return (
+      <ScreenWrapper variant="stack" scrollable={false} style={styles.wrapper}>
+        <ScreenTitle title={t("My Impact Journal")} />
+        <View style={styles.centerContent}>
+          <EmptyView
+            icon="infoCircle"
+            iconColor={MyTheme.error}
+            title={t("Could not load your journal")}
+            description={t("Please check your internet connection and try again.")}
+            actionTitle={t("Try again")}
+            onAction={refetch}
+          />
+        </View>
+      </ScreenWrapper>
+    );
+  }
+
   if (!activities?.length) {
     return (
       <ScreenWrapper variant="stack" scrollable={false} style={styles.wrapper}>
@@ -98,12 +130,16 @@ const JournalPage = () => {
     <ScreenWrapper variant="stack" scrollable={false} style={styles.wrapper}>
       <ScreenTitle title={t("My Impact Journal")} />
       <SectionList
+        testID="journal-list"
         sections={groupedActivities}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
         ItemSeparatorComponent={ItemSeparator}
         showsVerticalScrollIndicator={false}
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={isFetchingNextPage ? <AppLoadingSpinner /> : null}
       />
     </ScreenWrapper>
   );

@@ -8,18 +8,10 @@ jest.mock("@/constants/SettingsConfig", () => ({
 
 describe("createUISlice", () => {
   let store;
-  let mockAddLp;
 
   beforeEach(() => {
-    mockAddLp = jest.fn();
-
     store = createStore((set, get) => ({
-      ...createUISlice(set, get),
-      tutorialSteps: [
-        { id: "step_1", completed: false, reward: 50 },
-        { id: "step_2", completed: true, reward: 20 }
-      ],
-      addLp: mockAddLp
+      ...createUISlice(set, get)
     }));
   });
 
@@ -51,21 +43,4 @@ describe("createUISlice", () => {
 
     expect(store.getState().hasCompletedOnboarding).toBeTruthy()
   });
-
-  it("should complete a tutorial step and trigger addLp if not already completed", () => {
-    store.getState().completeTutorialStep("step_1")
-
-    expect(mockAddLp).toHaveBeenCalledWith(50)
-
-    expect(store.getState().tutorialSteps[0].completed).toBeTruthy()
-  });
-
-  it("should not trigger addLp or mutate state if the tutorial step is already completed or invalid", () => {
-    store.getState().completeTutorialStep("step_2")
-
-    store.getState().completeTutorialStep("not_existent")
-
-    expect(mockAddLp).not.toHaveBeenCalled()
-  });
-
 });

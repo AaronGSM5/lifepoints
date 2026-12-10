@@ -72,11 +72,6 @@
   "Prodigy": "Unikat",
   "Phenomenon": "Phänomen",
   "Myth": "Mythos",
-  "Log 2 tasks": "Logge 2 Tasks",
-  "Invite a friend": "Lade einen Freund ein",
-  "Reach a 5-day streak": "Erreiche einen 5-Tage Streak",
-  "Collect 1000 LifePoints in total": "Sammle insgesamt 1000 Lifepoints",
-  "Complete 3 tasks": "Schließe 3 Tasks ab",
   "Founder Aura": "Gründer-Aura",
   "Follow": "Folgen",
   "Following": "Folge ich",
@@ -89,5 +84,8 @@
   "Clear search": "Suche leeren",
   "Search results": "Suchergebnisse",
   "No users found": "Keine Nutzer gefunden",
-  "Check the spelling or invite your friends to LifePoints.": "Prüfe die Schreibweise oder lade deine Freunde zu LifePoints ein."
+  "Check the spelling or invite your friends to LifePoints.": "Prüfe die Schreibweise oder lade deine Freunde zu LifePoints ein.",
+  "Could not load your journal": "Dein Logbuch konnte nicht geladen werden",
+  "Please check your internet connection and try again.": "Bitte überprüfe deine Internetverbindung und versuche es erneut.",
+  "Try again": "Erneut versuchen"
 }

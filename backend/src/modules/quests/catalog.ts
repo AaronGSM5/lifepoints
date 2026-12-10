@@ -1,7 +1,7 @@
 import { type LocalDate, startOfWeek } from "../../lib/dates.js";
 
 // Quest-Katalog (MVP: nur Quests mit automatischem Trigger TASK_COMPLETED).
-// Die IDs entsprechen frontend/src/constants/QuestCatalog.js.
+// Die App lädt die Quests nur über GET /quests (frontend/src/api/quests/), sie hat keinen eigenen Katalog.
 export type QuestPeriod = "day" | "week";
 
 export type QuestDefinition = {

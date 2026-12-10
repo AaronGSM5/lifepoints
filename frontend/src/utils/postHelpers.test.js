@@ -11,12 +11,14 @@ import {
 const NOW = new Date("2026-12-04T12:00:00.000Z").getTime();
 const hoursAgo = (h) => new Date(NOW - h * 60 * 60 * 1000).toISOString();
 
+// Journal-Eintrag wie mapDoneRun (GET /runs?status=done)
 const activity = (taskId, title, h, extra = {}) => ({
-  id: `act-${taskId}-${h}`,
+  id: `run-${taskId}-${h}`,
+  runId: `run-${taskId}-${h}`,
   taskId,
   title,
   points: 20,
-  type: "gain",
+  type: "earn",
   icon: "leaf",
   time: hoursAgo(h),
   ...extra
@@ -34,8 +36,8 @@ describe("getRecentlyCompletedTasks", () => {
     ];
 
     expect(getRecentlyCompletedTasks(activities, NOW)).toEqual([
-      { id: "t-1", title: "Joggen", icon: "leaf", points: 15, completedAt: hoursAgo(1) },
-      { id: "t-2", title: "Müll sammeln", icon: "leaf", points: 40, completedAt: hoursAgo(5) }
+      { id: "t-1", runId: "run-t-1-1", title: "Joggen", icon: "leaf", points: 15, completedAt: hoursAgo(1) },
+      { id: "t-2", runId: "run-t-2-5", title: "Müll sammeln", icon: "leaf", points: 40, completedAt: hoursAgo(5) }
     ]);
   });
 
@@ -53,13 +55,15 @@ describe("getRecentlyCompletedTasks", () => {
 
   // Deckt ab: Edge-Case: derselbe Task zweimal erledigt.
   // Ablauf: Zwei Activities desselben Tasks → ein Eintrag mit dem neueren Zeitpunkt.
-  it("lists a task completed twice only once, with its newest completion", () => {
+  it("lists a task completed twice only once, with its newest completion and run", () => {
     const activities = [activity("t-1", "Joggen", 2, { points: 15 }), activity("t-1", "Joggen", 8, { points: 15 })];
 
     const result = getRecentlyCompletedTasks(activities, NOW);
 
     expect(result).toHaveLength(1);
     expect(result[0].completedAt).toBe(hoursAgo(2));
+    // POST /posts braucht den neuesten Durchlauf
+    expect(result[0].runId).toBe("run-t-1-2");
   });
 
   // Deckt ab: Edge-Case: lokale Katalog-IDs sind Zahlen, Backend-IDs Strings.
@@ -98,7 +102,7 @@ describe("buildTaskMenuSections", () => {
   // Ablauf: t-1 erledigt → steht in recent (wählbar); der restliche Katalog steht in all, ohne t-1, alle deaktiviert, LP aus lp.
   it("puts completed tasks on top and the rest of the catalog below as disabled", () => {
     const { recent, all } = buildTaskMenuSections({
-      activities: [activity("t-1", "Joggen", 1)],
+      entries: [activity("t-1", "Joggen", 1)],
       catalog,
       now: NOW
     });
@@ -115,7 +119,7 @@ describe("buildTaskMenuSections", () => {
   // Ablauf: Erledigung 30 h alt → recent leer, kompletter Katalog deaktiviert.
   it("shows the whole catalog as disabled when nothing was completed in the last 24 h", () => {
     const { recent, all } = buildTaskMenuSections({
-      activities: [activity("t-1", "Joggen", 30)],
+      entries: [activity("t-1", "Joggen", 30)],
       catalog,
       now: NOW
     });
@@ -129,7 +133,7 @@ describe("buildTaskMenuSections", () => {
   // Ablauf: catalog undefined → erledigter Task bleibt in recent, all ist leer.
   it("keeps completed tasks that are not in the catalog (e.g. catalog not loaded yet)", () => {
     const { recent, all } = buildTaskMenuSections({
-      activities: [activity("t-9", "Offline-Task", 2)],
+      entries: [activity("t-9", "Offline-Task", 2)],
       catalog: undefined,
       now: NOW
     });

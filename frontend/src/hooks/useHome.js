@@ -2,53 +2,74 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useFocusEffect } from "expo-router";
 
+import { useFeed } from "@/api/posts/usePosts";
 import { mockFeedItems } from "@/mocks/FeedData";
 import useStore from "@/store/useStore";
 
+// Home-Feed: echte Posts aus GET /feed oben (eigene und gefolgte), die Mock-Posts darunter,
+// bis Folgen und Feed vollständig angebunden sind.
 export const useHome = () => {
-  const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   // Bezugszeitpunkt für "vor X Minuten": wird nur beim Fokus und beim Aktualisieren neu gesetzt
   const [now, setNow] = useState(Date.now);
+  // Die Tabs bleiben gemountet: ohne diese Prüfung liefe das Nachladen auch in den anderen Tabs weiter
+  const [isFocused, setIsFocused] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       setNow(Date.now());
+      setIsFocused(true);
+      return () => setIsFocused(false);
     }, [])
   );
 
+  const {
+    posts,
+    isLoading,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useFeed({ poll: isFocused });
+
   const feedItems = useStore((state) => state.feedItems);
   const setFeedItems = useStore((state) => state.setFeedItems);
-  const myPosts = useStore((state) => state.myPosts);
 
   useEffect(() => {
-    if (!feedItems?.length) {
-      setIsLoading(true);
-      setFeedItems(mockFeedItems);
-      setIsLoading(false);
-    }
+    if (!feedItems?.length) setFeedItems(mockFeedItems);
   }, [feedItems, setFeedItems]);
 
   const refreshHomeData = useCallback(async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
+    try {
+      await refetch();
+    } finally {
       setFeedItems(mockFeedItems);
       setNow(Date.now());
       setIsRefreshing(false);
-    }, 1000);
-  }, [setFeedItems]);
+    }
+  }, [refetch, setFeedItems]);
 
-  // Eigene Posts zuerst, nur Bild-Posts
+  // Weitere Seiten von GET /feed beim Scrollen ans Listenende
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Server-Posts zuerst, nur Bild-Posts
   const visibleFeedItems = useMemo(() => {
-    const baseItems = feedItems.length > 0 ? feedItems : mockFeedItems;
-    return [...(myPosts || []), ...baseItems].filter((item) => item.type !== "video");
-  }, [feedItems, myPosts]);
+    const mockItems = feedItems.length > 0 ? feedItems : mockFeedItems;
+    return [...posts, ...mockItems].filter((item) => item.type !== "video");
+  }, [posts, feedItems]);
 
   return {
     feedItems: visibleFeedItems,
     isLoading,
+    isError,
+    retry: refetch,
     isRefreshing,
     now,
-    refreshHomeData
+    refreshHomeData,
+    loadMore
   };
 };

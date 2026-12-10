@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
@@ -13,7 +14,15 @@ import FeedItemActionBar from "./FeedItemActionBar";
 import FeedItemFooter from "./FeedItemFooter";
 import FeedItemHeader from "./FeedItemHeader";
 import FeedItemSkeleton from "./FeedItemSkeleton";
+import AppText from "../ui/AppText";
 import Separator from "../ui/Separator";
+
+// Eigene Posts, die (noch) nur der Autor sieht: Bild wird geprüft oder wurde abgelehnt.
+// Der Grund (kaputtes Bild, falsches Format, Moderation) steht nicht im PostDto, darum ein neutraler Text.
+const STATUS_HINTS = {
+  processing: "Your post is being checked and will be visible to others shortly.",
+  hidden: "Your image could not be published. Only you can see this post."
+};
 
 const FeedItem = memo(
   ({
@@ -28,11 +37,13 @@ const FeedItem = memo(
     taskId,
     taskPoints,
     createdAt,
+    status,
     now,
     isLoading
   }) => {
     const MyTheme = useAppTheme();
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
+    const { t } = useTranslation("home");
 
     const myUsername = useStore((state) => state.profile?.username);
     const myName = useStore((state) => state.profile?.name);
@@ -77,6 +88,11 @@ const FeedItem = memo(
               onPress={handleDoubleTap}
             />
           ) : null}
+          {STATUS_HINTS[status] ? (
+            <AppText type="caption" style={styles.statusHint}>
+              {t(STATUS_HINTS[status])}
+            </AppText>
+          ) : null}
           <FeedItemActionBar
             handleLike={handleLike}
             isLiked={isLiked}
@@ -103,6 +119,11 @@ const getStyles = (theme) =>
     card: {
       backgroundColor: theme.surface,
       paddingBottom: Spacing.sm
+    },
+    statusHint: {
+      color: theme.textMuted,
+      paddingHorizontal: Spacing.md,
+      paddingTop: Spacing.sm
     }
   });
 

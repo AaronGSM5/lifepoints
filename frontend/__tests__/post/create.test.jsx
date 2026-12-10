@@ -18,7 +18,8 @@ jest.mock("expo-media-library", () => ({
 
 jest.mock("expo-image-picker", () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(() => Promise.resolve({ status: "granted", granted: true })),
-  launchImageLibraryAsync: jest.fn()
+  launchImageLibraryAsync: jest.fn(),
+  UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" }
 }));
 
 const mockCatalog = [
@@ -28,6 +29,12 @@ const mockCatalog = [
 ];
 jest.mock("@/api/tasks/useTasks", () => ({
   useTasks: () => ({ data: mockCatalog, isLoading: false, isError: false })
+}));
+
+// Journal aus GET /runs?status=done (Form von mapDoneRun)
+let mockJournal = [];
+jest.mock("@/api/runs/useRuns", () => ({
+  useJournal: () => ({ entries: mockJournal, isLoading: false })
 }));
 
 const EMPTY_DRAFT = { media: null, taskId: null, caption: "" };
@@ -53,13 +60,11 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     jest.clearAllMocks();
     MediaLibrary.getAssetsAsync.mockReset();
     MediaLibrary.getAssetsAsync.mockResolvedValueOnce(PAGE_1).mockResolvedValueOnce(PAGE_2);
-    useStore.setState({
-      postDraft: EMPTY_DRAFT,
-      activities: [
-        { id: "a1", taskId: "t-1", title: "Joggen", points: 15, type: "gain", icon: "run", time: hoursAgo(1) },
-        { id: "a2", taskId: "t-2", title: "Müll sammeln", points: 40, type: "gain", icon: "trash", time: hoursAgo(30) }
-      ]
-    });
+    useStore.setState({ postDraft: EMPTY_DRAFT });
+    mockJournal = [
+      { id: "r1", runId: "r1", taskId: "t-1", title: "Joggen", points: 15, type: "earn", icon: "run", time: hoursAgo(1) },
+      { id: "r2", runId: "r2", taskId: "t-2", title: "Müll sammeln", points: 40, type: "earn", icon: "trash", time: hoursAgo(30) }
+    ];
   });
 
   // Platform.OS (Web-Test) und Spies nach jedem Test zurücksetzen
@@ -184,7 +189,7 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       jest.replaceProperty(Platform, "OS", "web");
       ImagePicker.launchImageLibraryAsync.mockResolvedValue({
         canceled: false,
-        assets: [{ uri: "blob:web-image", width: 800, height: 1000 }]
+        assets: [{ uri: "blob:web-image", width: 800, height: 1000, mimeType: "image/png", fileSize: 1234 }]
       });
       await render(<CreatePostScreen />);
 
@@ -192,6 +197,13 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
 
       await waitFor(() => expect(useStore.getState().postDraft.media?.uri).toBe("blob:web-image"));
       expect(MediaLibrary.getAssetsAsync).not.toHaveBeenCalled();
+      // Upload braucht Typ und Größe; iOS soll HEIC als JPEG liefern
+      expect(useStore.getState().postDraft.media).toEqual(
+        expect.objectContaining({ mimeType: "image/png", fileSize: 1234 })
+      );
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ preferredAssetRepresentationMode: "compatible" })
+      );
     });
   });
 
@@ -246,10 +258,10 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     });
 
     // Deckt ab: Leerer Zustand mit Link zum Katalog.
-    // Ablauf: Keine Activities → „Go to catalog“ navigiert zu /tasks.
+    // Ablauf: Leeres Journal → „Go to catalog“ navigiert zu /tasks.
     it("leads to the catalog when nothing was completed", async () => {
       grantAccess();
-      useStore.setState({ activities: [] });
+      mockJournal = [];
       await render(<CreatePostScreen />);
       await openTaskMenu();
 

@@ -7,6 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as MediaLibrary from "expo-media-library";
 import { useRouter } from "expo-router";
 
+import { useJournal } from "@/api/runs/useRuns";
 import { useTasks } from "@/api/tasks/useTasks";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import GalleryGrid from "@/components/post/GalleryGrid";
@@ -37,11 +38,12 @@ export default function CreatePostScreen() {
   const isWeb = Platform.OS === "web";
 
   const postDraft = useStore((state) => state.postDraft);
-  const activities = useStore((state) => state.activities);
   const setPostDraftMedia = useStore((state) => state.setPostDraftMedia);
   const setPostDraftTask = useStore((state) => state.setPostDraftTask);
   const clearPostDraft = useStore((state) => state.clearPostDraft);
   const { data: catalog } = useTasks();
+  // Erledigte Durchläufe aus GET /runs?status=done (Form von mapDoneRun)
+  const { entries: doneRuns } = useJournal();
 
   const [assets, setAssets] = useState([]);
   const [permission, setPermission] = useState("unknown"); // unknown | granted | denied
@@ -54,7 +56,7 @@ export default function CreatePostScreen() {
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
   const pageRef = useRef({ endCursor: undefined, hasNextPage: true, isLoading: false });
 
-  const { recent, all } = useMemo(() => buildTaskMenuSections({ activities, catalog }), [activities, catalog]);
+  const { recent, all } = useMemo(() => buildTaskMenuSections({ entries: doneRuns, catalog }), [doneRuns, catalog]);
   const selectedTask = recent.find((task) => String(task.id) === String(postDraft.taskId)) ?? null;
   const canContinue = canContinueToDetails({ media: postDraft.media, taskId: selectedTask?.id ?? null });
 
@@ -136,10 +138,23 @@ export default function CreatePostScreen() {
   // Web und ohne Galerie-Zugriff: System-Dateidialog (braucht keine Fotoberechtigung)
   const pickWithSystemPicker = useCallback(async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.8,
+        // iOS: HEIC-Fotos als JPEG liefern; das Backend nimmt nur JPG, PNG und WebP an
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible
+      });
       if (result?.canceled || !result?.assets?.[0]) return;
       const asset = result.assets[0];
-      setPostDraftMedia({ uri: asset.uri, width: asset.width, height: asset.height, type: "image" });
+      // mimeType und fileSize braucht der Upload (Content-Type, Größenlimit)
+      setPostDraftMedia({
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+        mimeType: asset.mimeType,
+        fileSize: asset.fileSize,
+        type: "image"
+      });
     } catch (error) {
       console.error("Bild auswählen fehlgeschlagen:", error);
     }

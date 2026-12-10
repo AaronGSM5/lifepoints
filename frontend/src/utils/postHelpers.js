@@ -15,11 +15,12 @@ const GALLERY_HEADER_HEIGHT = 36;
 const ACTION_BAR_HEIGHT = 64;
 const ACTION_BAR_OFFSET = 12;
 
-// Zuletzt erledigte Tasks aus der Activity-History: ein Eintrag pro Task (neueste Erledigung), neueste zuerst
-export const getRecentlyCompletedTasks = (activities, now = Date.now()) => {
+// Zuletzt erledigte Tasks aus dem Journal (GET /runs?status=done, Form von mapDoneRun): ein Eintrag pro Task
+// (neuester Durchlauf, dessen runId POST /posts braucht), neueste zuerst
+export const getRecentlyCompletedTasks = (entries, now = Date.now()) => {
   const byTask = new Map();
 
-  for (const entry of activities ?? []) {
+  for (const entry of entries ?? []) {
     if (entry?.taskId === undefined || entry?.taskId === null) continue;
     const completedAt = new Date(entry.time).getTime();
     const age = now - completedAt;
@@ -31,6 +32,7 @@ export const getRecentlyCompletedTasks = (activities, now = Date.now()) => {
 
     byTask.set(key, {
       id: entry.taskId,
+      runId: entry.runId,
       title: entry.title,
       icon: entry.icon,
       points: entry.points,
@@ -42,8 +44,8 @@ export const getRecentlyCompletedTasks = (activities, now = Date.now()) => {
 };
 
 // Abschnitte des Task-Menüs: erledigte Tasks wählbar, der übrige Katalog ausgegraut
-export const buildTaskMenuSections = ({ activities, catalog, now = Date.now() }) => {
-  const recent = getRecentlyCompletedTasks(activities, now).map((task) => ({ ...task, disabled: false }));
+export const buildTaskMenuSections = ({ entries, catalog, now = Date.now() }) => {
+  const recent = getRecentlyCompletedTasks(entries, now).map((task) => ({ ...task, disabled: false }));
   const recentIds = new Set(recent.map((task) => String(task.id)));
 
   const all = (catalog ?? [])

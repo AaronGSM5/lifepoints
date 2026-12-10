@@ -1,14 +1,9 @@
-// Logout: eigene Posts und geladene Feed-Daten des Kontos verwerfen
-export const getFeedResetState = () => ({ feedItems: [], videoProgress: {}, myPosts: [] });
+// Logout: geladene Feed-Daten des Kontos verwerfen (eigene Posts liegen auf dem Server, GET /feed)
+export const getFeedResetState = () => ({ feedItems: [], videoProgress: {} });
 
 export const createFeedSlice = (set) => ({
   feedItems: [],
   setFeedItems: (items) => set({ feedItems: items }),
   videoProgress: {},
-  setVideoProgress: (id, time) => set((state) => ({ videoProgress: { ...state.videoProgress, [id]: time, } })),
-
-  // MVP: eigene Posts werden lokal gespeichert, bis es einen Posts-Endpoint gibt
-  myPosts: [],
-  addPost: (post) => set((state) => ({ myPosts: [post, ...state.myPosts] })),
-  removePost: (postId) => set((state) => ({ myPosts: state.myPosts.filter((post) => post.id !== postId) }))
+  setVideoProgress: (id, time) => set((state) => ({ videoProgress: { ...state.videoProgress, [id]: time, } }))
 });

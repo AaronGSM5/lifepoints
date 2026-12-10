@@ -215,6 +215,34 @@ describe("runs, punkte und level", () => {
     expect(up.body.reward.progress.level).toBe(2);
   });
 
+  // Journal und Task-Historie: neueste Abschlüsse zuerst. Ein lange gelaufener, gerade abgeschlossener Durchlauf
+  // (älteste ID) steht auf Seite 1, nicht hinter später gestarteten.
+  it("sortiert erledigte Durchläufe nach dem Abschluss und blättert per Cursor weiter", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    t.setNow(new Date("2026-12-01T08:00:00Z"));
+    const longRun = await a.post("/runs", { taskId: task(6).id });
+    t.setNow(new Date("2026-12-01T09:00:00Z"));
+    const first = await a.post("/runs", { taskId: task(7).id, complete: true });
+    t.setNow(new Date("2026-12-01T10:00:00Z"));
+    const second = await a.post("/runs", { taskId: task(8).id, complete: true });
+    t.setNow(new Date("2026-12-01T11:00:00Z"));
+    await a.post(`/runs/${longRun.body.run.id}/complete`, {});
+    t.setNow(null);
+
+    const page1 = await a.get("/runs?status=done&limit=2");
+    expect(page1.body.data.map((r: { id: string }) => r.id)).toEqual([longRun.body.run.id, second.body.run.id]);
+    expect(page1.body.pagination).toMatchObject({ hasNextPage: true, nextCursor: second.body.run.id });
+
+    const page2 = await a.get(`/runs?status=done&limit=2&cursor=${page1.body.pagination.nextCursor}`);
+    expect(page2.body.data.map((r: { id: string }) => r.id)).toEqual([first.body.run.id]);
+    expect(page2.body.pagination).toEqual({ hasNextPage: false, nextCursor: null });
+
+    // Cursor eines fremden Durchlaufs liefert nichts aus dessen Konto
+    const other = api(t, await signUp(t));
+    expect((await other.get(`/runs?status=done&cursor=${second.body.run.id}`)).body.data).toEqual([]);
+  });
+
   it("hält das Ledger unveränderlich und Kontostände nie negativ", async () => {
     const u = await signUp(t);
     await api(t, u).post("/runs", { taskId: task(6).id, complete: true });

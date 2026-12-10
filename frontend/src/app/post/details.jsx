@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useRouter } from "expo-router";
 
+import { useCreatePost } from "@/api/posts/usePosts";
+import { useJournal } from "@/api/runs/useRuns";
 import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
-import ShareButtons from "@/components/post/ShareButtons";
 import AppBadge from "@/components/ui/AppBadge";
+import AppButton from "@/components/ui/AppButton";
 import AppIconButton from "@/components/ui/AppIconButton";
 import AppText from "@/components/ui/AppText";
 import Avatar from "@/components/ui/Avatar";
@@ -20,19 +22,34 @@ import { useAppTheme } from "@/hooks/useAppTheme";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import useStore from "@/store/useStore";
 import { CAPTION_MAX_LENGTH, getCompletedLabelKey, getRecentlyCompletedTasks } from "@/utils/postHelpers";
+import { resolvePostImage } from "@/utils/postImage";
 
 const IMAGE_CARD_SHARE = 0.4;
 const COMPACT_IMAGE_SIZE = 64;
 const SHARE_BAR_HEIGHT = 64;
 const SHARE_BAR_OFFSET = 12;
 
+// Fehlercodes von POST /media/uploads, dem Direkt-Upload (uploadImage) und POST /posts → Text
+const POST_ERRORS = {
+  run_too_old: "This task was completed more than 24 hours ago. Choose a more recent one.",
+  run_already_posted: "You have already posted this task.",
+  run_not_found: "This task cannot be posted. Choose another one.",
+  run_not_done: "This task cannot be posted. Choose another one.",
+  unsupported_image_type: "This image format is not supported. Please use JPG, PNG or WebP.",
+  image_too_large: "The image is too large (max. 10 MB).",
+  upload_failed: "The image could not be uploaded. Please try again.",
+  media_not_uploaded: "The image could not be uploaded. Please try again.",
+  media_not_found: "The image could not be uploaded. Please try again.",
+  media_already_used: "The image could not be uploaded. Please try again."
+};
+
 const formatTime = (iso) => {
   const date = new Date(iso);
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 };
 
-// Screen 2 von „Post erstellen“: Beschreibung schreiben und für Freunde oder öffentlich teilen.
-// MVP: Der Post wird lokal gespeichert (addPost), bis die App den Posts-Endpoint nutzt.
+// Screen 2 von „Post erstellen“: Beschreibung schreiben und teilen. Jeder Post ist öffentlich (kein Schalter):
+// Bild hochladen, dann POST /posts mit dem erledigten Durchlauf; der Post erscheint danach oben im Feed.
 export default function PostDetailsScreen() {
   const router = useRouter();
   const MyTheme = useAppTheme();
@@ -43,58 +60,47 @@ export default function PostDetailsScreen() {
   const isKeyboardVisible = useKeyboardVisible();
 
   const postDraft = useStore((state) => state.postDraft);
-  const activities = useStore((state) => state.activities);
   const profile = useStore((state) => state.profile);
-  const addPost = useStore((state) => state.addPost);
   const setPostDraftCaption = useStore((state) => state.setPostDraftCaption);
   const clearPostDraft = useStore((state) => state.clearPostDraft);
 
-  const [postingVisibility, setPostingVisibility] = useState(null);
+  // Erledigte Durchläufe aus GET /runs?status=done
+  const { entries: doneRuns, isLoading: isJournalLoading } = useJournal();
+  const { mutateAsync: createPost } = useCreatePost();
+
+  // true ab dem Tippen auf „Teilen“ bis zum Fehler; nach Erfolg bleibt es true (Entwurf leer, Screen schließt)
+  const [isSharing, setIsSharing] = useState(false);
   const [error, setError] = useState(null);
 
-  // Gewählter Task muss weiterhin in den letzten 24 h erledigt sein
+  // Gewählter Task muss weiterhin in den letzten 24 h erledigt sein (runId für POST /posts)
   const task = useMemo(
-    () => getRecentlyCompletedTasks(activities).find((entry) => String(entry.id) === String(postDraft.taskId)) ?? null,
-    [activities, postDraft.taskId]
+    () => getRecentlyCompletedTasks(doneRuns).find((entry) => String(entry.id) === String(postDraft.taskId)) ?? null,
+    [doneRuns, postDraft.taskId]
   );
   const isDraftValid = Boolean(postDraft.media?.uri) && task !== null;
 
   useEffect(() => {
     // Direkt geöffnet (Deep Link, Neustart) oder Task inzwischen zu alt: zurück zur Auswahl
-    if (!isDraftValid && postingVisibility === null) router.replace("/post/create");
-  }, [isDraftValid, postingVisibility, router]);
+    if (!isDraftValid && !isSharing && !isJournalLoading) router.replace("/post/create");
+  }, [isDraftValid, isJournalLoading, isSharing, router]);
 
-  const handleShare = useCallback(
-    (visibility) => {
-      setError(null);
-      setPostingVisibility(visibility);
-      try {
-        addPost({
-          id: `post-${Date.now()}`,
-          type: "image",
-          username: profile?.username,
-          avatar: profile?.avatar || undefined,
-          badge: profile?.activeStatusBadge || undefined,
-          description: postDraft.caption.trim(),
-          image: postDraft.media.uri,
-          taskId: task.id,
-          taskName: task.title,
-          taskPoints: task.points,
-          isPublic: visibility === "public",
-          initialLikes: 0,
-          createdAt: new Date().toISOString()
-        });
-        clearPostDraft();
-        router.dismissAll();
-        router.replace("/home");
-      } catch (err) {
-        console.error("Post erstellen fehlgeschlagen:", err);
-        setError(t("Your post could not be shared. Please try again."));
-        setPostingVisibility(null);
-      }
-    },
-    [addPost, clearPostDraft, postDraft, profile, router, t, task]
-  );
+  // Weiter nach dem Posten über das Promise (mutateAsync), nicht über mutate-Callbacks
+  const handleShare = useCallback(async () => {
+    if (isSharing || !task) return;
+    setError(null);
+    setIsSharing(true);
+    try {
+      const image = await resolvePostImage(postDraft.media);
+      await createPost({ image, taskRunId: task.runId, caption: postDraft.caption });
+      clearPostDraft();
+      router.dismissAll();
+      router.replace("/home");
+    } catch (err) {
+      console.error("Post konnte nicht erstellt werden:", err?.code || err?.message);
+      setError(t(POST_ERRORS[err?.code] || "Your post could not be published. Please try again."));
+      setIsSharing(false);
+    }
+  }, [clearPostDraft, createPost, isSharing, postDraft.caption, postDraft.media, router, t, task]);
 
   if (!isDraftValid) return null;
 
@@ -161,9 +167,14 @@ export default function PostDetailsScreen() {
           <FormError message={error} />
         </View>
 
-        <ShareButtons
-          onShare={handleShare}
-          loadingVisibility={postingVisibility}
+        <AppButton
+          title={t("Share")}
+          icon={<Icon name="globe" size={20} color={isSharing ? MyTheme.textMuted : MyTheme.textOnAccent} />}
+          variant="primary"
+          size="lg"
+          loading={isSharing}
+          disabled={isSharing}
+          onPress={handleShare}
           style={[styles.shareBar, { marginBottom: isKeyboardVisible ? Spacing.sm : SHARE_BAR_OFFSET + insets.bottom }]}
         />
       </KeyboardAvoidingView>

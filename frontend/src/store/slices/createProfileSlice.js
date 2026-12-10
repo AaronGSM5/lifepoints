@@ -1,19 +1,13 @@
-import * as Haptics from "expo-haptics";
-
 import { trophiesCatalog } from "@/constants/TrophiesCatalog";
-
-import { getRequiredXpForNextLevel } from "../../utils/xpHelpers";
 
 const initialUserState = {
   name: "New User",
   username: 'newuser',
   description: "",
   avatar: "",
-  level: 1,
+  // LP, Level und XP stehen nicht im Store: einzige Quelle ist GET /me (progress)
   leagueIndex: 0,
   rankIndex: 0,
-  profileLp: 0,
-  profileXp: 0,
   activeFrame: 'frame_default',
   activeStatusBadge: null,
   unlockedCustomizables: ['frame_default'],
@@ -27,7 +21,6 @@ const initialUserState = {
     goals: [],
     interests: [],
   },
-  claimedOnboardingGuideRewards: [],
   eventStats: {},
   hasSeenNotificationPrompt: false,
   pushToken: null,
@@ -120,56 +113,6 @@ export const createProfileSlice = (set, get) => ({
   updateProfile: (newData) => set((state) => ({
     profile: { ...state.profile, ...newData }
   })),
-
-  addLp: (amount) => set((state) => ({
-    profile: { ...state.profile, profileLp: state.profile.profileLp + amount }
-  })),
-
-  removeLp: (amount) => set((state) => ({
-    profile: { ...state.profile, profileLp: state.profile.profileLp - amount }
-  })),
-
-  addExperience: (amount) => {
-    const { profile } = get();
-    let newXP = profile.profileXp + amount;
-    let newLevel = profile.level;
-    let hasLeveledUp = false;
-
-    while (newXP >= getRequiredXpForNextLevel(newLevel)) {
-      newXP -= getRequiredXpForNextLevel(newLevel);
-      newLevel++;
-      hasLeveledUp = true;
-    }
-
-    if (hasLeveledUp) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
-
-    set((state) => ({
-      profile: {
-        ...state.profile,
-        level: newLevel,
-        profileXp: newXP,
-      },
-      showLevelUpModal: hasLeveledUp ? true : state.showLevelUpModal
-    }));
-  },
-
-  claimOnboardingReward: (questId, amount) => {
-    const { profile, addLp } = get();
-    const alreadyClaimed = profile.claimedOnboardingGuideRewards?.includes(questId);
-
-    if (!alreadyClaimed) {
-      addLp(amount);
-
-      set((state) => ({
-        profile: {
-          ...state.profile,
-          claimedOnboardingGuideRewards: [...(state.profile.claimedOnboardingGuideRewards || []), questId]
-        }
-      }));
-    }
-  },
 
   disableInstaTrackingModal: () => set({ showInstaTrackingModal: false }),
 
