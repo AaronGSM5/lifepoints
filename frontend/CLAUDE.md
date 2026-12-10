@@ -55,5 +55,6 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
 - Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls for old persisted ids; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
-- Components that call `GET /me` must not render on logged-out screens (onboarding, auth): a 401 there clears the session. Example: `ToolbarLp` only on the main tabs.
+- Components that call `GET /me` must not render on logged-out screens (onboarding, auth): the request can only fail there (401, error logs). Example: `ToolbarLp` only on the main tabs.
+- Follow-up steps after a mutation that must survive navigation (e.g. task detail → `router.replace`) go on the `mutateAsync` promise or into the `useMutation` options, never into `mutate(vars, { onSuccess, onError })`: TanStack skips those callbacks once the screen has unmounted.
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.

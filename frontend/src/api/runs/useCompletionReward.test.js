@@ -99,4 +99,26 @@ describe("useCompletionReward", () => {
 
     await waitFor(() => expect(result.current.reward).toEqual({ status: "success", lifepoints: 75 }));
   });
+
+  // TanStack räumt Mutationen ohne Beobachter nach gcTime weg; der Erfolgsscreen ist dann evtl. noch offen
+  it("keeps the last known reward when the mutation is garbage collected", async () => {
+    mockApiRequest.mockResolvedValue(rewardResult(60));
+    const { result } = await renderHook(() => useHarness("ref-1"), { wrapper });
+
+    await act(async () => {
+      await result.current.start.mutateAsync({ taskId: "task-1", complete: true, completionRef: "ref-1" });
+    });
+    await waitFor(() => expect(result.current.reward).toEqual({ status: "success", lifepoints: 60 }));
+
+    // Wie der GC nach gcTime: remove() pro Mutation (clear() meldet die Mutationen vor dem Löschen)
+    const mutationCache = queryClient.getMutationCache();
+    await act(async () => {
+      mutationCache.getAll().forEach((mutation) => mutationCache.remove(mutation));
+      // useMutationState meldet Änderungen über notifyManager (setTimeout): abwarten, bis neu gerendert ist
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
+    expect(result.current.reward).toEqual({ status: "success", lifepoints: 60 });
+  });
 });
