@@ -89,6 +89,8 @@ describe("useQuests", () => {
       const { result } = await renderHook(() => useClaimQuest(), { wrapper });
 
       await act(() => result.current.mutateAsync("q_daily_01"));
+      // Der Hook-Status folgt per Timer; abwarten, damit kein Update außerhalb von act() landet
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
       expect(mockApiRequest).toHaveBeenCalledWith("/quests/q_daily_01/claim", { method: "POST", body: "{}" });
       const quests = queryClient.getQueryData(questsKeys.all);
@@ -105,13 +107,16 @@ describe("useQuests", () => {
       const { result } = await renderHook(() => useClaimQuest(), { wrapper });
 
       await act(() => result.current.mutateAsync("q_daily_01"));
+      // Der Hook-Status folgt per Timer; abwarten, damit kein Update außerhalb von act() landet
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
       expect(useStore.getState().showLevelUpModal).toBe(true);
       expect(triggerHaptic).toHaveBeenCalledWith("success");
     });
 
-    // Schon eingelöst (z. B. auf einem anderen Gerät): der Stand des Servers gilt, nichts lokal ändern
-    it("keeps the cache and reloads the quests when the claim fails", async () => {
+    // Schon eingelöst (z. B. auf einem anderen Gerät): der Stand des Servers gilt, nichts lokal ändern;
+    // auch GET /me neu laden, weil die LP aus dem Einlösen auf dem anderen Gerät hier noch fehlen
+    it("keeps the cache and reloads quests and profile when the claim fails", async () => {
       const error = Object.assign(new Error("conflict"), { status: 409, code: "quest_already_claimed" });
       mockApiRequest.mockRejectedValue(error);
       const { result } = await renderHook(() => useClaimQuest(), { wrapper });
@@ -119,10 +124,12 @@ describe("useQuests", () => {
       await act(async () => {
         await expect(result.current.mutateAsync("q_daily_01")).rejects.toBe(error);
       });
+      await waitFor(() => expect(result.current.isError).toBe(true));
 
       expect(queryClient.getQueryData(questsKeys.all)[0]).toEqual({ id: "q_daily_01", collected: false });
       expect(queryClient.getQueryData(profileKeys.me)).toMatchObject({ lifepoints: 100 });
       expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: questsKeys.all });
+      expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: profileKeys.me });
     });
   });
 });

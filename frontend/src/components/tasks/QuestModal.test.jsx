@@ -1,4 +1,6 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { AppState } from "react-native";
+
+import { act, fireEvent, render } from "@testing-library/react-native";
 
 import QuestModal from "@/components/tasks/QuestModal";
 import { triggerHaptic } from "@/utils/haptics";
@@ -46,11 +48,26 @@ const setQuests = (changes = {}) => {
 const renderModal = (props = {}) => render(<QuestModal visible onClose={jest.fn()} {...props} />);
 
 describe("QuestModal", () => {
+  let appStateListeners;
+  let removeAppStateListener;
+
   beforeEach(() => {
     jest.clearAllMocks();
     setQuests();
     mockClaim = { mutate: mockClaimQuest, isPending: false, variables: undefined };
+    appStateListeners = [];
+    removeAppStateListener = jest.fn();
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      appStateListeners.push(listener);
+      return { remove: removeAppStateListener };
+    });
   });
+
+  afterEach(() => {
+    AppState.addEventListener.mockRestore();
+  });
+
+  const changeAppState = (nextState) => act(() => appStateListeners.forEach((listener) => listener(nextState)));
 
   // Deckt ab: GET /quests läuft erst, wenn das Modal offen ist
   it("only loads the quests while visible", async () => {
@@ -59,6 +76,27 @@ describe("QuestModal", () => {
 
     await renderModal();
     expect(mockQuestsOptions).toEqual({ enabled: true });
+  });
+
+  // Deckt ab: Modal bleibt über Nacht offen, App kommt aus dem Hintergrund zurück → Stand des Servers neu laden
+  it("reloads the quests when the app returns to the foreground while the modal is open", async () => {
+    const { unmount } = await renderModal();
+
+    await changeAppState("background");
+    expect(mockRefetch).not.toHaveBeenCalled();
+
+    await changeAppState("active");
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+    expect(mockRefetch).toHaveBeenCalledWith({ cancelRefetch: false });
+
+    await unmount();
+    expect(removeAppStateListener).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not watch the app state while the modal is closed", async () => {
+    await renderModal({ visible: false });
+
+    expect(AppState.addEventListener).not.toHaveBeenCalled();
   });
 
   it("shows the daily quests with the progress from the server and the weekly ones in the second tab", async () => {
@@ -128,6 +166,23 @@ describe("QuestModal", () => {
 
     expect(queryByText("The reward could not be claimed. Please try again.")).toBeNull();
     console.error.mockRestore();
+  });
+
+  // Deckt ab: kein zweites POST /quests/:id/claim, solange ein Einlösen läuft (Doppeltipp, zweite Quest)
+  it("does not send another claim while one is pending", async () => {
+    const secondDaily = quest({ id: "q_daily_02", title: "Log 3 tasks", currentProgress: 3, target: 3, points: 80, completed: true });
+    setQuests({ data: [quest({ currentProgress: 2, completed: true }), secondDaily] });
+    mockClaim = { mutate: mockClaimQuest, isPending: true, variables: "q_daily_01" };
+    const onClose = jest.fn();
+    const { getByText, queryByText } = await renderModal({ onClose });
+
+    // Die Quest, die gerade eingelöst wird, zeigt den Ladezustand statt ihres Buttons
+    expect(queryByText("+50 LP")).toBeNull();
+
+    await fireEvent.press(getByText("+80 LP"));
+
+    expect(mockClaimQuest).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("does not claim a quest that is not completed and closes the modal instead", async () => {
