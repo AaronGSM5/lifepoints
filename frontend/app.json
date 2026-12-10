@@ -42,7 +42,8 @@
         {
           "photosPermission": "LifePoints braucht Zugriff auf deine Fotos, damit du Bilder zu deinen guten Taten posten kannst.",
           "savePhotosPermission": false,
-          "isAccessMediaLocationEnabled": false
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
         }
       ]
     ]

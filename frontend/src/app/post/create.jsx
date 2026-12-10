@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AppState, Image, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as ImagePicker from "expo-image-picker";
@@ -23,6 +23,10 @@ import useStore from "@/store/useStore";
 import { buildTaskMenuSections, canContinueToDetails, getCreatePostLayout } from "@/utils/postHelpers";
 
 const PAGE_SIZE = 60;
+
+// Nur Fotos: ohne Angabe fragt expo-media-library auf Android 13+ auch nach Videos und Audio.
+// Muss zu granularPermissions des Plugins in app.json passen.
+const MEDIA_PERMISSIONS = ["photo"];
 
 const toMedia = (asset) => ({ id: asset.id, uri: asset.uri, width: asset.width, height: asset.height, type: "image" });
 
@@ -87,7 +91,7 @@ export default function CreatePostScreen() {
   }, [setPostDraftMedia]);
 
   const requestAccess = useCallback(async () => {
-    const result = await MediaLibrary.requestPermissionsAsync();
+    const result = await MediaLibrary.requestPermissionsAsync(false, MEDIA_PERMISSIONS);
     if (result?.granted) {
       setPermission("granted");
       await loadPage();
@@ -115,7 +119,7 @@ export default function CreatePostScreen() {
     let isActive = true;
     (async () => {
       try {
-        const current = await MediaLibrary.getPermissionsAsync();
+        const current = await MediaLibrary.getPermissionsAsync(false, MEDIA_PERMISSIONS);
         if (!isActive) return;
         if (current?.granted) {
           setPermission("granted");
@@ -134,6 +138,29 @@ export default function CreatePostScreen() {
     // Nur beim Öffnen des Screens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Zugriff in den Einstellungen erlaubt: beim Zurückkehren in die App erneut prüfen und die Galerie laden
+  useEffect(() => {
+    if (isWeb || permission !== "denied") return undefined;
+    let previousState = AppState.currentState;
+    const subscription = AppState.addEventListener("change", async (nextState) => {
+      const isReturning = previousState !== "active" && nextState === "active";
+      previousState = nextState;
+      if (!isReturning) return;
+      try {
+        const current = await MediaLibrary.getPermissionsAsync(false, MEDIA_PERMISSIONS);
+        if (!current?.granted) {
+          setCanAskAgain(current?.canAskAgain !== false);
+          return;
+        }
+        setPermission("granted");
+        await loadPage();
+      } catch (error) {
+        console.error("Galerie-Berechtigung prüfen fehlgeschlagen:", error);
+      }
+    });
+    return () => subscription.remove();
+  }, [isWeb, loadPage, permission]);
 
   // Web und ohne Galerie-Zugriff: System-Dateidialog (braucht keine Fotoberechtigung)
   const pickWithSystemPicker = useCallback(async () => {

@@ -21,6 +21,7 @@ import { Typography } from "@/constants/Typography";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import useStore from "@/store/useStore";
+import { formatClockTime } from "@/utils/dateHelpers";
 import { CAPTION_MAX_LENGTH, getCompletedLabelKey, getRecentlyCompletedTasks } from "@/utils/postHelpers";
 import { resolvePostImage } from "@/utils/postImage";
 
@@ -41,11 +42,6 @@ const POST_ERRORS = {
   media_not_uploaded: "The image could not be uploaded. Please try again.",
   media_not_found: "The image could not be uploaded. Please try again.",
   media_already_used: "The image could not be uploaded. Please try again."
-};
-
-const formatTime = (iso) => {
-  const date = new Date(iso);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 };
 
 // Screen 2 von „Post erstellen“: Beschreibung schreiben und teilen. Jeder Post ist öffentlich (kein Schalter):
@@ -112,7 +108,7 @@ export default function PostDetailsScreen() {
           {task.title}
         </AppText>
         <AppText type="caption" style={styles.muted}>
-          {`${t(getCompletedLabelKey(task.completedAt))}, ${formatTime(task.completedAt)}`}
+          {`${t(getCompletedLabelKey(task.completedAt))}, ${formatClockTime(task.completedAt)}`}
         </AppText>
       </View>
       <AppBadge label={`+${task.points} LP`} variant="glass" style={styles.points} />

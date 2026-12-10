@@ -1,4 +1,4 @@
-import { Linking, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -165,6 +165,38 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       await waitFor(() => expect(openSettings).toHaveBeenCalledTimes(1));
       expect(MediaLibrary.requestPermissionsAsync).not.toHaveBeenCalled();
       openSettings.mockRestore();
+    });
+
+    // Deckt ab: Review PR #15 (2. Review), Punkt 2: Android 13+ soll nur nach Fotos fragen, nicht nach Videos und Audio.
+    it("requests photo access only", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+      await render(<CreatePostScreen />);
+
+      await waitFor(() => expect(MediaLibrary.requestPermissionsAsync).toHaveBeenCalled());
+      expect(MediaLibrary.getPermissionsAsync).toHaveBeenCalledWith(false, ["photo"]);
+      expect(MediaLibrary.requestPermissionsAsync).toHaveBeenCalledWith(false, ["photo"]);
+    });
+
+    // Deckt ab: Review PR #15 (2. Review), Punkt 4: Wer den Zugriff in den Einstellungen erlaubt und zurückkommt,
+    // sieht die Galerie, ohne den Screen neu zu öffnen.
+    // Ablauf: verweigert → App geht in den Hintergrund → Zugriff erlaubt → App wieder aktiv → Galerie lädt.
+    it("loads the gallery when access was allowed in the settings meanwhile", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      await render(<CreatePostScreen />);
+      await screen.findByText("Photo access is turned off. Allow it in your settings or choose a single image.");
+      expect(MediaLibrary.getAssetsAsync).not.toHaveBeenCalled();
+
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "granted", granted: true });
+      // AppState ist im React-Native-Jest-Setup ein Mock: zuletzt registrierten Listener holen
+      const onChange = AppState.addEventListener.mock.calls.filter(([type]) => type === "change").at(-1)[1];
+      await act(async () => {
+        await onChange("background");
+        await onChange("active");
+      });
+
+      expect(await screen.findByTestId("gallery-tile-p1")).toBeTruthy();
     });
 
     // Deckt ab: Review PR #15, Punkt 1: Ohne Galerie-Zugriff bleibt der System-Dateidialog als Ausweg.

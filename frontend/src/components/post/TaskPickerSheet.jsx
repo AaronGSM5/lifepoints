@@ -14,15 +14,10 @@ import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { addOpacity } from "@/utils/colorHelpers";
+import { formatClockTime } from "@/utils/dateHelpers";
 import { filterTasksByQuery } from "@/utils/postHelpers";
 
 import PostActionBar from "./PostActionBar";
-
-const formatTime = (iso) => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-};
 
 const TaskRow = memo(({ task, isSelected, onPress, styles, theme }) => (
   <AppPressable
@@ -41,7 +36,7 @@ const TaskRow = memo(({ task, isSelected, onPress, styles, theme }) => (
       </AppText>
       {task.completedAt ? (
         <AppText type="caption" style={styles.rowMeta}>
-          {formatTime(task.completedAt)}
+          {formatClockTime(task.completedAt)}
         </AppText>
       ) : null}
     </View>
