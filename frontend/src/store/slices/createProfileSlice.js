@@ -33,6 +33,17 @@ const initialUserState = {
   pushToken: null,
 }
 
+// Profil komplett auf den Startzustand (auch Felder, die nicht in initialUserState stehen).
+// Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät, nicht zum Konto, und bleiben erhalten.
+export const getProfileResetState = (state) => ({
+  profile: {
+    ...initialUserState,
+    hasSeenNotificationPrompt: state.profile.hasSeenNotificationPrompt,
+    pushToken: state.profile.pushToken
+  },
+  showLevelUpModal: false
+});
+
 export const createProfileSlice = (set, get) => ({
   profile: initialUserState,
 
@@ -193,14 +204,5 @@ export const createProfileSlice = (set, get) => ({
     }
   })),
 
-  // Profil komplett auf den Startzustand setzen (auch Felder, die nicht in initialUserState stehen).
-  // Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät, nicht zum Konto, und bleiben erhalten.
-  resetProfile: () => set((state) => ({
-    profile: {
-      ...initialUserState,
-      hasSeenNotificationPrompt: state.profile.hasSeenNotificationPrompt,
-      pushToken: state.profile.pushToken
-    },
-    showLevelUpModal: false
-  }))
+  resetProfile: () => set(getProfileResetState)
 });

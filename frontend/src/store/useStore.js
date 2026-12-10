@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { createDataSlice } from './slices/createDataSlice';
-import { createFeedSlice } from './slices/createFeedSlice';
-import { createProfileSlice } from './slices/createProfileSlice';
-import { createQuestSlice } from './slices/createQuestSlice';
+import { createDataSlice, getDataResetState } from './slices/createDataSlice';
+import { createFeedSlice, getFeedResetState } from './slices/createFeedSlice';
+import { createProfileSlice, getProfileResetState } from './slices/createProfileSlice';
+import { createQuestSlice, getQuestResetState } from './slices/createQuestSlice';
 import { createUISlice } from './slices/createUISlice';
 
 const logger = (config) => (set, get, api) => config(
@@ -48,15 +48,14 @@ const useStore = create(
         ...createFeedSlice(set, get, api),
 
         // Logout: alle Daten des Kontos verwerfen, damit ein anderes Konto am selben Gerät leer startet.
-        // Geräteeinstellungen (Dark Mode, Onboarding-Status, Insta-Track-Modal) bleiben erhalten.
-        // persist schreibt den zurückgesetzten Stand bei jedem set sofort in den Speicher.
-        resetAccountState: () => {
-          const { resetDataState, resetProfile, resetQuestState, resetFeedState } = get();
-          resetDataState();
-          resetProfile();
-          resetQuestState();
-          resetFeedState();
-        },
+        // Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage
+        // und Push-Token. Ein einziges set, damit kein Zwischenstand gerendert und gespeichert wird.
+        resetAccountState: () => set((state) => ({
+          ...getDataResetState(),
+          ...getProfileResetState(state),
+          ...getQuestResetState(),
+          ...getFeedResetState()
+        })),
       }),
       {
         name: 'lifepoints-storage',

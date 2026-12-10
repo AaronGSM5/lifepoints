@@ -86,6 +86,23 @@ describe("clearLocalSession", () => {
     expect(state.feedItems).toEqual([]);
   });
 
+  // Deckt ab: der Reset ist ein einziges Store-Update, es wird kein halb zurückgesetzter Stand gerendert
+  // Ablauf: Konto A befüllen, Listener anmelden, resetAccountState, genau ein Update ohne Kontodaten
+  it("resets the account data in a single store update", () => {
+    seedAccount();
+    const updates = [];
+    const unsubscribe = useStore.subscribe((state) => updates.push(state));
+
+    useStore.getState().resetAccountState();
+    unsubscribe();
+
+    expect(updates).toHaveLength(1);
+    expect(updates[0].profile).toEqual(deviceProfile);
+    expect(updates[0].activities).toEqual([]);
+    expect(updates[0].questProgress).toEqual({});
+    expect(updates[0].myPosts).toEqual([]);
+  });
+
   // Deckt ab: Geräteeinstellungen überstehen den Logout
   // Ablauf: Einstellungen setzen, clearLocalSession, Einstellungen unverändert
   it("keeps device settings", () => {
@@ -104,6 +121,7 @@ describe("clearLocalSession", () => {
   // Ablauf: Konto A befüllen, clearLocalSession, gespeicherten Stand aus AsyncStorage lesen
   it("persists the reset so a restart does not bring the old account back", async () => {
     seedAccount();
+    // persist schreibt asynchron; rehydrate liest den Speicher und wartet so, bis der Stand von Konto A dort liegt
     await useStore.persist.rehydrate();
     expect((await readPersisted()).profile.profileLp).toBe(420);
 
@@ -116,6 +134,7 @@ describe("clearLocalSession", () => {
     expect(persisted.trackedTasks).toEqual({});
     expect(persisted.completedTaskIds).toEqual([]);
     expect(persisted.questProgress).toEqual({});
+    expect(persisted.questPeriods).toBeNull();
     expect(persisted.myPosts).toEqual([]);
     expect(persisted.isAuthenticated).toBe(false);
     expect(persisted.hasCompletedOnboarding).toBe(true);

@@ -1,3 +1,6 @@
+// Logout: eigene Posts und geladene Feed-Daten des Kontos verwerfen
+export const getFeedResetState = () => ({ feedItems: [], videoProgress: {}, myPosts: [] });
+
 export const createFeedSlice = (set) => ({
   feedItems: [],
   setFeedItems: (items) => set({ feedItems: items }),
@@ -8,7 +11,5 @@ export const createFeedSlice = (set) => ({
   myPosts: [],
   addPost: (post) => set((state) => ({ myPosts: [post, ...state.myPosts] })),
   removePost: (postId) => set((state) => ({ myPosts: state.myPosts.filter((post) => post.id !== postId) })),
-
-  // Logout: eigene Posts und geladene Feed-Daten des Kontos verwerfen
-  resetFeedState: () => set({ feedItems: [], videoProgress: {}, myPosts: [] })
+  resetFeedState: () => set(getFeedResetState())
 });

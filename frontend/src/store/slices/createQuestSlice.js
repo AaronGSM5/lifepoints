@@ -10,6 +10,9 @@ export const getQuestPeriodKeys = (now = new Date()) => {
   return { daily: toDayKey(now), weekly: toDayKey(monday) };
 };
 
+// Logout: Quest-Fortschritt des Kontos verwerfen
+export const getQuestResetState = () => ({ questProgress: {}, questPeriods: null });
+
 export const createQuestSlice = (set, get) => ({
   questProgress: {},
   questPeriods: null,
@@ -98,8 +101,7 @@ export const createQuestSlice = (set, get) => ({
     return false;
   },
 
-  // Logout: Quest-Fortschritt des Kontos verwerfen
-  resetQuestState: () => set({ questProgress: {}, questPeriods: null }),
+  resetQuestState: () => set(getQuestResetState()),
 
   resetDailyQuests: () => {
     const dailyIds = questCatalog.today.map(q => q.id);
