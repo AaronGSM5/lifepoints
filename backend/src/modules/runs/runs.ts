@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { Progress } from "../../contracts/runs.js";
 import type { Db, SqlExecutor, Tx } from "../../db/client.js";
@@ -279,6 +280,10 @@ export const getRunsByIds = async (db: Db, ids: readonly string[]): Promise<Read
   return new Map(rows.map((r) => [r.id, r]));
 };
 
+// Eigene Durchläufe, Cursor = ID des letzten Durchlaufs der vorigen Seite.
+// status=done (Journal, Task-Historie): nach Abschlusszeitpunkt sortiert, neueste zuerst. Nach der ID (= Start)
+// sortiert stünde ein lange gelaufener, gerade erst abgeschlossener Durchlauf weit hinten und fehlte auf Seite 1.
+// Sonst nach der ID (UUIDv7, also nach dem Start).
 export const listRuns = async (
   db: Db,
   userId: string,
@@ -288,8 +293,20 @@ export const listRuns = async (
     readonly cursor?: string | undefined;
     readonly limit: number;
   }
-): Promise<readonly RunRow[]> =>
-  db
+): Promise<readonly RunRow[]> => {
+  const byCompletion = q.status === "done";
+  const cursorRun = alias(taskRuns, "cursor_run");
+  // Zeilenvergleich (completed_at, id) < Werte des Cursor-Durchlaufs: eindeutige Reihenfolge auch bei gleichem
+  // Abschlusszeitpunkt. Unbekannter Cursor → leere Seite, wie bei der ID-Sortierung ohne passende Zeilen.
+  const afterCursor = !q.cursor
+    ? undefined
+    : byCompletion
+      ? sql`(${taskRuns.completedAt}, ${taskRuns.id}) < (${db
+          .select({ completedAt: cursorRun.completedAt, id: cursorRun.id })
+          .from(cursorRun)
+          .where(and(eq(cursorRun.id, q.cursor), eq(cursorRun.userId, userId)))})`
+      : lt(taskRuns.id, q.cursor);
+  return db
     .select()
     .from(taskRuns)
     .where(
@@ -297,11 +314,12 @@ export const listRuns = async (
         eq(taskRuns.userId, userId),
         q.status ? eq(taskRuns.status, q.status) : undefined,
         q.taskId ? eq(taskRuns.taskId, q.taskId) : undefined,
-        q.cursor ? lt(taskRuns.id, q.cursor) : undefined
+        afterCursor
       )
     )
-    .orderBy(desc(taskRuns.id))
+    .orderBy(...(byCompletion ? [desc(taskRuns.completedAt), desc(taskRuns.id)] : [desc(taskRuns.id)]))
     .limit(q.limit + 1);
+};
 
 // Anzahl erledigter Durchläufe je Kalendertag (für Quests)
 export const completionsByDay = async (

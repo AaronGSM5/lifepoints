@@ -1,22 +1,20 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
 
+import { useMyProfile } from "@/api/profile/useMyProfile";
+import { useActiveRuns } from "@/api/runs/useRuns";
 import { Icon } from "@/components/icons/Icon";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ActiveTaskCard from "@/components/tasks/ActiveTaskCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
-import { tasksCatalog } from "@/constants/TasksCatalog";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useTaskActions } from "@/hooks/useTaskActions";
-import { useTasks } from "@/hooks/useTasks";
-import useStore from "@/store/useStore";
 import { addOpacity } from "@/utils/colorHelpers";
 import { triggerHaptic } from "@/utils/haptics";
-import { normalizeTask } from "@/utils/taskHelpers";
 
 import AppButton from "../ui/AppButton";
 import EmptyView from "../ui/EmptyView";
@@ -26,21 +24,24 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation(["tasks"]);
   const { completeTask } = useTaskActions();
-  const activeTaskIds = useStore((state) => state.activeTaskIds);
-  const trackedTasks = useStore((state) => state.trackedTasks);
-  const { isRefreshing, refreshTasks } = useTasks();
+  // Laufende Tasks = aktive Durchläufe im Backend: nach Login, Neuinstallation oder auf einem zweiten Gerät gleich
+  const { data: activeRuns, isLoading: isLoadingRuns, isError, refetch: refetchRuns } = useActiveRuns();
+  const { refetch: refetchProfile } = useMyProfile();
+  const myActiveTasks = useMemo(() => activeRuns || [], [activeRuns]);
+  // Fehler nur zeigen, wenn nichts im Cache liegt; schlägt ein Nachladen fehl, bleibt der letzte Stand stehen
+  const hasLoadError = isError && !activeRuns;
 
-  // Getrackte Tasks aus dem Store (Snapshot) – Fallback für alte, nur per ID gespeicherte Einträge
-  const myActiveTasks = useMemo(
-    () =>
-      activeTaskIds
-        .map(
-          (id) =>
-            trackedTasks?.[String(id)] || normalizeTask(tasksCatalog.find((task) => String(task.id) === String(id)))
-        )
-        .filter(Boolean),
-    [activeTaskIds, trackedTasks]
-  );
+  // Ziehen zum Aktualisieren: laufende Tasks und Fortschritt (LP im Toolbar) neu laden. Eigener Status statt
+  // isRefetching: das ist auch beim Nachladen nach jedem Tracken/Abschließen true, der Spinner käme ungefragt.
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const handleRefresh = useCallback(async () => {
+    setIsPullRefreshing(true);
+    try {
+      await Promise.all([refetchRuns(), refetchProfile()]);
+    } finally {
+      setIsPullRefreshing(false);
+    }
+  }, [refetchRuns, refetchProfile]);
 
   const listData = useMemo(() => [{ id: "active_tasks", type: "active_tasks" }], []);
 
@@ -54,7 +55,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
 
   const handleTaskFinished = useCallback(
     (task) => {
-      // completeTask vergibt LP/XP und benachrichtigt das Quest-System selbst
+      // completeTask schließt den Durchlauf im Backend ab; Punkte und Quest-Fortschritt berechnet der Server
       const completed = completeTask(task.id);
       if (!completed) return;
 
@@ -63,7 +64,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
         pathname: "/task-completed",
         params: {
           title: completed.title,
-          points: completed.lp,
+          completionRef: completed.completionRef,
           redirectUrl: "/(tabs)/tasks"
         }
       });
@@ -82,7 +83,23 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
                 rightIcon={<Icon name={"survey"} />}
                 onRightPress={onOpenQuestModal}
               />
-              {myActiveTasks.length === 0 ? (
+              {isLoadingRuns ? (
+                // Nach dem Login: Platzhalter statt „Keine aktiven Tasks“, bis GET /runs antwortet
+                <View style={styles.tasksList} testID="active-tasks-loading">
+                  <ActiveTaskCard id="loading" isLoading />
+                </View>
+              ) : hasLoadError ? (
+                // Ohne Antwort vom Server nicht „Keine aktiven Tasks“ zeigen: die Tasks laufen ja vielleicht
+                <EmptyView
+                  icon="infoCircle"
+                  iconColor={MyTheme.error}
+                  iconSize={24}
+                  title={t("Could not load your active tasks")}
+                  description={t("Please check your internet connection and try again.")}
+                  actionTitle={t("Try again")}
+                  onAction={refetchRuns}
+                />
+              ) : myActiveTasks.length === 0 ? (
                 <>
                   <EmptyView
                     icon="flower"
@@ -115,7 +132,19 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
           return null;
       }
     },
-    [onOpenQuestModal, onOpenCatalog, myActiveTasks, MyTheme, t, styles, getIconConfig, handleTaskFinished]
+    [
+      onOpenQuestModal,
+      onOpenCatalog,
+      isLoadingRuns,
+      hasLoadError,
+      refetchRuns,
+      myActiveTasks,
+      MyTheme,
+      t,
+      styles,
+      getIconConfig,
+      handleTaskFinished
+    ]
   );
 
   return (
@@ -124,8 +153,8 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
       data={listData}
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderItem}
-      onRefresh={refreshTasks}
-      refreshing={isRefreshing}
+      onRefresh={handleRefresh}
+      refreshing={isPullRefreshing}
       withTopPadding={false}
     />
   );

@@ -1,6 +1,6 @@
 # LifePoints – MVP-Scope
 
-Stand: 2026-12-01 · Branch `feature/mvp`
+Stand: 2026-12-10 · Branch `develop` (nach Ticket 254: Fortschritt, Journal, laufende Tasks, Quests und eigene Posts vom Server)
 
 Ziel des MVP: der erste echte Testlauf mit dem Kern-Loop **Anmelden → Task tracken → abhaken → LP/XP/Level → teilen & Freunden folgen**.
 
@@ -11,13 +11,13 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 | Bereich | Umfang im MVP |
 |---|---|
 | Einstieg | Onboarding-Slides → Login/Registrierung (better-auth im eigenen Backend) → E-Mail-Verifikation, Passwort vergessen. |
-| Tasks › Today | Getrackte Tasks aus dem Store (API- und Katalog-Tasks), „Erledigt“ → Erfolgsscreen |
+| Tasks › Today | Laufende Tasks aus `GET /runs?status=active` (bleiben über Logout und Geräte erhalten), „Erledigt“ → Erfolgsscreen mit den gutgeschriebenen LP |
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
 | Belohnung | LP, XP, Level, LevelUp-Modal, LP-Anzeige im Toolbar |
-| Quests | Daily/Weekly-Quests im QuestModal mit echtem Fortschritt und Einlösen. Nur Quests mit automatischem Trigger (`TASK_COMPLETED`) |
-| Home-Feed | Bild-Posts, Aktionsleiste „Herz + Like-Zahl“ links und „Teilen“ rechts, eigene Posts zuerst |
-| Post erstellen | Bild + Beschreibung + ein in den letzten 24 h erledigter Task |
+| Quests | Daily/Weekly-Quests im QuestModal aus `GET /quests` (Fortschritt und Reset vom Server), Einlösen über `POST /quests/:id/claim`. Nur Quests mit automatischem Trigger (`TASK_COMPLETED`) |
+| Home-Feed | Bild-Posts aus `GET /feed` (eigene und gefolgte) oben, Mock-Posts darunter; Aktionsleiste „Herz + Like-Zahl“ links und „Teilen“ rechts |
+| Post erstellen | Bild + Beschreibung + ein in den letzten 24 h erledigter Task; immer öffentlich (kein Schalter), gespeichert über `POST /posts` |
 | Social | „Freunde“: einseitig folgen, Live-Suche (Teil von Name oder Benutzername), Vorschläge, Einladen-Karte (nur hier, nicht im Profil) |
 | Profil | Header (Avatar, Name, Level/XP), Journal, Profil bearbeiten |
 | Settings | Profil, Sicherheit, Sprache, Hilfe, Datenschutz, AGB, Logout |
@@ -31,13 +31,14 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 
 ## Core-Loop-Fixes in diesem Branch
 
-- Eine ID-Welt: `normalizeTask` (`utils/taskHelpers.js`) vereinheitlicht API-Tasks (`_id`, `lifepoints`) und Katalog-Tasks (`id`, `lp`). `trackTask` und `completeTask` nehmen Objekte oder IDs an und speichern Snapshots (`trackedTasks`).
-- `completeTask` vergibt zentral LP, XP (ohne eigenes XP gilt XP = LP) und Quest-Fortschritt und gibt den Task zurück. Vorher bekam Insta-Track aus dem Catalog weder LP noch XP.
-- Today zeigt die echten getrackten Tasks statt Mock-Daten. Der Empty-State-Bug (`length === 1`) ist behoben.
-- QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
+- Eine ID-Welt: Tasks kommen nur aus `GET /tasks` (UUID); der lokale Mock-Katalog ist entfernt. `normalizeTask` (`utils/taskHelpers.js`) macht daraus den Eintrag im Today-Tab; `trackTask` nimmt ein Task-Objekt an, `completeTask` ein Task-Objekt oder die ID eines laufenden Tasks.
+- LP, XP und Level vergibt nur der Server (`POST /runs`); die App zeigt sie aus `GET /me` und übernimmt `reward.progress` sofort in den Cache, das LevelUp-Modal kommt über `reward.leveledUp`. Solange `GET /me` lädt, zeigen Toolbar und Profil einen Ladezustand statt „Level 1 / 0 LP“.
+- Today zeigt die aktiven Durchläufe aus dem Backend; Tracken und Abschließen ändern den Cache sofort, die Run-ID kommt mit der Antwort auf den Start. Ein Abschluss, während der Start noch läuft, wartet auf dessen Run-ID. Schlägt der Start fehl, zeigt der Tasks-Screen einen Hinweis; kann `GET /runs` nicht laden, zeigen Today und Journal einen Fehler mit „Erneut versuchen“ statt des Leerzustands. Der Empty-State-Bug (`length === 1`) ist behoben.
+- QuestModal lädt die Quests bei jedem Öffnen aus `GET /quests` und erneut, wenn die App bei offenem Modal aus dem Hintergrund zurückkommt (Ladezustand, Fehler mit „Erneut versuchen“); Fortschritt sowie Daily- und Weekly-Reset (Kalender des Users) bestimmt der Server. Einlösen über `POST /quests/:id/claim` schreibt den neuen Fortschritt sofort in den `GET /me`-Cache; schlägt es fehl (z. B. schon auf einem anderen Gerät eingelöst), lädt die App Quests und `GET /me` neu. Ein Task-Abschluss markiert die Quests als veraltet. Den lokalen Quest-Slice gibt es nicht mehr.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
-- Profil und Journal nutzen `useProfileView`: Fortschritt aus dem Store, Stammdaten aus `GET /me`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
+- Eigene Posts liegen auf dem Server: Bild per signiertem Direkt-Upload (`POST /media/uploads`), dann `POST /posts` mit dem erledigten Durchlauf (`taskRunId`). Bis der worker das Bild geprüft hat, sieht nur der Autor den Post mit Hinweis; der Feed lädt so lange alle 5 s nach, solange der Home-Tab sichtbar ist und höchstens 2 Minuten nach dem Posten. Lehnt der worker das Bild ab, bleibt der Post versteckt und der Autor sieht „Dein Bild konnte nicht veröffentlicht werden“. `myPosts` im Store gibt es nicht mehr.
+- Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
 
 ## Backend für den MVP (Branch `mvp-backend`)
 
@@ -60,13 +61,17 @@ Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt)
 |---|---|
 | Catalog, Task-Detail | `GET /tasks`, `GET /tasks/:id` |
 | Tracken, Abschließen, Insta-Track (`hooks/useTaskActions.js`) | `POST /runs`, `POST /runs/:id/complete`, `POST /runs` mit `complete: true` |
+| Today, Journal, Task-Historie | `GET /runs?status=active`, `GET /runs?status=done` (mit `taskId`) |
+| Quests (QuestModal) | `GET /quests`, `POST /quests/:id/claim` |
 | Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
+| Home-Feed, Post erstellen | `GET /feed`, `POST /media/uploads` (+ Direkt-Upload), `POST /posts` |
 
-Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Quests, Journal (`GET /runs`), Avatar-Upload (`POST /media/uploads`).
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes (zählen nur lokal), Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads` mit `purpose: "avatar"`), Offline-Sync (`GET /sync/pull`, `POST /sync/push`).
 
 ## Bekannte Restpunkte
 
-- Freunde-Vorschläge und Feed basieren noch auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`), obwohl die Endpunkte existieren.
-- LP, XP und Quests rechnet die App beim Abschluss weiterhin lokal; das Backend vergibt parallel seine eigenen Punkte (`GET /me` zeigt diese). Tasks aus dem lokalen Katalog (ohne UUID) werden nicht ans Backend geschickt.
+- Freunde-Vorschläge basieren noch auf Mock-Daten (`mocks/PublicProfile.js`); unter den echten Posts zeigt der Feed weiter die Mock-Posts aus `mocks/FeedData.js`.
+- Feed-Paginierung mit Mock-Posts: Die nächste Seite aus `GET /feed` lädt erst am Ende der Mock-Posts und wird über ihnen eingefügt, die Liste springt dabei. Tritt erst ab mehr als 20 echten Posts auf und entfällt, wenn die Mock-Posts mit der Anbindung von Folgen und Feed rausfliegen (`hooks/useHome.js`). Bis dahin nicht fixen.
+- Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
-- Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).
+- Auf dem Gerät gespeichert (`partialize` in `store/useStore.js`) werden Onboarding-Status, Login-Status, Insta-Track-Einstellung und das ganze `profile`. Das Profil mischt eine Kopie der Stammdaten aus `GET /me`, Gerätedaten (Benachrichtigungs-Abfrage, Push-Token) und rein lokale Daten (`friends`, Trophäen, Frame). Ein Logout leert alles außer den Gerätedaten. Aufteilen erst mit der Anbindung von Folgen, solange `friends` lokal bleibt.

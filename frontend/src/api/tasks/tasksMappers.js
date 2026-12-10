@@ -14,6 +14,7 @@ export const mapTask = (dto) => ({
   lp: dto.lifepoints
 });
 
-// Task-IDs aus dem Backend sind UUIDs; Tasks aus dem lokalen Katalog haben andere IDs
+// Task-IDs aus dem Backend sind UUIDs; alles andere (z. B. alte Einträge aus dem entfernten Mock-Katalog)
+// geht nie ans Backend
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isServerId = (id) => typeof id === "string" && UUID_RE.test(id);

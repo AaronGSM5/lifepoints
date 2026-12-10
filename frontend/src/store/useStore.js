@@ -2,10 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { createDataSlice, getDataResetState } from './slices/createDataSlice';
 import { createFeedSlice, getFeedResetState } from './slices/createFeedSlice';
 import { createProfileSlice, getProfileResetState } from './slices/createProfileSlice';
-import { createQuestSlice, getQuestResetState } from './slices/createQuestSlice';
 import { createUISlice } from './slices/createUISlice';
 
 const logger = (config) => (set, get, api) => config(
@@ -41,9 +39,8 @@ const logger = (config) => (set, get, api) => config(
 // Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
 // Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
 export const getAccountResetState = (state) => ({
-  ...getDataResetState(),
+  trackError: null,
   ...getProfileResetState(state),
-  ...getQuestResetState(),
   ...getFeedResetState()
 });
 
@@ -52,9 +49,7 @@ const useStore = create(
     persist(
       (set, get, api) => ({
         ...createUISlice(set, get, api),
-        ...createDataSlice(set, get, api),
         ...createProfileSlice(set, get, api),
-        ...createQuestSlice(set, get, api),
         ...createFeedSlice(set, get, api),
 
         // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
@@ -64,6 +59,22 @@ const useStore = create(
       {
         name: 'lifepoints-storage',
         storage: createJSONStorage(() => AsyncStorage),
+        // Version 1: Journal, laufende Tasks, Quests und eigene Posts liegen auf dem Server, nicht mehr im Store.
+        // Gespeicherte Stände älterer App-Versionen verlieren diese Felder beim Laden.
+        version: 1,
+        migrate: (persistedState) => {
+          const {
+            activities,
+            activeTaskIds,
+            completedTaskIds,
+            trackedTasks,
+            questProgress,
+            questPeriods,
+            myPosts,
+            ...rest
+          } = persistedState || {};
+          return rest;
+        },
         // Bei einem Fehler meldet zustand die Hydration nie als fertig; ohne dieses Flag bliebe die App
         // auf dem Splash-Screen hängen. Die App startet dann mit den Standardwerten.
         onRehydrateStorage: () => (_state, error) => {
@@ -74,13 +85,6 @@ const useStore = create(
         },
         partialize: (state) => ({
           profile: state.profile,
-          completedTaskIds: state.completedTaskIds,
-          activeTaskIds: state.activeTaskIds,
-          trackedTasks: state.trackedTasks,
-          questProgress: state.questProgress,
-          questPeriods: state.questPeriods,
-          activities: state.activities,
-          myPosts: state.myPosts,
           hasCompletedOnboarding: state.hasCompletedOnboarding,
           isAuthenticated: state.isAuthenticated,
           showInstaTrackingModal: state.showInstaTrackingModal

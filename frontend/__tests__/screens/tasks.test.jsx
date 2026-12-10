@@ -10,10 +10,7 @@ jest.mock("@/store/useStore", () => {
   const store = jest.fn((selector) => {
     const state = {
       disableInstaTrackingModal: mockDisableInstaTrackingModal,
-      completeTask: mockCompleteTask,
-      profile: {
-        profileLp: 100
-      }
+      completeTask: mockCompleteTask
     };
     return selector(state);
   });
@@ -27,8 +24,9 @@ jest.mock("@/hooks/useTaskActions", () => ({
   useTaskActions: () => ({ completeTask: mockCompleteTask, trackTask: jest.fn() })
 }));
 
-jest.mock("@/hooks/useTasks", () => ({
-  useTasks: () => ({ quests: [{ id: "q1", name: "Mock Quest" }] })
+// LP im Toolbar kommen aus GET /me
+jest.mock("@/api/profile/useMyProfile", () => ({
+  useMyProfile: () => ({ data: { lifepoints: 100 }, isLoading: false })
 }));
 jest.mock("@/hooks/useToolbarPadding", () => ({
   useToolbarPadding: () => 50

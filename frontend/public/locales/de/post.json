@@ -1,9 +1,6 @@
 {
   "Create Post": "Beitrag erstellen",
   "Post": "Posten",
-  "Share publicly": "Öffentlich teilen",
-  "Visible to all users": "Für alle Nutzer sichtbar",
-  "Only as progress for your friends": "Nur als Fortschritt für deine Freunde",
   "Select task": "Task auswählen",
   "No available tasks": "Keine verfügbaren Tasks",
   "Do a task": "Task erledigen",
@@ -11,6 +8,12 @@
   "What did you achieve today?": "Was hast du heute erreicht?",
   "Upload photo": "Bild hochladen",
   "Upload photo (Required)": "Bild hochladen (Pflicht)",
-  "Upload photo (Optional)": "Bild hochladen (Optional)",
-  "We need access to your gallery so you can post pictures!": "Wir brauchen Zugriff auf deine Galerie, damit du Bilder posten kannst!"
+  "We need access to your gallery so you can post pictures!": "Wir brauchen Zugriff auf deine Galerie, damit du Bilder posten kannst!",
+  "This task was completed more than 24 hours ago. Choose a more recent one.": "Dieser Task wurde vor mehr als 24 Stunden erledigt. Wähle einen neueren.",
+  "You have already posted this task.": "Diesen Task hast du schon gepostet.",
+  "This task cannot be posted. Choose another one.": "Dieser Task kann nicht gepostet werden. Wähle einen anderen.",
+  "This image format is not supported. Please use JPG, PNG or WebP.": "Dieses Bildformat wird nicht unterstützt. Bitte nutze JPG, PNG oder WebP.",
+  "The image is too large (max. 10 MB).": "Das Bild ist zu groß (max. 10 MB).",
+  "The image could not be uploaded. Please try again.": "Das Bild konnte nicht hochgeladen werden. Bitte versuche es erneut.",
+  "Your post could not be published. Please try again.": "Dein Post konnte nicht veröffentlicht werden. Bitte versuche es erneut."
 }

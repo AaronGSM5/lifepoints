@@ -9,8 +9,8 @@ export const calculateStepPoints = (substeps, lp) => {
   return Math.round(lp / substeps.length)
 }
 
-// Vereinheitlicht Tasks aus der API ({ _id, lifepoints, category: [] }) und dem statischen Katalog ({ id, lp, xp })
-// zu einem Snapshot, der im Store gespeichert werden kann. Ohne eigenes XP gilt: XP = LP.
+// Macht aus einem Task aus GET /tasks (mapTask: { id, lifepoints, category: [] }) einen Snapshot für den Store.
+// `lp` ist nur die angezeigte Basispunktzahl; die tatsächlichen Punkte vergibt der Server.
 export const normalizeTask = (task) => {
   if (!task || typeof task !== "object") return null;
 
@@ -18,7 +18,6 @@ export const normalizeTask = (task) => {
   if (id === undefined || id === null) return null;
 
   const lp = Number(task.lp ?? task.lifepoints ?? 0) || 0;
-  const xp = Number(task.xp ?? lp) || 0;
   const category = Array.isArray(task.category) ? task.category[0] : task.category;
 
   return {
@@ -27,20 +26,6 @@ export const normalizeTask = (task) => {
     description: task.description,
     category,
     icon: task.icon,
-    lp,
-    xp
+    lp
   };
 };
-
-// Baut einen Eintrag für die Activity-History (wird von Data- und Routine-Slice genutzt)
-export const buildTaskActivity = (task, points) => ({
-  id: `act-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-  taskId: task.id,
-  title: task.title,
-  description: task.description,
-  category: task.category,
-  points: points || 0,
-  type: "gain",
-  time: new Date().toISOString(),
-  icon: task.icon
-})

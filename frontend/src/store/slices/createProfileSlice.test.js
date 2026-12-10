@@ -1,21 +1,11 @@
-import * as Haptics from "expo-haptics";
 import { createStore } from "zustand/vanilla";
 
 import { createProfileSlice, getProfileResetState } from "./createProfileSlice";
-
-jest.mock("expo-haptics", () => ({
-  notificationAsync: jest.fn(),
-  NotificationFeedbackType: { Success: "Success" }
-}));
 
 jest.mock("@/constants/TrophiesCatalog", () => ({
   trophiesCatalog: [
     { id: "trophy_first_login", triggerEvent: "LOGIN", goal: 1 }
   ]
-}));
-
-jest.mock("../../utils/xpHelpers", () => ({
-  getRequiredXpForNextLevel: jest.fn(() => 100)
 }));
 
 describe("createProfileSlice", () => {
@@ -29,13 +19,21 @@ describe("createProfileSlice", () => {
   });
 
   describe("Initialization & Basic Management", () => {
+    // Deckt ab: LP, Level und XP liegen nicht im Store (einzige Quelle ist GET /me)
+    it("keeps no local progress (LP, level, XP) in the store", () => {
+      const state = store.getState();
+
+      expect(state.profile).not.toHaveProperty("profileLp");
+      expect(state.profile).not.toHaveProperty("profileXp");
+      expect(state.profile).not.toHaveProperty("level");
+      expect(state.addLp).toBeUndefined();
+      expect(state.addExperience).toBeUndefined();
+    });
+
     it("should initialise store with initial profile data", () => {
       const state = store.getState();
 
       expect(state.profile.name).toBe("New User");
-      expect(state.profile.level).toBe(1);
-      expect(state.profile.profileLp).toBe(0);
-      expect(state.profile.profileXp).toBe(0);
       expect(state.profile.activeFrame).toBe("frame_default");
       expect(state.profile.unlockedCustomizables).toEqual(["frame_default"]);
       expect(state.profile.friends).toEqual([]);
@@ -55,7 +53,7 @@ describe("createProfileSlice", () => {
     // Ablauf: Profil mit Fortschritt und Zusatzfeld, Level-Up-Modal offen, getProfileResetState, Startzustand
     it("replaces the whole profile on reset and closes the level-up modal", () => {
       const initialProfile = store.getState().profile;
-      store.getState().updateProfile({ name: "ChangedName", profileLp: 500, friends: ["user-2"], extraField: "x" });
+      store.getState().updateProfile({ name: "ChangedName", friends: ["user-2"], extraField: "x" });
       store.getState().setShowLevelUpModal(true);
 
       const reset = getProfileResetState(store.getState());
@@ -68,54 +66,23 @@ describe("createProfileSlice", () => {
     // Ablauf: Abfrage gesehen, Token gesetzt, Fortschritt, getProfileResetState, Gerätefelder unverändert, Rest zurückgesetzt
     it("keeps the device notification settings on reset", () => {
       store.getState().setNotificationPermissionSettings(true, "ExponentPushToken[abc]");
-      store.getState().updateProfile({ profileLp: 500 });
+      store.getState().updateProfile({ name: "ChangedName" });
 
       const { profile } = getProfileResetState(store.getState());
 
       expect(profile.hasSeenNotificationPrompt).toBe(true);
       expect(profile.pushToken).toBe("ExponentPushToken[abc]");
-      expect(profile.profileLp).toBe(0);
+      expect(profile.name).toBe("New User");
     });
   });
 
-  describe("XP & Level System", () => {
-    it("should correctly update XP, trigger a single level up, and trigger haptics", () => {
-      store.getState().addExperience(150);
-      const state = store.getState();
-
-      expect(state.profile.level).toBe(2);
-      expect(state.profile.profileXp).toBe(50);
-      expect(state.showLevelUpModal).toBe(true);
-      expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
-    });
-
-    it("should handle multi-level ups correctly when massive XP is gained", () => {
-      store.getState().addExperience(250);
-      const state = store.getState();
-
-      expect(state.profile.level).toBe(3);
-      expect(state.profile.profileXp).toBe(50);
-    });
-
+  describe("Level-up modal", () => {
     it("should toggle the visibility of the level up modal via setShowLevelUpModal", () => {
       store.getState().setShowLevelUpModal(true);
       expect(store.getState().showLevelUpModal).toBe(true);
 
       store.getState().setShowLevelUpModal(false);
       expect(store.getState().showLevelUpModal).toBe(false);
-    });
-  });
-
-  describe("LP & Economy", () => {
-    it("should correctly add LP", () => {
-      store.getState().addLp(100);
-      expect(store.getState().profile.profileLp).toBe(100);
-    });
-
-    it("should correctly remove LP", () => {
-      store.getState().addLp(150);
-      store.getState().removeLp(30);
-      expect(store.getState().profile.profileLp).toBe(120);
     });
   });
 
@@ -190,19 +157,6 @@ describe("createProfileSlice", () => {
     it("should disable the insta tracking modal via disableInstaTrackingModal", () => {
       store.getState().disableInstaTrackingModal();
       expect(store.getState().showInstaTrackingModal).toBe(false);
-    });
-
-    it("should claim an onboarding reward, add LP, and prevent duplicate claims", () => {
-      store.getState().claimOnboardingReward("quest_1", 100);
-      let state = store.getState();
-
-      expect(state.profile.profileLp).toBe(100);
-      expect(state.profile.claimedOnboardingGuideRewards).toContain("quest_1");
-
-      store.getState().claimOnboardingReward("quest_1", 100);
-      state = store.getState();
-
-      expect(state.profile.profileLp).toBe(100);
     });
   });
 });

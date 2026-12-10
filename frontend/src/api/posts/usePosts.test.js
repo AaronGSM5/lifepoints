@@ -1,0 +1,144 @@
+import React from "react";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+
+import { uploadImage } from "@/api/media/uploadImage";
+import {
+  createFeedQueryOptions,
+  postsKeys,
+  PROCESSING_POLL_MAX_AGE_MS,
+  PROCESSING_REFETCH_MS
+} from "@/api/posts/postsOptions";
+import { useCreatePost, useFeed } from "@/api/posts/usePosts";
+import { profileKeys } from "@/api/profile/profileOptions";
+
+const mockApiRequest = jest.fn();
+jest.mock("@/api/client/api", () => ({
+  apiRequest: (...args) => mockApiRequest(...args)
+}));
+
+jest.mock("@/api/media/uploadImage", () => ({ uploadImage: jest.fn() }));
+
+const postDto = (id, overrides = {}) => ({
+  id,
+  author: { id: "user-1", name: "Mira", username: "mira.lp", image: null, level: 3, isFollowing: false },
+  caption: "Bett gemacht",
+  status: "published",
+  image: { url: `http://localhost:9000/m/${id}.webp`, thumbUrl: "http://localhost:9000/m/t.webp", width: null, height: null },
+  likeCount: 0,
+  likedByMe: false,
+  task: { id: "task-1", runId: "run-1", title: "Bed Boost", icon: "bed", lifepoints: 50, completedAt: null },
+  createdAt: "2026-12-10T09:00:00.000Z",
+  ...overrides
+});
+
+describe("usePosts", () => {
+  let queryClient;
+  let wrapper;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockApiRequest.mockReset();
+    // gcTime Infinity: keine Aufräum-Timer, die Jest nach den Tests offen halten
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } }
+    });
+    wrapper = ({ children }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+  });
+
+  it("loads the feed page by page with the cursor", async () => {
+    mockApiRequest
+      .mockResolvedValueOnce({ data: [postDto("p2")], pagination: { nextCursor: "p2", hasNextPage: true } })
+      .mockResolvedValueOnce({ data: [postDto("p1")], pagination: { nextCursor: null, hasNextPage: false } });
+    const { result } = await renderHook(() => useFeed(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockApiRequest).toHaveBeenCalledWith("/feed?limit=20");
+    expect(result.current.posts.map((post) => post.id)).toEqual(["p2"]);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.posts.map((post) => post.id)).toEqual(["p2", "p1"]));
+    expect(mockApiRequest).toHaveBeenLastCalledWith("/feed?limit=20&cursor=p2");
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  describe("polling while a post is processing", () => {
+    const withPosts = (posts) => ({ state: { data: { pages: [{ posts }] } } });
+    const createdAgo = (ms) => new Date(Date.now() - ms).toISOString();
+    const processing = (ageMs) => ({ id: "p1", status: "processing", createdAt: createdAgo(ageMs) });
+
+    // Eigener Post wird noch geprüft: der Feed lädt nach, bis das Bild da ist
+    it("polls only while a new post is processing", () => {
+      const { refetchInterval } = createFeedQueryOptions();
+
+      expect(refetchInterval(withPosts([processing(10_000)]))).toBe(PROCESSING_REFETCH_MS);
+      expect(refetchInterval(withPosts([{ id: "p1", status: "published", createdAt: createdAgo(0) }]))).toBe(false);
+      expect(refetchInterval({ state: { data: undefined } })).toBe(false);
+    });
+
+    // Post hängt (worker aus, Job gescheitert): kein endloses Nachladen
+    it("stops polling when a post has been processing for too long", () => {
+      const { refetchInterval } = createFeedQueryOptions();
+
+      expect(refetchInterval(withPosts([processing(PROCESSING_POLL_MAX_AGE_MS + 1000)]))).toBe(false);
+    });
+
+    // Home-Tab nicht sichtbar: kein Nachladen
+    it("does not poll when polling is switched off", () => {
+      const { refetchInterval } = createFeedQueryOptions({ poll: false });
+
+      expect(refetchInterval(withPosts([processing(10_000)]))).toBe(false);
+    });
+  });
+
+  describe("useCreatePost", () => {
+    const image = { uri: "file:///photo.jpg", mimeType: "image/jpeg", fileSize: 1000 };
+
+    beforeEach(() => {
+      queryClient.setQueryData(postsKeys.feed, {
+        pages: [{ posts: [{ id: "p1" }], pagination: { hasNextPage: false } }],
+        pageParams: [null]
+      });
+      jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+    });
+
+    // Deckt ab: der Post liegt auf dem Server (POST /posts), nicht im Store, und steht sofort oben im Feed
+    it("uploads the image, creates the post and puts it on top of the feed", async () => {
+      uploadImage.mockResolvedValue("media-1");
+      mockApiRequest.mockResolvedValue(postDto("p-new", { status: "processing", image: null }));
+      const { result } = await renderHook(() => useCreatePost(), { wrapper });
+
+      await act(() => result.current.mutateAsync({ image, taskRunId: "run-1", caption: " Bett gemacht " }));
+
+      expect(uploadImage).toHaveBeenCalledWith(image, "post");
+      expect(mockApiRequest).toHaveBeenCalledWith("/posts", {
+        method: "POST",
+        body: JSON.stringify({ mediaId: "media-1", taskRunId: "run-1", caption: "Bett gemacht" })
+      });
+      const feed = queryClient.getQueryData(postsKeys.feed);
+      expect(feed.pages[0].posts.map((post) => post.id)).toEqual(["p-new", "p1"]);
+      expect(feed.pages[0].posts[0]).toMatchObject({ status: "processing", image: null });
+      expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: postsKeys.feed });
+      expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: profileKeys.me });
+    });
+
+    it("does not create a post when the upload fails", async () => {
+      const error = Object.assign(new Error("upload_failed"), { code: "upload_failed" });
+      uploadImage.mockRejectedValue(error);
+      const { result } = await renderHook(() => useCreatePost(), { wrapper });
+
+      await act(async () => {
+        await expect(result.current.mutateAsync({ image, taskRunId: "run-1", caption: "x" })).rejects.toBe(error);
+      });
+
+      expect(mockApiRequest).not.toHaveBeenCalled();
+      expect(queryClient.getQueryData(postsKeys.feed).pages[0].posts).toEqual([{ id: "p1" }]);
+    });
+  });
+});

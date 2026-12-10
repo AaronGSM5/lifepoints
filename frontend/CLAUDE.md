@@ -8,7 +8,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Typecheck: none (JavaScript project)
 - Build: none locally (no EAS/store build configured)
 - Tests: `npm test`; coverage: `npm run test:coverage`
-- Single test: `npx jest src/store/slices/createQuestSlice.test.js` or `npx jest -t "test name"`
+- Single test: `npx jest src/store/slices/createFeedSlice.test.js` or `npx jest -t "test name"`
 - Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
 
 ## Architecture & reference patterns
@@ -23,7 +23,10 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
 - Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; device settings stay), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
-- Task track/complete: `src/hooks/useTaskActions.js` (store first, then backend run for UUID tasks, `isServerId`).
+- Task track/complete: `src/hooks/useTaskActions.js` (updates the `runsKeys.active` cache right away, then `POST /runs`; only UUID tasks, `isServerId`). `useStartRun` writes the run id into that cache entry instead of refetching; a completion while the start is pending waits for it (`src/api/runs/runsSync.js`, reset in `clearLocalSession`). A failed start sets the store's `trackError` (`TrackErrorNotice` in the tasks screen). Active tasks, journal and task history are server state (`src/api/runs/useRuns.js`), not store state.
+- Progress (LP, level, XP): only from `GET /me` (`useMyProfile`), never computed or stored locally; `useRunMutations` writes `reward.progress` into the `profileKeys.me` cache and opens the LevelUp modal on `reward.leveledUp`.
+- Quests: server state only (`src/api/quests/`, `GET /quests`, `POST /quests/:id/claim`); `QuestModal` refetches on every open and when the app returns to the foreground while it is open; every completion invalidates `questsKeys.all`; a claim writes its `progress` into `profileKeys.me` and afterwards (also on error) invalidates quests and `profileKeys.me`.
+- Posts and feed: server state (`src/api/posts/`, `GET /feed`, `POST /posts`); images go through `uploadImage(image, purpose)` (`src/api/media/uploadImage.js`: `POST /media/uploads`, then multipart `fetch` straight to the storage URL, the only `fetch` outside `apiRequest`). The home feed shows server posts above the mock posts; it polls every 5 s only while the home tab is focused and an own post has been `processing` for less than 2 min (`createFeedQueryOptions({ poll })`).
 - Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
 - UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + tokens in `src/constants/` (`Colors.js`, `Typography.js`, `Spacing.js`, `Radius.js`, `Shadows.js`, `Motion.js`); roles and rules in `DESIGN.md`.
 - i18n: `src/utils/i18n.js` statically imports namespaces from `public/locales/{de,en}/*.json`.
@@ -31,8 +34,9 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 
 ## Tests
 - Screen tests: `__tests__/<area>/` (pattern `__tests__/screens/tasks.test.jsx`: mock `@/store/useStore` with a selector fn, mock hooks).
-- Slice tests: isolated store via `createStore` from `zustand/vanilla`, stub cross-slice functions with `jest.fn()` (`src/store/slices/createQuestSlice.test.js`).
+- Slice tests: isolated store via `createStore` from `zustand/vanilla` (`src/store/slices/createProfileSlice.test.js`); stub cross-slice functions with `jest.fn()`.
 - Component/hook/util tests sit next to the source file.
+- Tests with their own `QueryClient` (mutations, `useMutationState`): set `gcTime: Infinity` for queries and mutations and call `queryClient.clear()` in `afterEach`, otherwise GC timers keep Jest from exiting (`src/api/runs/useCompletionReward.test.js`).
 - Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, `src/api/client/__mocks__/authClient.js`).
 
 ## Hard constraints
@@ -48,8 +52,10 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - IMPORTANT: product rules: never look like a survey app; no aggressive/flashing monetization.
 
 ## Pitfalls
-- New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart.
+- New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart. Dropping a persisted key: bump `version` and remove it in `migrate`, otherwise old installs load it back into memory.
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
-- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` (`src/api/tasks/tasksMappers.js`) before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls; build the Today entry of a tracked task via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Components that call `GET /me` must not render on logged-out screens (onboarding, auth): the request can only fail there (401, error logs). Example: `ToolbarLp` only on the main tabs.
+- Follow-up steps after a mutation that must survive navigation (e.g. task detail → `router.replace`) go on the `mutateAsync` promise or into the `useMutation` options, never into `mutate(vars, { onSuccess, onError })`: TanStack skips those callbacks once the screen has unmounted.
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.

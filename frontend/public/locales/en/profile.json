@@ -72,11 +72,6 @@
   "Prodigy": "Prodigy",
   "Phenomenon": "Phenomenon",
   "Myth": "Myth",
-  "Log 2 tasks": "Log 2 tasks",
-  "Invite a friend": "Invite a friend",
-  "Reach a 5-day streak": "Reach a 5-day streak",
-  "Collect 1000 LifePoints in total": "Collect 1000 LifePoints in total",
-  "Complete 3 tasks": "Complete 3 tasks",
   "Founder Aura": "Founder Aura",
   "Follow": "Follow",
   "Following": "Following",
@@ -89,5 +84,8 @@
   "Clear search": "Clear search",
   "Search results": "Search results",
   "No users found": "No users found",
-  "Check the spelling or invite your friends to LifePoints.": "Check the spelling or invite your friends to LifePoints."
+  "Check the spelling or invite your friends to LifePoints.": "Check the spelling or invite your friends to LifePoints.",
+  "Could not load your journal": "Could not load your journal",
+  "Please check your internet connection and try again.": "Please check your internet connection and try again.",
+  "Try again": "Try again"
 }

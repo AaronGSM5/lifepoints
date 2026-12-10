@@ -3,6 +3,10 @@
   "Today": "Today",
   "This Week": "This Week",
   "Start": "Start",
+  "Could not load challenges": "Could not load challenges",
+  "Please check your internet connection and try again.": "Please check your internet connection and try again.",
+  "Try again": "Try again",
+  "The reward could not be claimed. Please try again.": "The reward could not be claimed. Please try again.",
   "Done": "Done",
   "{{count}} minutes ago_one": "{{count}} minute ago",
   "{{count}} minutes ago_other": "{{count}} minutes ago",
@@ -40,5 +44,8 @@
   "Not interested": "Not interested",
   "Report post": "Report post",
   "Block user": "Block user",
-  "Coming Soon": "Coming Soon"
+  "Coming Soon": "Coming Soon",
+  "Posts could not be loaded.": "Posts could not be loaded.",
+  "Your post is being checked and will be visible to others shortly.": "Your post is being checked and will be visible to others shortly.",
+  "Your image could not be published. Only you can see this post.": "Your image could not be published. Only you can see this post."
 }

@@ -9,18 +9,16 @@ import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useToolbarPadding } from "@/hooks/useToolbarPadding";
-import useStore from "@/store/useStore";
 
+import ToolbarLp from "./ToolbarLp";
 import { Icon } from "../icons/Icon";
 import AppImage from "../ui/AppImage";
 import BackButton from "../ui/BackButton";
-import LpPoints from "../ui/LpPoints";
 
 export default memo(function Toolbar({ scrollY }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const toolbarHeight = useToolbarPadding();
-  const LP = useStore((state) => state.profile.profileLp);
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t: tc } = useTranslation("common");
@@ -76,8 +74,9 @@ export default memo(function Toolbar({ scrollY }) {
       ]}
     >
       <View style={styles.sideSection}>
+        {/* Nur auf den Haupt-Tabs (eingeloggt): Onboarding und Login dürfen GET /me nicht aufrufen */}
         {isMainTab ? (
-          <LpPoints points={LP} />
+          <ToolbarLp />
         ) : showBackButton ? (
           <BackButton />
         ) : null}

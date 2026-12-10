@@ -103,7 +103,8 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
             {profile.description}
           </AppText>
 
-          {!isExternUser && (
+          {/* Fortschritt nur mit Daten aus GET /me, nie ein geratener Stand */}
+          {!isExternUser && profile.maxXp != null && (
             <LevelProgress
               currentXp={profile?.profileXp || 0}
               maxXp={profile?.maxXp}

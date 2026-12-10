@@ -1,9 +1,6 @@
 {
   "Create Post": "Create Post",
   "Post": "Post",
-  "Share publicly": "Share publicly",
-  "Visible to all users": "Visible to all users",
-  "Only as progress for your friends": "Only as progress for your friends",
   "Select task": "Select task",
   "No available tasks": "No available tasks",
   "Do a task": "Do a task",
@@ -11,6 +8,12 @@
   "What did you achieve today?": "What did you achieve today?",
   "Upload photo": "Upload photo",
   "Upload photo (Required)": "Upload photo (Required)",
-  "Upload photo (Optional)": "Upload photo (Optional)",
-  "We need access to your gallery so you can post pictures!": "We need access to your gallery so you can post pictures!"
+  "We need access to your gallery so you can post pictures!": "We need access to your gallery so you can post pictures!",
+  "This task was completed more than 24 hours ago. Choose a more recent one.": "This task was completed more than 24 hours ago. Choose a more recent one.",
+  "You have already posted this task.": "You have already posted this task.",
+  "This task cannot be posted. Choose another one.": "This task cannot be posted. Choose another one.",
+  "This image format is not supported. Please use JPG, PNG or WebP.": "This image format is not supported. Please use JPG, PNG or WebP.",
+  "The image is too large (max. 10 MB).": "The image is too large (max. 10 MB).",
+  "The image could not be uploaded. Please try again.": "The image could not be uploaded. Please try again.",
+  "Your post could not be published. Please try again.": "Your post could not be published. Please try again."
 }
