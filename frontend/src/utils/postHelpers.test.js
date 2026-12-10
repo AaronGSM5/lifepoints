@@ -3,6 +3,7 @@ import {
   canContinueToDetails,
   CAPTION_MAX_LENGTH,
   filterTasksByQuery,
+  getCompletedLabelKey,
   getCreatePostLayout,
   getRecentlyCompletedTasks
 } from "./postHelpers";
@@ -227,5 +228,18 @@ describe("getCreatePostLayout", () => {
     const twoRowsBottom = previewHeight + galleryHeaderHeight + 2 * tileSize + 2;
     expect(galleryHeaderHeight).toBe(36);
     expect(twoRowsBottom).toBeLessThanOrEqual(device.height - galleryBottomPadding);
+  });
+});
+
+describe("getCompletedLabelKey", () => {
+  // Deckt ab: Chip-Text „heute“/„gestern“ nach Kalendertag (Berlin), nicht nach 24 h.
+  const now = new Date("2026-12-10T09:00:00+01:00").getTime();
+
+  it("returns today for a completion earlier the same day", () => {
+    expect(getCompletedLabelKey("2026-12-10T00:30:00+01:00", now)).toBe("Completed today");
+  });
+
+  it("returns yesterday for a completion before midnight", () => {
+    expect(getCompletedLabelKey("2026-12-09T22:00:00+01:00", now)).toBe("Completed yesterday");
   });
 });

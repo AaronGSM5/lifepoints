@@ -59,6 +59,17 @@ export const filterTasksByQuery = (tasks, query) => {
   return tasks.filter((task) => (task.title ?? "").toLocaleLowerCase().includes(needle));
 };
 
+// Beschriftung des Task-Chips auf Screen 2: das 24-h-Fenster reicht über Mitternacht, daher „heute“ oder „gestern“
+export const getCompletedLabelKey = (completedAt, now = Date.now()) => {
+  const completed = new Date(completedAt);
+  const today = new Date(now);
+  const isToday =
+    completed.getFullYear() === today.getFullYear() &&
+    completed.getMonth() === today.getMonth() &&
+    completed.getDate() === today.getDate();
+  return isToday ? "Completed today" : "Completed yesterday";
+};
+
 export const canContinueToDetails = ({ media, taskId } = {}) =>
   Boolean(media?.uri) && taskId !== undefined && taskId !== null;
 

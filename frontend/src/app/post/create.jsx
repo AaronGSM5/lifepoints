@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as ImagePicker from "expo-image-picker";
@@ -45,6 +45,8 @@ export default function CreatePostScreen() {
 
   const [assets, setAssets] = useState([]);
   const [permission, setPermission] = useState("unknown"); // unknown | granted | denied
+  // false: das System zeigt den Berechtigungsdialog nicht mehr, Zugriff nur noch über die Einstellungen
+  const [canAskAgain, setCanAskAgain] = useState(true);
   const [isTaskMenuOpen, setIsTaskMenuOpen] = useState(false);
   // Sheet erst beim ersten Öffnen einhängen: BaseBottomSheet startet sonst mit einer Schließ-Animation,
   // deren Ende ein schnelles erstes Öffnen wieder ausblendet
@@ -89,8 +91,22 @@ export default function CreatePostScreen() {
       await loadPage();
     } else {
       setPermission("denied");
+      setCanAskAgain(result?.canAskAgain !== false);
     }
   }, [loadPage]);
+
+  // Button im Hinweis: erneut fragen oder, wenn das System nicht mehr fragt, die Einstellungen öffnen
+  const handleAllowAccess = useCallback(async () => {
+    try {
+      if (canAskAgain) {
+        await requestAccess();
+      } else {
+        await Linking.openSettings();
+      }
+    } catch (error) {
+      console.error("Galerie-Zugriff anfragen fehlgeschlagen:", error);
+    }
+  }, [canAskAgain, requestAccess]);
 
   useEffect(() => {
     if (isWeb) return;
@@ -117,7 +133,7 @@ export default function CreatePostScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Web: keine Fotomediathek, stattdessen der System-Dateidialog
+  // Web und ohne Galerie-Zugriff: System-Dateidialog (braucht keine Fotoberechtigung)
   const pickWithSystemPicker = useCallback(async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
@@ -148,6 +164,8 @@ export default function CreatePostScreen() {
     router.back();
   }, [clearPostDraft, router]);
 
+  // Nur das X verwirft den Entwurf. Wer per Geste oder Android-Zurück geht (z. B. zum Katalog),
+  // findet beim nächsten Öffnen Bild und Task wieder (gewollt, Review PR #15).
   // Bei gewähltem Task nachfragen, sonst direkt schließen
   const handleClose = useCallback(() => {
     if (postDraft.taskId !== null && postDraft.taskId !== undefined) {
@@ -168,11 +186,10 @@ export default function CreatePostScreen() {
           </View>
         )}
         <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
+          <View style={[styles.topTitle, { top: insets.top + Spacing.sm }]} pointerEvents="none">
+            <AppText bold>{t("New post")}</AppText>
+          </View>
           <AppIconButton icon="close" accessibilityLabel={t("Close")} onPress={handleClose} withBackground />
-          <AppText bold style={styles.topTitle}>
-            {t("New post")}
-          </AppText>
-          <View style={styles.topSpacer} />
         </View>
       </View>
 
@@ -187,8 +204,17 @@ export default function CreatePostScreen() {
           </View>
         ) : permission === "denied" ? (
           <View style={styles.centered}>
-            <AppText style={styles.muted}>{t("Allow access to your photos to choose an image.")}</AppText>
-            <AppButton title={t("Allow access")} variant="outline" onPress={requestAccess} />
+            <AppText style={styles.muted}>
+              {canAskAgain
+                ? t("Allow access to your photos to choose an image.")
+                : t("Photo access is turned off. Allow it in your settings or choose a single image.")}
+            </AppText>
+            <AppButton
+              title={canAskAgain ? t("Allow access") : t("Open settings")}
+              variant="outline"
+              onPress={handleAllowAccess}
+            />
+            <AppButton title={t("Choose image")} variant="ghost" onPress={pickWithSystemPicker} />
           </View>
         ) : (
           <GalleryGrid
@@ -283,12 +309,14 @@ const getStyles = (theme) =>
       alignItems: "center",
       paddingHorizontal: Spacing.md
     },
+    // Titel über die ganze Breite zentriert, unabhängig von der Breite des Schließen-Buttons
     topTitle: {
-      flex: 1,
-      textAlign: "center"
-    },
-    topSpacer: {
-      width: 40
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center"
     },
     gallery: {
       flex: 1

@@ -85,6 +85,8 @@ const TaskPickerSheet = memo(
     );
     const isSearching = query.trim().length > 0;
     const hasNoMatch = isSearching && visibleRecent.length === 0 && visibleAll.length === 0;
+    // Beim Suchen ohne Treffer unter den erledigten Tasks keine leere Überschrift stehen lassen
+    const showRecentSection = recent.length === 0 || !isSearching || visibleRecent.length > 0;
 
     return (
       <BaseBottomSheet isVisible={isVisible} onClose={onClose} containerStyle={styles.sheet}>
@@ -119,9 +121,11 @@ const TaskPickerSheet = memo(
             <AppText style={styles.hint}>{t("No matching tasks")}</AppText>
           ) : (
             <>
-              <AppText type="caption" bold style={styles.sectionTitle}>
-                {t("Recently completed · 24 h")}
-              </AppText>
+              {showRecentSection && (
+                <AppText type="caption" bold style={styles.sectionTitle}>
+                  {t("Recently completed · 24 h")}
+                </AppText>
+              )}
               {recent.length === 0 ? (
                 <View style={styles.empty}>
                   <AppText style={styles.hint}>{t("You haven't completed a task in the last 24 hours.")}</AppText>
@@ -188,7 +192,6 @@ const getStyles = (theme) =>
     },
     sectionTitle: {
       color: theme.textMuted,
-      letterSpacing: 0.5,
       marginTop: Spacing.md,
       marginBottom: Spacing.xs,
       textTransform: "uppercase"

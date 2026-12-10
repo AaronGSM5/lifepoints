@@ -19,7 +19,7 @@ import { Typography } from "@/constants/Typography";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import useStore from "@/store/useStore";
-import { CAPTION_MAX_LENGTH, getRecentlyCompletedTasks } from "@/utils/postHelpers";
+import { CAPTION_MAX_LENGTH, getCompletedLabelKey, getRecentlyCompletedTasks } from "@/utils/postHelpers";
 
 const IMAGE_CARD_SHARE = 0.4;
 const COMPACT_IMAGE_SIZE = 64;
@@ -106,7 +106,7 @@ export default function PostDetailsScreen() {
           {task.title}
         </AppText>
         <AppText type="caption" style={styles.muted}>
-          {`${t("Completed today")}, ${formatTime(task.completedAt)}`}
+          {`${t(getCompletedLabelKey(task.completedAt))}, ${formatTime(task.completedAt)}`}
         </AppText>
       </View>
       <AppBadge label={`+${task.points} LP`} variant="glass" style={styles.points} />
@@ -117,11 +117,10 @@ export default function PostDetailsScreen() {
     <ScreenWrapper variant="plain" scrollable={false}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.topBar}>
+          <View style={styles.topTitle} pointerEvents="none">
+            <AppText bold>{t("New post")}</AppText>
+          </View>
           <AppIconButton icon="back" accessibilityLabel={t("Back")} onPress={() => router.back()} />
-          <AppText bold style={styles.topTitle}>
-            {t("New post")}
-          </AppText>
-          <View style={styles.topSpacer} />
         </View>
 
         {!isKeyboardVisible && (
@@ -181,14 +180,17 @@ const getStyles = (theme) =>
     topBar: {
       flexDirection: "row",
       alignItems: "center",
-      height: 44
+      paddingVertical: Spacing.sm
     },
+    // Titel über die ganze Breite zentriert, unabhängig von der Breite des Zurück-Buttons
     topTitle: {
-      flex: 1,
-      textAlign: "center"
-    },
-    topSpacer: {
-      width: 24
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      alignItems: "center",
+      justifyContent: "center"
     },
     imageCard: {
       borderRadius: Radius.lg,

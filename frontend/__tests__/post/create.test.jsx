@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -140,6 +140,42 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Allow access" }));
 
       expect(await screen.findByTestId("gallery-tile-p1")).toBeTruthy();
+    });
+
+    // Deckt ab: Review PR #15, Punkt 1: Fragt das System nicht mehr, führt der Button in die Einstellungen.
+    // Ablauf: verweigert mit canAskAgain false → Hinweis + „Open settings“ öffnet die Einstellungen, kein neuer Dialog.
+    it("opens the settings when the system no longer asks for photo access", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+      await render(<CreatePostScreen />);
+
+      expect(
+        await screen.findByText("Photo access is turned off. Allow it in your settings or choose a single image.")
+      ).toBeTruthy();
+      MediaLibrary.requestPermissionsAsync.mockClear();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Open settings" }));
+
+      await waitFor(() => expect(openSettings).toHaveBeenCalledTimes(1));
+      expect(MediaLibrary.requestPermissionsAsync).not.toHaveBeenCalled();
+      openSettings.mockRestore();
+    });
+
+    // Deckt ab: Review PR #15, Punkt 1: Ohne Galerie-Zugriff bleibt der System-Dateidialog als Ausweg.
+    // Ablauf: verweigert → „Choose image“ öffnet den Picker, Ergebnis landet im Entwurf.
+    it("lets the user pick a single image without gallery access", async () => {
+      MediaLibrary.getPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      MediaLibrary.requestPermissionsAsync.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: "file://picked.jpg", width: 800, height: 1000 }]
+      });
+      await render(<CreatePostScreen />);
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Choose image" }));
+
+      await waitFor(() => expect(useStore.getState().postDraft.media?.uri).toBe("file://picked.jpg"));
     });
 
     // Deckt ab: Entscheidung: Im Web gibt es keine Mediathek, stattdessen „Bild auswählen“ über expo-image-picker.

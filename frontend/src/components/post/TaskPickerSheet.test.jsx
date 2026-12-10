@@ -98,6 +98,17 @@ describe("TaskPickerSheet", () => {
     expect(queryByRole("button", { name: "Fahrrad statt Auto" })).toBeNull();
   });
 
+  // Deckt ab: Review PR #15, Punkt 3: keine leere Überschrift „Zuletzt erledigt“ beim Suchen.
+  // Ablauf: „fahrrad“ trifft nur „Alle Tasks“ → Überschrift „Zuletzt erledigt“ verschwindet, „Alle Tasks“ bleibt.
+  it("hides the recent heading when the search matches only other tasks", async () => {
+    const { getByPlaceholderText, getByText, queryByText } = await setup();
+
+    await fireEvent.changeText(getByPlaceholderText("Search tasks"), "fahrrad");
+
+    expect(queryByText("Recently completed · 24 h")).toBeNull();
+    expect(getByText("All tasks")).toBeTruthy();
+  });
+
   // Deckt ab: Edge-Case: Suche ohne Treffer.
   // Ablauf: Unbekannter Begriff → Hinweis „No matching tasks“.
   it("says so when the search finds nothing", async () => {

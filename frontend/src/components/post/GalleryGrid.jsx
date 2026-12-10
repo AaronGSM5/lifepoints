@@ -5,6 +5,7 @@ import { FlatList, Image, StyleSheet, View } from "react-native";
 import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
 import { Radius } from "@/constants/Radius";
+import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
 // Galerie von Screen 1: 4 Spalten, quadratische Kacheln, gewähltes Foto mit mint-grünem Rahmen und „1“-Badge
@@ -87,8 +88,8 @@ const getStyles = (theme) =>
     },
     badge: {
       position: "absolute",
-      top: 6,
-      right: 6,
+      top: Spacing.xs,
+      right: Spacing.xs,
       width: 22,
       height: 22,
       borderRadius: Radius.full,
