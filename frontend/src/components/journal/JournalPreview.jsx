@@ -15,7 +15,8 @@ import { formatTimeOrDate } from "@/utils/dateHelpers";
 
 import JournalPreviewSkeleton from "./JournalPreviewSkeleton";
 
-const JournalPreview = ({ activities, isLoading, style }) => {
+// isError: GET /runs?status=done ohne Daten fehlgeschlagen; onRetry lädt neu
+const JournalPreview = ({ activities, isLoading, isError, onRetry, style }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
@@ -40,7 +41,17 @@ const JournalPreview = ({ activities, isLoading, style }) => {
         rightLabel={hasEntries ? t("More") : undefined}
         onRightPress={hasEntries ? () => router.push("/journal") : undefined}
       />
-      {hasEntries ? (
+      {isError && !hasEntries ? (
+        <EmptyView
+          icon="infoCircle"
+          iconColor={MyTheme.error}
+          iconSize={24}
+          title={t("Could not load your journal")}
+          description={t("Please check your internet connection and try again.")}
+          actionTitle={t("Try again")}
+          onAction={onRetry}
+        />
+      ) : hasEntries ? (
         <View style={styles.container}>
           {previewData.map((item, i) => (
             <HistoryCard

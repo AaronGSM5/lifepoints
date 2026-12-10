@@ -23,7 +23,16 @@ const JournalPage = () => {
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
   // GET /runs?status=done, seitenweise: beim Scrollen ans Ende die nächste Seite laden
-  const { entries: activities, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useJournal();
+  const {
+    entries: activities,
+    data,
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage
+  } = useJournal();
 
   const handleEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
@@ -81,6 +90,25 @@ const JournalPage = () => {
     );
   }
 
+  // Keine Seite geladen und Fehler: nicht „Noch nichts erledigt“ zeigen
+  if (isError && !data) {
+    return (
+      <ScreenWrapper variant="stack" scrollable={false} style={styles.wrapper}>
+        <ScreenTitle title={t("My Impact Journal")} />
+        <View style={styles.centerContent}>
+          <EmptyView
+            icon="infoCircle"
+            iconColor={MyTheme.error}
+            title={t("Could not load your journal")}
+            description={t("Please check your internet connection and try again.")}
+            actionTitle={t("Try again")}
+            onAction={refetch}
+          />
+        </View>
+      </ScreenWrapper>
+    );
+  }
+
   if (!activities?.length) {
     return (
       <ScreenWrapper variant="stack" scrollable={false} style={styles.wrapper}>
@@ -102,6 +130,7 @@ const JournalPage = () => {
     <ScreenWrapper variant="stack" scrollable={false} style={styles.wrapper}>
       <ScreenTitle title={t("My Impact Journal")} />
       <SectionList
+        testID="journal-list"
         sections={groupedActivities}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}

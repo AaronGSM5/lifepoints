@@ -57,4 +57,23 @@ describe("JournalPreview", () => {
 
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
   });
+
+  // Deckt ab: kann GET /runs?status=done nicht laden, kein „Logbuch leer“, sondern ein Fehler mit neuem Versuch
+  it("should show an error with retry instead of the empty state when loading fails", async () => {
+    const onRetry = jest.fn();
+    await render(<JournalPreview activities={[]} isLoading={false} isError onRetry={onRetry} />);
+
+    expect(screen.getByText("Could not load your journal")).toBeTruthy();
+    expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
+
+    await fireEvent.press(screen.getByText("Try again"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep the loaded entries when a reload fails", async () => {
+    await render(<JournalPreview activities={[makeActivity(1)]} isLoading={false} isError onRetry={jest.fn()} />);
+
+    expect(screen.getByText("Activity 1")).toBeTruthy();
+    expect(screen.queryByText("Could not load your journal")).toBeNull();
+  });
 });

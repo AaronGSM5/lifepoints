@@ -84,5 +84,8 @@
   "Clear search": "Suche leeren",
   "Search results": "Suchergebnisse",
   "No users found": "Keine Nutzer gefunden",
-  "Check the spelling or invite your friends to LifePoints.": "Prüfe die Schreibweise oder lade deine Freunde zu LifePoints ein."
+  "Check the spelling or invite your friends to LifePoints.": "Prüfe die Schreibweise oder lade deine Freunde zu LifePoints ein.",
+  "Could not load your journal": "Dein Logbuch konnte nicht geladen werden",
+  "Please check your internet connection and try again.": "Bitte überprüfe deine Internetverbindung und versuche es erneut.",
+  "Try again": "Erneut versuchen"
 }

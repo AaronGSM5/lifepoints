@@ -149,5 +149,7 @@
   "Description (optional)...": "Beschreibung (optional)...",
   "Start": "Start",
   "Task not found": "Task nicht gefunden",
-  "Browse tasks": "Aufgaben entdecken"
+  "Browse tasks": "Aufgaben entdecken",
+  "Could not load your active tasks": "Deine aktiven Aufgaben konnten nicht geladen werden",
+  "\"{{title}}\" could not be started. Please try again.": "„{{title}}“ konnte nicht gestartet werden. Bitte versuche es erneut."
 }
