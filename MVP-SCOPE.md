@@ -11,7 +11,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 | Bereich | Umfang im MVP |
 |---|---|
 | Einstieg | Onboarding-Slides → Login/Registrierung (better-auth im eigenen Backend) → E-Mail-Verifikation, Passwort vergessen. |
-| Tasks › Today | Getrackte Tasks aus dem Store (API- und Katalog-Tasks), „Erledigt“ → Erfolgsscreen |
+| Tasks › Today | Getrackte Tasks aus dem Store (nur Tasks aus `GET /tasks`), „Erledigt“ → Erfolgsscreen |
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
 | Belohnung | LP, XP, Level, LevelUp-Modal, LP-Anzeige im Toolbar |
@@ -31,8 +31,8 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 
 ## Core-Loop-Fixes in diesem Branch
 
-- Eine ID-Welt: `normalizeTask` (`utils/taskHelpers.js`) vereinheitlicht API-Tasks (`_id`, `lifepoints`) und Katalog-Tasks (`id`, `lp`). `trackTask` und `completeTask` nehmen Objekte oder IDs an und speichern Snapshots (`trackedTasks`).
-- `completeTask` vergibt zentral LP, XP (ohne eigenes XP gilt XP = LP) und Quest-Fortschritt und gibt den Task zurück. Vorher bekam Insta-Track aus dem Catalog weder LP noch XP.
+- Eine ID-Welt: Tasks kommen nur aus `GET /tasks` (UUID); der lokale Mock-Katalog ist entfernt. `normalizeTask` (`utils/taskHelpers.js`) macht daraus Snapshots, `trackTask` und `completeTask` nehmen Objekte oder IDs an (`trackedTasks`).
+- LP, XP und Level vergibt nur der Server (`POST /runs`); die App zeigt sie aus `GET /me` und übernimmt `reward.progress` sofort in den Cache, das LevelUp-Modal kommt über `reward.leveledUp`. Solange `GET /me` lädt, zeigen Toolbar und Profil einen Ladezustand statt „Level 1 / 0 LP“.
 - Today zeigt die echten getrackten Tasks statt Mock-Daten. Der Empty-State-Bug (`length === 1`) ist behoben.
 - QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
@@ -67,6 +67,6 @@ Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed,
 ## Bekannte Restpunkte
 
 - Freunde-Vorschläge und Feed basieren noch auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`), obwohl die Endpunkte existieren.
-- LP, XP und Quests rechnet die App beim Abschluss weiterhin lokal; das Backend vergibt parallel seine eigenen Punkte (`GET /me` zeigt diese). Tasks aus dem lokalen Katalog (ohne UUID) werden nicht ans Backend geschickt.
+- Quests rechnet die App beim Abschluss weiterhin lokal; ihre LP gibt es erst, wenn `GET /quests` und `POST /quests/:id/claim` angebunden sind.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).

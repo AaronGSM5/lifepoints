@@ -24,6 +24,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; device settings stay), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
 - Task track/complete: `src/hooks/useTaskActions.js` (store first, then backend run for UUID tasks, `isServerId`).
+- Progress (LP, level, XP): only from `GET /me` (`useMyProfile`), never computed or stored locally; `useRunMutations` writes `reward.progress` into the `profileKeys.me` cache and opens the LevelUp modal on `reward.leveledUp`.
 - Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
 - UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + tokens in `src/constants/` (`Colors.js`, `Typography.js`, `Spacing.js`, `Radius.js`, `Shadows.js`, `Motion.js`); roles and rules in `DESIGN.md`.
 - i18n: `src/utils/i18n.js` statically imports namespaces from `public/locales/{de,en}/*.json`.
@@ -51,5 +52,6 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart.
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
-- Task IDs: backend tasks have UUID ids, local catalog tasks don't; check `isServerId` (`src/api/tasks/tasksMappers.js`) before backend calls; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls for old persisted ids; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Components that call `GET /me` must not render on logged-out screens (onboarding, auth): a 401 there clears the session. Example: `ToolbarLp` only on the main tabs.
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.

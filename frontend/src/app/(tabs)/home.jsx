@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
+import { useMyProfile } from "@/api/profile/useMyProfile";
 import FeedItem from "@/components/home/FeedItem";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
@@ -18,7 +19,9 @@ export default function HomeScreen() {
   const scrollY = useMemo(() => new Animated.Value(0), []);
   const showLevelUpModal = useStore((state) => state.showLevelUpModal);
   const setShowLevelUpModal = useStore((state) => state.setShowLevelUpModal);
-  const level = useStore((state) => state.profile.level);
+  // Neues Level aus der Belohnung des Servers (useRunMutations schreibt sie in den GET /me-Cache)
+  const { data: myProfile } = useMyProfile();
+  const level = myProfile?.level;
 
   useEffect(() => {
     if (feedItems?.length > 0) {

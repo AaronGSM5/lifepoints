@@ -18,8 +18,8 @@ const findActiveRunId = async (taskId) => {
 // Run-ID unbekannt oder ungültig: der Server schließt den aktiven Durchlauf ab oder legt einen erledigten an
 const RUN_GONE = new Set(["run_not_found", "run_not_active"]);
 
-// Tracken und Abschließen von Tasks: Der Store aktualisiert die Oberfläche sofort (LP, XP, Quests),
-// Tasks aus dem Backend-Katalog (UUID) werden zusätzlich als Durchlauf (POST /runs) gespeichert.
+// Tracken und Abschließen von Tasks: Der Store aktualisiert Today, Journal und Quests sofort,
+// der Durchlauf geht ans Backend (POST /runs). LP, XP und Level vergibt der Server (useRunMutations).
 export const useTaskActions = () => {
   const trackTaskLocal = useStore((state) => state.trackTask);
   const completeTaskLocal = useStore((state) => state.completeTask);

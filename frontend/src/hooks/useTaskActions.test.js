@@ -102,7 +102,8 @@ describe("useTaskActions", () => {
     expect(mockStartRun).toHaveBeenLastCalledWith({ taskId: serverTask.id, complete: true }, expect.any(Object));
   });
 
-  it("does not call the backend for local catalog tasks", async () => {
+  // Schutz für Einträge ohne UUID (z. B. alte Daten aus dem entfernten Mock-Katalog)
+  it("does not call the backend for task ids that are no UUID", async () => {
     const { result } = await renderHook(() => useTaskActions());
 
     await act(() => result.current.trackTask(1));

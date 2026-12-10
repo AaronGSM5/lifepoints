@@ -8,8 +8,8 @@ import SegmentedTabScreen from "@/components/layout/SegmentedTabScreen";
 import CatalogTab from "@/components/tasks/CatalogTab";
 import QuestModal from "@/components/tasks/QuestModal";
 import TodayTab from "@/components/tasks/TodayTab";
+import { questCatalog } from "@/constants/QuestCatalog";
 import { useTaskActions } from "@/hooks/useTaskActions";
-import { useTasks } from "@/hooks/useTasks";
 import useStore from "@/store/useStore";
 
 const TAB_CONFIG = [
@@ -26,7 +26,6 @@ const TasksScreen = () => {
   const scrollY = useMemo(() => new Animated.Value(0), []);
   const disableInstaTrackingModal = useStore((state) => state.disableInstaTrackingModal);
   const { completeTask } = useTaskActions();
-  const { quests } = useTasks();
 
   const handleInstaTrackingConfirm = useCallback(
     (dontShowAgain) => {
@@ -85,7 +84,7 @@ const TasksScreen = () => {
         onClose={() => setInstaTrackingModalVisible(false)}
         onConfirm={handleInstaTrackingConfirm}
       />
-      <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={quests} />
+      <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={questCatalog} />
     </SegmentedTabScreen>
   );
 };

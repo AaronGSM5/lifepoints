@@ -83,7 +83,8 @@ describe("createQuestSlice", () => {
     expect(store.getState().questProgress["daily_health"]).toBeUndefined();
   });
 
-  it("should claim reward, add LP, and set isCollected to true if target is reached", () => {
+  // LP der Quest vergibt künftig der Server (POST /quests/:id/claim), lokal wird nur das Einlösen vermerkt
+  it("should claim the quest without adding local LP and set isCollected to true if target is reached", () => {
     store.getState().updateQuestProgress("daily_login", 1);
 
     const result = store.getState().claimQuestReward("daily_login");
@@ -91,7 +92,7 @@ describe("createQuestSlice", () => {
     const state = store.getState();
     expect(result).toBeTruthy();
     expect(state.questProgress["daily_login"].isCollected).toBeTruthy();
-    expect(mockAddLp).toHaveBeenCalledWith(10);
+    expect(mockAddLp).not.toHaveBeenCalled();
   });
 
   it("should return false and not add LP if quest target is not met", () => {

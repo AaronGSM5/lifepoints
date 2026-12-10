@@ -1,4 +1,4 @@
-import { mapMe, toUpdateMeBody } from "./profileMappers";
+import { mapMe, mapProgress, toUpdateMeBody } from "./profileMappers";
 
 const me = {
   id: "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e",
@@ -30,6 +30,17 @@ describe("profileMappers", () => {
         streak: 2
       })
     );
+  });
+
+  it("maps the progress of a run reward like GET /me", () => {
+    expect(mapProgress(me.progress)).toEqual({
+      level: 3,
+      profileXp: 40,
+      maxXp: 100,
+      lifepoints: 120,
+      totalEarnedLifepoints: 150,
+      streak: 2
+    });
   });
 
   it("builds the PATCH /me body from the edit form", () => {

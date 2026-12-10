@@ -1,17 +1,11 @@
-import { tasksCatalog } from '@/constants/TasksCatalog';
-import { recommendedTasks } from '@/mocks/FeaturedTasks';
 import { buildTaskActivity, normalizeTask } from '@/utils/taskHelpers';
 
-const findStaticTask = (taskId) =>
-  tasksCatalog.find(t => String(t.id) === String(taskId)) ||
-  recommendedTasks.find(t => String(t.id) === String(taskId));
-
-// Task-Objekt → normalisiert; ID → zuerst getrackter Snapshot, dann statischer Katalog
+// Task-Objekt (aus GET /tasks) → normalisiert; ID → getrackter Snapshot
 const resolveTask = (taskOrId, trackedTasks = {}) => {
   if (taskOrId && typeof taskOrId === "object") return normalizeTask(taskOrId);
   if (taskOrId === undefined || taskOrId === null) return null;
 
-  return trackedTasks?.[String(taskOrId)] || normalizeTask(findStaticTask(taskOrId));
+  return trackedTasks?.[String(taskOrId)] || null;
 };
 
 // Logout: Journal und Tasks des Kontos verwerfen
@@ -26,10 +20,10 @@ export const createDataSlice = (set, get) => ({
   activities: [],
   activeTaskIds: [],
   completedTaskIds: [],
-  // Snapshots getrackter Tasks (id → normalisierter Task), damit API- und Katalog-Tasks gleich behandelt werden
+  // Snapshots getrackter Tasks (id → normalisierter Task)
   trackedTasks: {},
 
-  // Akzeptiert ein Task-Objekt (API oder Katalog) oder eine ID aus dem statischen Katalog
+  // Akzeptiert ein Task-Objekt oder die ID eines getrackten Tasks
   trackTask: (taskOrId) => set((state) => {
     const snapshot = resolveTask(taskOrId, state.trackedTasks);
     const taskId = snapshot?.id ?? taskOrId;
@@ -42,7 +36,8 @@ export const createDataSlice = (set, get) => ({
     };
   }),
 
-  // Zentraler Abschluss eines Tasks: Activity, LP, XP und Quest-Fortschritt.
+  // Abschluss eines Tasks im Store: Activity und Quest-Fortschritt. LP, XP und Level vergibt der Server
+  // (POST /runs, useTaskActions); die App übernimmt sie aus der Antwort bzw. aus GET /me.
   // Gibt den abgeschlossenen Task zurück (oder null, wenn er nicht gefunden wurde).
   completeTask: (taskOrId) => {
     const task = resolveTask(taskOrId, get().trackedTasks);
@@ -61,9 +56,7 @@ export const createDataSlice = (set, get) => ({
       };
     });
 
-    const { addLp, addExperience, notifyQuestSystem } = get();
-    if (task.lp) addLp(task.lp);
-    if (task.xp && addExperience) addExperience(task.xp);
+    const { notifyQuestSystem } = get();
     if (notifyQuestSystem) notifyQuestSystem("TASK_COMPLETED", { category: task.category });
 
     return task;

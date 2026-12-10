@@ -13,13 +13,15 @@ jest.mock("@/store/useStore", () => {
     selector({
       disableInstaTrackingModal: jest.fn(),
       completeTask: jest.fn(),
-      profile: { profileLp: 100, friends: [], username: "me" }
+      profile: { friends: [], username: "me" }
     })
   );
   return { __esModule: true, default: store };
 });
 
-jest.mock("@/hooks/useTasks", () => ({ useTasks: () => ({ quests: { today: [], week: [] } }) }));
+jest.mock("@/api/profile/useMyProfile", () => ({
+  useMyProfile: () => ({ data: { lifepoints: 100 }, isLoading: false })
+}));
 jest.mock("@/hooks/useTaskActions", () => ({
   useTaskActions: () => ({ completeTask: jest.fn(), trackTask: jest.fn() })
 }));

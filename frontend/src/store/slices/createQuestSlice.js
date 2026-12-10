@@ -94,8 +94,8 @@ export const createQuestSlice = (set, get) => ({
         }
       }));
 
-      get().addLp(questDef.points);
-
+      // Die LP der Quest vergibt der Server (POST /quests/:id/claim); bis die Quests angebunden sind,
+      // wird hier nur das Einlösen vermerkt.
       return true;
     }
     return false;
