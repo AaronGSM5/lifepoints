@@ -5,7 +5,7 @@ import { findViolations, listSourceFiles } from "./sourceFiles.testUtils";
 // Datenpaletten und Hilfsfunktionen, keine Theme-Farben (siehe DESIGN.md §3.2)
 const IGNORED = [
   /^mocks\//,
-  /^constants\/(Colors|Progression|MockData)\.js$/,
+  /^constants\/(Colors|Progression)\.js$/,
   /^hooks\/useAvatarFrames\.js$/,
   /^utils\/colorHelpers\.js$/
 ];

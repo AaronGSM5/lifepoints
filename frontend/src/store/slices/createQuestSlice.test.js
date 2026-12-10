@@ -16,14 +16,10 @@ jest.mock("@/constants/QuestCatalog", () => ({
 
 describe("createQuestSlice", () => {
   let store;
-  let mockAddLp;
 
   beforeEach(() => {
-    mockAddLp = jest.fn();
-
     store = createStore((set, get) => ({
-      ...createQuestSlice(set, get),
-      addLp: mockAddLp
+      ...createQuestSlice(set, get)
     }));
   });
 
@@ -92,28 +88,23 @@ describe("createQuestSlice", () => {
     const state = store.getState();
     expect(result).toBeTruthy();
     expect(state.questProgress["daily_login"].isCollected).toBeTruthy();
-    expect(mockAddLp).not.toHaveBeenCalled();
   });
 
-  it("should return false and not add LP if quest target is not met", () => {
+  it("should return false if quest target is not met", () => {
     store.getState().updateQuestProgress("weekly_login", 2);
 
     const result = store.getState().claimQuestReward("weekly_login");
 
     expect(result).toBeFalsy();
-    expect(mockAddLp).not.toHaveBeenCalled();
   });
 
-  it("should return false and not add LP if quest is already collected", () => {
+  it("should return false if quest is already collected", () => {
     store.getState().updateQuestProgress("daily_login", 1);
     store.getState().claimQuestReward("daily_login");
-
-    mockAddLp.mockClear();
 
     const result = store.getState().claimQuestReward("daily_login");
 
     expect(result).toBeFalsy();
-    expect(mockAddLp).not.toHaveBeenCalled();
   });
 
   describe("syncQuestPeriods", () => {
