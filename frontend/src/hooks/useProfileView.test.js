@@ -15,8 +15,7 @@ describe("useProfileView", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoreState = {
-      profile: { name: "Local Name", username: "local", activeFrame: "frame_default" },
-      activities: [{ id: "a1", title: "Bed Boost", time: "2026-12-10T08:00:00.000Z", points: 50 }]
+      profile: { name: "Local Name", username: "local", activeFrame: "frame_default" }
     };
   });
 
@@ -38,9 +37,6 @@ describe("useProfileView", () => {
       lifepoints: 120,
       activeFrame: "frame_default"
     });
-    expect(result.current.data.activities).toEqual([
-      { id: "a1", title: "Bed Boost", time: "2026-12-10T08:00:00.000Z", points: 50, type: "earn" }
-    ]);
   });
 
   // Deckt ab: ohne GET /me kein geratener Fortschritt (Level 1 / 0 XP), sondern Ladezustand

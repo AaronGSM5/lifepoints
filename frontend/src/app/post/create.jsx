@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } 
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 
+import { useJournal } from "@/api/runs/useRuns";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import MediaUploader from "@/components/post/MediaUploader";
@@ -28,17 +29,18 @@ export default function CreatePost() {
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [caption, setCaption] = useState("");
   const [media, setMedia] = useState(null);
-  const activities = useStore((state) => state.activities);
+  // Erledigte Durchläufe aus GET /runs?status=done (neueste zuerst)
+  const { entries: doneRuns } = useJournal();
   const profile = useStore((state) => state.profile);
   const addPost = useStore((state) => state.addPost);
 
-  // Tasks, die in den letzten 24 Stunden erledigt wurden (aus der lokalen Activity-History)
+  // Tasks, die in den letzten 24 Stunden erledigt wurden; je Task der neueste Durchlauf (runId für POST /posts)
   const availableTasks = useMemo(() => {
     const oneDayInMs = 24 * 60 * 60 * 1000;
     const now = Date.now();
     const seen = new Set();
 
-    return activities
+    return doneRuns
       .filter((entry) => {
         const timeDifference = now - new Date(entry.time).getTime();
         return timeDifference >= 0 && timeDifference <= oneDayInMs;
@@ -51,11 +53,12 @@ export default function CreatePost() {
       })
       .map((entry) => ({
         id: entry.taskId,
+        runId: entry.runId,
         title: entry.title,
         icon: typeof entry.icon === "string" ? entry.icon : undefined,
         points: entry.points
       }));
-  }, [activities]);
+  }, [doneRuns]);
 
   const isPostButtonEnabled = useMemo(
     () =>

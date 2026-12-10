@@ -40,11 +40,18 @@ describe("useRunMutations", () => {
     jest.clearAllMocks();
     mockApiRequest.mockReset();
     await act(() => useStore.setState({ showLevelUpModal: false }));
-    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    // gcTime Infinity: keine Aufräum-Timer, die Jest nach den Tests offen halten
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } }
+    });
     // Profil aus GET /me im Cache (Stand vor dem Abschluss); kein Refetch im Test
     queryClient.setQueryData(profileKeys.me, { name: "Tester", level: 1, profileXp: 900, maxXp: 1000, lifepoints: 100 });
     jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
     wrapper = ({ children }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
+  });
+
+  afterEach(() => {
+    queryClient.clear();
   });
 
   // Deckt ab: LP, Level und XP kommen aus der Antwort des Servers, nicht aus einer lokalen Rechnung

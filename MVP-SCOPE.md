@@ -11,7 +11,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 | Bereich | Umfang im MVP |
 |---|---|
 | Einstieg | Onboarding-Slides → Login/Registrierung (better-auth im eigenen Backend) → E-Mail-Verifikation, Passwort vergessen. |
-| Tasks › Today | Getrackte Tasks aus dem Store (nur Tasks aus `GET /tasks`), „Erledigt“ → Erfolgsscreen |
+| Tasks › Today | Laufende Tasks aus `GET /runs?status=active` (bleiben über Logout und Geräte erhalten), „Erledigt“ → Erfolgsscreen mit den gutgeschriebenen LP |
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
 | Belohnung | LP, XP, Level, LevelUp-Modal, LP-Anzeige im Toolbar |
@@ -33,11 +33,11 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 
 - Eine ID-Welt: Tasks kommen nur aus `GET /tasks` (UUID); der lokale Mock-Katalog ist entfernt. `normalizeTask` (`utils/taskHelpers.js`) macht daraus Snapshots, `trackTask` und `completeTask` nehmen Objekte oder IDs an (`trackedTasks`).
 - LP, XP und Level vergibt nur der Server (`POST /runs`); die App zeigt sie aus `GET /me` und übernimmt `reward.progress` sofort in den Cache, das LevelUp-Modal kommt über `reward.leveledUp`. Solange `GET /me` lädt, zeigen Toolbar und Profil einen Ladezustand statt „Level 1 / 0 LP“.
-- Today zeigt die echten getrackten Tasks statt Mock-Daten. Der Empty-State-Bug (`length === 1`) ist behoben.
+- Today zeigt die aktiven Durchläufe aus dem Backend; Tracken und Abschließen ändern den Cache sofort und laden danach nach. Der Empty-State-Bug (`length === 1`) ist behoben.
 - QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
-- Profil und Journal nutzen `useProfileView`: Fortschritt aus dem Store, Stammdaten aus `GET /me`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
+- Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
 
 ## Backend für den MVP (Branch `mvp-backend`)
 
@@ -60,9 +60,10 @@ Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt)
 |---|---|
 | Catalog, Task-Detail | `GET /tasks`, `GET /tasks/:id` |
 | Tracken, Abschließen, Insta-Track (`hooks/useTaskActions.js`) | `POST /runs`, `POST /runs/:id/complete`, `POST /runs` mit `complete: true` |
+| Today, Journal, Task-Historie | `GET /runs?status=active`, `GET /runs?status=done` (mit `taskId`) |
 | Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
 
-Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Quests, Journal (`GET /runs`), Avatar-Upload (`POST /media/uploads`).
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Quests, Avatar-Upload (`POST /media/uploads`).
 
 ## Bekannte Restpunkte
 

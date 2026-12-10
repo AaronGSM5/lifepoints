@@ -7,6 +7,12 @@ jest.mock("@/api/profile/useMyProfile", () => ({
   useMyProfile: jest.fn()
 }));
 
+// Journal aus GET /runs?status=done
+const mockJournal = { entries: [], isLoading: false };
+jest.mock("@/api/runs/useRuns", () => ({
+  useJournal: () => mockJournal
+}));
+
 jest.mock("@/components/layout/ScreenWrapper", () => {
   const { View } = require("react-native");
   return function ScreenWrapper({ children }) {
@@ -22,9 +28,13 @@ jest.mock("@/components/profile/ProfileHeader", () => {
 });
 
 jest.mock("@/components/journal/JournalPreview", () => {
-  const { View } = require("react-native");
-  return function JournalPreview() {
-    return <View testID="journal-preview" />;
+  const { Text } = require("react-native");
+  return function JournalPreview({ activities, isLoading }) {
+    return (
+      <Text testID="journal-preview" accessibilityState={{ busy: isLoading }}>
+        {(activities || []).map((entry) => entry.title).join(",")}
+      </Text>
+    );
   };
 });
 
@@ -50,6 +60,18 @@ const setMockProfileData = (overrides = {}) => {
 describe("ProfileScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockJournal.entries = [];
+    mockJournal.isLoading = false;
+  });
+
+  // Deckt ab: die Journal-Vorschau zeigt die erledigten Durchläufe vom Server, nicht lokale Daten
+  it("passes the journal from GET /runs to the preview", async () => {
+    setMockProfileData({ data: { username: "TestUser", level: 2 } });
+    mockJournal.entries = [{ id: "run-1", title: "Bed Boost", time: "2026-12-10T08:00:00.000Z", points: 90 }];
+
+    await render(<ProfileScreen />);
+
+    expect(screen.getByTestId("journal-preview")).toHaveTextContent("Bed Boost");
   });
 
   it("should render loading state when profile data is being fetched", async () => {

@@ -4,6 +4,7 @@ import { SectionList, StyleSheet, View } from "react-native";
 
 import { router } from "expo-router";
 
+import { useJournal } from "@/api/runs/useRuns";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AppLoadingSpinner from "@/components/ui/AppLoadingSpinner";
 import AppText from "@/components/ui/AppText";
@@ -13,7 +14,6 @@ import ScreenTitle from "@/components/ui/ScreenTitle";
 import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { useProfileView } from "@/hooks/useProfileView";
 import { groupDataByDate } from "@/utils/dateHelpers";
 
 const ItemSeparator = () => <View style={{ height: Spacing.sm }} />;
@@ -22,8 +22,12 @@ const JournalPage = () => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
-  const { data: profileData, isLoading } = useProfileView();
-  const activities = useMemo(() => profileData?.activities, [profileData?.activities]);
+  // GET /runs?status=done, seitenweise: beim Scrollen ans Ende die nächste Seite laden
+  const { entries: activities, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useJournal();
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const groupedActivities = useMemo(() => {
     if (!activities?.length) return [];
@@ -104,6 +108,9 @@ const JournalPage = () => {
         renderSectionHeader={renderSectionHeader}
         ItemSeparatorComponent={ItemSeparator}
         showsVerticalScrollIndicator={false}
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={isFetchingNextPage ? <AppLoadingSpinner /> : null}
       />
     </ScreenWrapper>
   );

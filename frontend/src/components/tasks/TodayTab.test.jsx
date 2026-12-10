@@ -1,43 +1,24 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import TodayTab from "@/components/tasks/TodayTab";
-import useStore from "@/store/useStore";
 
-jest.mock("@/store/useStore", () => {
-  const { create } = require("zustand");
-  const { createDataSlice } = require("@/store/slices/createDataSlice");
-
-  return {
-    __esModule: true,
-    default: create((set, get) => ({
-      ...createDataSlice(set, get),
-      notifyQuestSystem: jest.fn()
-    }))
-  };
-});
-
-const mockCompleteRunMutate = jest.fn();
-const mockStartRunMutate = jest.fn();
-jest.mock("@/api/runs/useRunMutations", () => ({
-  useStartRun: () => ({ mutate: mockStartRunMutate }),
-  useCompleteRun: () => ({ mutate: mockCompleteRunMutate })
+// Laufende Tasks aus GET /runs?status=active (Form von mapActiveRun)
+let mockActiveRuns;
+const mockRefetchRuns = jest.fn();
+jest.mock("@/api/runs/useRuns", () => ({
+  useActiveRuns: () => mockActiveRuns
 }));
 
 const mockRefetchProfile = jest.fn();
 jest.mock("@/api/profile/useMyProfile", () => ({
-  useMyProfile: () => ({ refetch: mockRefetchProfile, isRefetching: false })
+  useMyProfile: () => ({ refetch: mockRefetchProfile })
 }));
 
-// Form von mapTask (GET /tasks)
-const serverTask = {
-  id: "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e",
-  title: "Bed Boost",
-  lifepoints: 50,
-  lp: 50,
-  category: ["selfcare"],
-  icon: "bed"
-};
+const mockCompleteTask = jest.fn();
+jest.mock("@/hooks/useTaskActions", () => ({
+  useTaskActions: () => ({ completeTask: mockCompleteTask, trackTask: jest.fn() })
+}));
 
 jest.mock("@/hooks/useToolbarPadding", () => ({
   useToolbarPadding: () => 50
@@ -47,13 +28,25 @@ jest.mock("@/utils/haptics", () => ({
   triggerHaptic: jest.fn()
 }));
 
+const activeRun = {
+  id: "0190a5c4-7d1e-7c3a-9b2e-1f2a3b4c5d6e",
+  runId: "run-1",
+  title: "Bed Boost",
+  icon: "bed",
+  category: "selfcare"
+};
+
+const setActiveRuns = (changes = {}) => {
+  mockActiveRuns = { data: [], isLoading: false, isRefetching: false, refetch: mockRefetchRuns, ...changes };
+};
+
 describe("TodayTab", () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     jest.clearAllMocks();
-    await act(() => useStore.setState({ activeTaskIds: [], trackedTasks: {}, completedTaskIds: [], activities: [] }));
+    setActiveRuns();
   });
 
-  it("shows the empty state with a catalog shortcut without tracked tasks", async () => {
+  it("shows the empty state with a catalog shortcut without active runs", async () => {
     const onOpenCatalog = jest.fn();
     const { getByText } = await render(<TodayTab onOpenCatalog={onOpenCatalog} />);
 
@@ -63,39 +56,30 @@ describe("TodayTab", () => {
     expect(onOpenCatalog).toHaveBeenCalledTimes(1);
   });
 
-  it("shows tracked tasks from the store and completes them", async () => {
-    await act(() => useStore.getState().trackTask(serverTask));
+  // Deckt ab: nach dem Login kein „Keine aktiven Tasks“, solange GET /runs lädt
+  it("shows a placeholder instead of the empty state while loading", async () => {
+    setActiveRuns({ data: undefined, isLoading: true });
+
+    const { getByTestId, queryByText } = await render(<TodayTab />);
+
+    expect(getByTestId("active-tasks-loading")).toBeTruthy();
+    expect(queryByText("No Active Tasks")).toBeNull();
+  });
+
+  // Deckt ab: laufende Tasks kommen aus dem Backend (auch nach Logout, auf einem zweiten Gerät)
+  it("shows the active runs from the backend and completes them", async () => {
+    setActiveRuns({ data: [activeRun] });
+    mockCompleteTask.mockReturnValue({ ...activeRun, completionRef: "ref-1" });
 
     const { getByText } = await render(<TodayTab />);
     expect(getByText("Bed Boost")).toBeTruthy();
 
     await fireEvent.press(getByText("Finish"));
 
-    expect(useStore.getState().activeTaskIds).toHaveLength(0);
-    // Abschluss geht genau einmal ans Backend (Punkte vom Server), Quest-Fortschritt genau einmal
-    expect(mockStartRunMutate).toHaveBeenCalledTimes(1);
-    expect(mockStartRunMutate).toHaveBeenCalledWith(
-      { taskId: serverTask.id, complete: true, completionRef: expect.any(String) },
-      expect.any(Object)
-    );
-    expect(useStore.getState().notifyQuestSystem).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pathname: "/task-completed",
-        params: expect.objectContaining({ title: "Bed Boost", completionRef: expect.any(String) })
-      })
-    );
-  });
-
-  // Deckt ab: Einträge aus dem früheren lokalen Mock-Katalog (Zahlen-IDs) erscheinen nicht mehr
-  it("hides old tracked tasks from the removed local catalog", async () => {
-    await act(() =>
-      useStore.setState({ activeTaskIds: [1], trackedTasks: { 1: { id: 1, title: "Old Mock Task", lp: 1000 } } })
-    );
-
-    const { getByText, queryByText } = await render(<TodayTab />);
-
-    expect(queryByText("Old Mock Task")).toBeNull();
-    expect(getByText("No Active Tasks")).toBeTruthy();
+    expect(mockCompleteTask).toHaveBeenCalledWith(activeRun.id);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/task-completed",
+      params: { title: "Bed Boost", completionRef: "ref-1", redirectUrl: "/(tabs)/tasks" }
+    });
   });
 });

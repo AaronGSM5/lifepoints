@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { useTaskHistory } from "@/api/runs/useRuns";
 import { useTask } from "@/api/tasks/useTask";
 import { Icon } from "@/components/icons/Icon";
 import DetailScreen from "@/components/layout/DetailScreen";
@@ -18,7 +19,6 @@ import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useTaskActions } from "@/hooks/useTaskActions";
-import useStore from "@/store/useStore";
 import { formatHistoryDate } from "@/utils/dateHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 
@@ -28,7 +28,6 @@ export default function TaskDetailScreen() {
   const { t } = useTranslation("tasks");
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const activities = useStore((state) => state.activities);
   const { trackTask, completeTask } = useTaskActions();
   // GET /tasks/:id (nur für Backend-Tasks mit UUID; sonst "nicht gefunden")
   const { data: task, isLoading } = useTask(id);
@@ -51,10 +50,8 @@ export default function TaskDetailScreen() {
     });
   }, [task, completeTask, router]);
 
-  const taskTrackingHistory = useMemo(
-    () => activities.filter((item) => String(item.taskId) === String(id)),
-    [activities, id]
-  );
+  // Eigene erledigte Durchläufe dieses Tasks (GET /runs?status=done&taskId=…)
+  const { data: taskTrackingHistory } = useTaskHistory(id);
 
   if (isLoading || !task) {
     return <DetailScreen isLoading={isLoading} isNotFound={!isLoading} notFoundTitle={t("Task not found")} />;

@@ -12,7 +12,8 @@ jest.mock("expo-haptics", () => ({
 
 const initialState = useStore.getState();
 
-// Konto A am Gerät: Fortschritt, Journal, Tasks, Quests, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal, Benachrichtigungen)
+// Konto A am Gerät: Profil, Quests, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal, Benachrichtigungen).
+// Fortschritt, Journal und laufende Tasks liegen nur im Query-Cache (GET /me, GET /runs), nicht im Store.
 const seedAccount = () => {
   useStore.setState({
     isAuthenticated: true,
@@ -23,17 +24,10 @@ const seedAccount = () => {
       name: "Mira",
       username: "mira.lp",
       avatar: "file:///mira.jpg",
-      profileLp: 420,
-      profileXp: 80,
-      level: 5,
       friends: ["user-2"],
       hasSeenNotificationPrompt: true,
       pushToken: "ExponentPushToken[abc]"
     },
-    activities: [{ id: "activity-1" }],
-    activeTaskIds: ["task-1"],
-    trackedTasks: { "task-1": { id: "task-1", runId: "run-1" } },
-    completedTaskIds: ["task-2"],
     questProgress: { "quest-1": { progress: 2, isCollected: false } },
     questPeriods: { daily: "2026-12-10", weekly: "2026-12-07" },
     myPosts: [{ id: "post-1" }],
@@ -76,10 +70,6 @@ describe("clearLocalSession", () => {
 
     const state = useStore.getState();
     expect(state.profile).toEqual(deviceProfile);
-    expect(state.activities).toEqual([]);
-    expect(state.activeTaskIds).toEqual([]);
-    expect(state.trackedTasks).toEqual({});
-    expect(state.completedTaskIds).toEqual([]);
     expect(state.questProgress).toEqual({});
     expect(state.questPeriods).toBeNull();
     expect(state.myPosts).toEqual([]);
@@ -99,7 +89,6 @@ describe("clearLocalSession", () => {
     expect(updates).toHaveLength(1);
     expect(updates[0].isAuthenticated).toBe(false);
     expect(updates[0].profile).toEqual(deviceProfile);
-    expect(updates[0].activities).toEqual([]);
     expect(updates[0].questProgress).toEqual({});
     expect(updates[0].myPosts).toEqual([]);
   });
@@ -124,16 +113,16 @@ describe("clearLocalSession", () => {
     seedAccount();
     // persist schreibt asynchron; rehydrate liest den Speicher und wartet so, bis der Stand von Konto A dort liegt
     await useStore.persist.rehydrate();
-    expect((await readPersisted()).profile.profileLp).toBe(420);
+    expect((await readPersisted()).profile.username).toBe("mira.lp");
 
     clearLocalSession();
 
     const persisted = await readPersisted();
     expect(persisted.profile).toEqual(deviceProfile);
-    expect(persisted.activities).toEqual([]);
-    expect(persisted.activeTaskIds).toEqual([]);
-    expect(persisted.trackedTasks).toEqual({});
-    expect(persisted.completedTaskIds).toEqual([]);
+    // Journal und laufende Tasks werden gar nicht mehr gespeichert
+    expect(persisted).not.toHaveProperty("activities");
+    expect(persisted).not.toHaveProperty("activeTaskIds");
+    expect(persisted).not.toHaveProperty("trackedTasks");
     expect(persisted.questProgress).toEqual({});
     expect(persisted.questPeriods).toBeNull();
     expect(persisted.myPosts).toEqual([]);

@@ -3,16 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useStore from "@/store/useStore";
 import { triggerHaptic } from "@/utils/haptics";
 
+import { runsKeys } from "./runsOptions";
 import { apiRequest } from "../client/api";
 import { mapProgress } from "../profile/profileMappers";
 import { profileKeys } from "../profile/profileOptions";
 
-export const runsKeys = {
-  all: ["runs"],
-  // Mutation-Keys: der Erfolgsscreen findet darüber den Abschluss (useCompletionReward)
-  start: ["runs", "start"],
-  complete: ["runs", "complete"]
-};
 
 // Belohnung vom Server übernehmen: neuer Fortschritt sofort im Profil-Cache (LP im Toolbar, Level, XP),
 // bei einem Levelaufstieg das LevelUp-Modal. Danach GET /me neu laden (Zähler, Streak-Details).

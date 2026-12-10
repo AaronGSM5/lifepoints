@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 
+import { useJournal } from "@/api/runs/useRuns";
 import JournalPreview from "@/components/journal/JournalPreview";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import ProfileHeader from "@/components/profile/ProfileHeader";
@@ -8,12 +9,14 @@ import { useProfileView } from "@/hooks/useProfileView";
 
 export default function ProfileScreen() {
   const { data: profileData, isLoading } = useProfileView();
+  // Journal aus GET /runs?status=done: nach Logout und auf jedem Gerät gleich
+  const { entries: journalEntries, isLoading: isJournalLoading } = useJournal();
 
   return (
     <ScreenWrapper variant="tab" style={styles.sections}>
       <ProfileHeader isLoading={isLoading} isExternUser={false} profileData={profileData} />
 
-      <JournalPreview activities={profileData?.activities} isLoading={isLoading} />
+      <JournalPreview activities={journalEntries} isLoading={isJournalLoading} />
     </ScreenWrapper>
   );
 }

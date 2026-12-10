@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { useMyProfile } from "@/api/profile/useMyProfile";
-import { isServerId } from "@/api/tasks/tasksMappers";
+import { useActiveRuns } from "@/api/runs/useRuns";
 import { Icon } from "@/components/icons/Icon";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ActiveTaskCard from "@/components/tasks/ActiveTaskCard";
@@ -13,7 +13,6 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useTaskActions } from "@/hooks/useTaskActions";
-import useStore from "@/store/useStore";
 import { addOpacity } from "@/utils/colorHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 
@@ -25,21 +24,16 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation(["tasks"]);
   const { completeTask } = useTaskActions();
-  const activeTaskIds = useStore((state) => state.activeTaskIds);
-  const trackedTasks = useStore((state) => state.trackedTasks);
-  // Ziehen zum Aktualisieren lädt den Fortschritt aus GET /me neu (LP im Toolbar)
-  const { refetch: refetchProfile, isRefetching } = useMyProfile();
+  // Laufende Tasks = aktive Durchläufe im Backend: nach Login, Neuinstallation oder auf einem zweiten Gerät gleich
+  const { data: activeRuns, isLoading: isLoadingRuns, refetch: refetchRuns, isRefetching } = useActiveRuns();
+  const { refetch: refetchProfile } = useMyProfile();
+  const myActiveTasks = useMemo(() => activeRuns || [], [activeRuns]);
 
-  // Getrackte Tasks aus dem Store (Snapshot). Nur Backend-Tasks: alte Einträge aus dem früheren
-  // lokalen Mock-Katalog (Zahlen-IDs) erreichen nie das Backend und werden ausgeblendet.
-  const myActiveTasks = useMemo(
-    () =>
-      activeTaskIds
-        .filter(isServerId)
-        .map((id) => trackedTasks?.[String(id)])
-        .filter(Boolean),
-    [activeTaskIds, trackedTasks]
-  );
+  // Ziehen zum Aktualisieren: laufende Tasks und Fortschritt (LP im Toolbar) neu laden
+  const handleRefresh = useCallback(() => {
+    refetchRuns();
+    refetchProfile();
+  }, [refetchRuns, refetchProfile]);
 
   const listData = useMemo(() => [{ id: "active_tasks", type: "active_tasks" }], []);
 
@@ -53,7 +47,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
 
   const handleTaskFinished = useCallback(
     (task) => {
-      // completeTask vergibt LP/XP und benachrichtigt das Quest-System selbst
+      // completeTask schließt den Durchlauf im Backend ab (Punkte vom Server) und meldet den Abschluss an die Quests
       const completed = completeTask(task.id);
       if (!completed) return;
 
@@ -81,7 +75,12 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
                 rightIcon={<Icon name={"survey"} />}
                 onRightPress={onOpenQuestModal}
               />
-              {myActiveTasks.length === 0 ? (
+              {isLoadingRuns ? (
+                // Nach dem Login: Platzhalter statt „Keine aktiven Tasks“, bis GET /runs antwortet
+                <View style={styles.tasksList} testID="active-tasks-loading">
+                  <ActiveTaskCard id="loading" isLoading />
+                </View>
+              ) : myActiveTasks.length === 0 ? (
                 <>
                   <EmptyView
                     icon="flower"
@@ -114,7 +113,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
           return null;
       }
     },
-    [onOpenQuestModal, onOpenCatalog, myActiveTasks, MyTheme, t, styles, getIconConfig, handleTaskFinished]
+    [onOpenQuestModal, onOpenCatalog, isLoadingRuns, myActiveTasks, MyTheme, t, styles, getIconConfig, handleTaskFinished]
   );
 
   return (
@@ -123,7 +122,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
       data={listData}
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderItem}
-      onRefresh={refetchProfile}
+      onRefresh={handleRefresh}
       refreshing={isRefetching}
       withTopPadding={false}
     />
