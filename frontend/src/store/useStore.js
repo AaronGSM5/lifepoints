@@ -37,6 +37,16 @@ const logger = (config) => (set, get, api) => config(
   api
 );
 
+// Startzustand aller Kontodaten, damit ein anderes Konto am selben Gerät leer startet.
+// Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
+// Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
+export const getAccountResetState = (state) => ({
+  ...getDataResetState(),
+  ...getProfileResetState(state),
+  ...getQuestResetState(),
+  ...getFeedResetState()
+});
+
 const useStore = create(
   logger(
     persist(
@@ -47,15 +57,9 @@ const useStore = create(
         ...createQuestSlice(set, get, api),
         ...createFeedSlice(set, get, api),
 
-        // Logout: alle Daten des Kontos verwerfen, damit ein anderes Konto am selben Gerät leer startet.
-        // Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage
-        // und Push-Token. Ein einziges set, damit kein Zwischenstand gerendert und gespeichert wird.
-        resetAccountState: () => set((state) => ({
-          ...getDataResetState(),
-          ...getProfileResetState(state),
-          ...getQuestResetState(),
-          ...getFeedResetState()
-        })),
+        // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
+        // (eingeloggt ohne Daten) wird gerendert oder gespeichert. Aufruf nur über clearLocalSession().
+        logout: () => set((state) => ({ ...getAccountResetState(state), isAuthenticated: false })),
       }),
       {
         name: 'lifepoints-storage',

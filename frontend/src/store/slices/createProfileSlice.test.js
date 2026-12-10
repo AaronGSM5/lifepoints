@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { createStore } from "zustand/vanilla";
 
-import { createProfileSlice } from "./createProfileSlice";
+import { createProfileSlice, getProfileResetState } from "./createProfileSlice";
 
 jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(),
@@ -51,39 +51,30 @@ describe("createProfileSlice", () => {
       expect(state.profile.username).toBe("test_user");
     });
 
-    it("should reset the profile to the initial state", () => {
-      store.getState().updateProfile({ name: "ChangedName", profileLp: 500 });
-      store.getState().resetProfile();
-
-      const newState = store.getState();
-      expect(newState.profile.name).toBe("New User");
-      expect(newState.profile.profileLp).toBe(0);
-    });
-
-    // Deckt ab: resetProfile ersetzt das Profil komplett, auch Felder außerhalb des Startzustands
-    // Ablauf: Profil mit Fortschritt und Zusatzfeld, Level-Up-Modal offen, resetProfile, Startzustand
+    // Deckt ab: der Logout-Reset ersetzt das Profil komplett, auch Felder außerhalb des Startzustands
+    // Ablauf: Profil mit Fortschritt und Zusatzfeld, Level-Up-Modal offen, getProfileResetState, Startzustand
     it("replaces the whole profile on reset and closes the level-up modal", () => {
       const initialProfile = store.getState().profile;
-      store.getState().updateProfile({ friends: ["user-2"], unlockedTrophies: ["t1"], extraField: "x" });
+      store.getState().updateProfile({ name: "ChangedName", profileLp: 500, friends: ["user-2"], extraField: "x" });
       store.getState().setShowLevelUpModal(true);
 
-      store.getState().resetProfile();
+      const reset = getProfileResetState(store.getState());
 
-      expect(store.getState().profile).toEqual(initialProfile);
-      expect(store.getState().showLevelUpModal).toBe(false);
+      expect(reset.profile).toEqual(initialProfile);
+      expect(reset.showLevelUpModal).toBe(false);
     });
 
     // Deckt ab: Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät und überstehen den Reset
-    // Ablauf: Abfrage gesehen, Token gesetzt, Fortschritt, resetProfile, Gerätefelder unverändert, Rest zurückgesetzt
+    // Ablauf: Abfrage gesehen, Token gesetzt, Fortschritt, getProfileResetState, Gerätefelder unverändert, Rest zurückgesetzt
     it("keeps the device notification settings on reset", () => {
       store.getState().setNotificationPermissionSettings(true, "ExponentPushToken[abc]");
       store.getState().updateProfile({ profileLp: 500 });
 
-      store.getState().resetProfile();
+      const { profile } = getProfileResetState(store.getState());
 
-      expect(store.getState().profile.hasSeenNotificationPrompt).toBe(true);
-      expect(store.getState().profile.pushToken).toBe("ExponentPushToken[abc]");
-      expect(store.getState().profile.profileLp).toBe(0);
+      expect(profile.hasSeenNotificationPrompt).toBe(true);
+      expect(profile.pushToken).toBe("ExponentPushToken[abc]");
+      expect(profile.profileLp).toBe(0);
     });
   });
 

@@ -147,16 +147,4 @@ describe("createQuestSlice", () => {
     expect(getQuestPeriodKeys(new Date(2026, 10, 29, 12))).toEqual({ daily: "2026-11-29", weekly: "2026-11-23" });
     expect(getQuestPeriodKeys(new Date(2026, 10, 30, 12))).toEqual({ daily: "2026-11-30", weekly: "2026-11-30" });
   });
-
-  // Deckt ab: Logout verwirft Quest-Fortschritt und Perioden
-  // Ablauf: Fortschritt und Periode setzen, resetQuestState, beides leer
-  it("should drop all quest progress and periods via resetQuestState", () => {
-    store.getState().syncQuestPeriods(new Date(2026, 10, 24, 9));
-    store.getState().updateQuestProgress("weekly_login", 2);
-
-    store.getState().resetQuestState();
-
-    expect(store.getState().questProgress).toEqual({});
-    expect(store.getState().questPeriods).toBeNull();
-  });
 });

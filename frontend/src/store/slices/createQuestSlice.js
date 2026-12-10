@@ -101,8 +101,6 @@ export const createQuestSlice = (set, get) => ({
     return false;
   },
 
-  resetQuestState: () => set(getQuestResetState()),
-
   resetDailyQuests: () => {
     const dailyIds = questCatalog.today.map(q => q.id);
     set((state) => {

@@ -5,7 +5,6 @@ import TasksScreen from "@/app/(tabs)/tasks";
 
 const mockDisableInstaTrackingModal = jest.fn();
 const mockCompleteTask = jest.fn();
-const mockResetProfile = jest.fn();
 
 jest.mock("@/store/useStore", () => {
   const store = jest.fn((selector) => {
@@ -14,8 +13,7 @@ jest.mock("@/store/useStore", () => {
       completeTask: mockCompleteTask,
       profile: {
         profileLp: 100
-      },
-      resetProfile: mockResetProfile
+      }
     };
     return selector(state);
   });

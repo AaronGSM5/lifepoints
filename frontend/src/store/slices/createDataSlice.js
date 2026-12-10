@@ -76,8 +76,6 @@ export const createDataSlice = (set, get) => ({
     return { trackedTasks: { ...state.trackedTasks, [String(taskId)]: { ...snapshot, runId } } };
   }),
 
-  resetDataState: () => set(getDataResetState()),
-
   cancelTask: (taskId) => set((state) => {
     const { [String(taskId)]: _removed, ...remainingTracked } = state.trackedTasks || {};
     return {

@@ -7,7 +7,5 @@ import { queryClient } from "./queryClient";
 // Query-Cache und alle Kontodaten im Store werden verworfen, damit die nächste Session nichts vom alten Konto anzeigt.
 export const clearLocalSession = () => {
   queryClient.clear();
-  const { resetAccountState, logout } = useStore.getState();
-  resetAccountState();
-  logout();
+  useStore.getState().logout();
 };

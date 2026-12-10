@@ -10,6 +10,5 @@ export const createFeedSlice = (set) => ({
   // MVP: eigene Posts werden lokal gespeichert, bis es einen Posts-Endpoint gibt
   myPosts: [],
   addPost: (post) => set((state) => ({ myPosts: [post, ...state.myPosts] })),
-  removePost: (postId) => set((state) => ({ myPosts: state.myPosts.filter((post) => post.id !== postId) })),
-  resetFeedState: () => set(getFeedResetState())
+  removePost: (postId) => set((state) => ({ myPosts: state.myPosts.filter((post) => post.id !== postId) }))
 });

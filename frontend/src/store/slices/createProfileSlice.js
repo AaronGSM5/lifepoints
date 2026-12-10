@@ -202,7 +202,5 @@ export const createProfileSlice = (set, get) => ({
       ...state.profile,
       friends: state.profile.friends.filter((id) => id !== userId)
     }
-  })),
-
-  resetProfile: () => set(getProfileResetState)
+  }))
 });

@@ -86,17 +86,18 @@ describe("clearLocalSession", () => {
     expect(state.feedItems).toEqual([]);
   });
 
-  // Deckt ab: der Reset ist ein einziges Store-Update, es wird kein halb zurückgesetzter Stand gerendert
-  // Ablauf: Konto A befüllen, Listener anmelden, resetAccountState, genau ein Update ohne Kontodaten
-  it("resets the account data in a single store update", () => {
+  // Deckt ab: Logout ist ein einziges Store-Update, kein Zwischenstand (eingeloggt ohne Daten) wird gerendert
+  // Ablauf: Konto A befüllen, Listener anmelden, clearLocalSession, genau ein Update: ausgeloggt und ohne Kontodaten
+  it("logs out and resets the account data in a single store update", () => {
     seedAccount();
     const updates = [];
     const unsubscribe = useStore.subscribe((state) => updates.push(state));
 
-    useStore.getState().resetAccountState();
+    clearLocalSession();
     unsubscribe();
 
     expect(updates).toHaveLength(1);
+    expect(updates[0].isAuthenticated).toBe(false);
     expect(updates[0].profile).toEqual(deviceProfile);
     expect(updates[0].activities).toEqual([]);
     expect(updates[0].questProgress).toEqual({});
