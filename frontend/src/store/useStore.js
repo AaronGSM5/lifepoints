@@ -4,7 +4,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { createFeedSlice, getFeedResetState } from './slices/createFeedSlice';
 import { createProfileSlice, getProfileResetState } from './slices/createProfileSlice';
-import { createQuestSlice, getQuestResetState } from './slices/createQuestSlice';
 import { createUISlice } from './slices/createUISlice';
 
 const logger = (config) => (set, get, api) => config(
@@ -41,7 +40,6 @@ const logger = (config) => (set, get, api) => config(
 // Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
 export const getAccountResetState = (state) => ({
   ...getProfileResetState(state),
-  ...getQuestResetState(),
   ...getFeedResetState()
 });
 
@@ -51,7 +49,6 @@ const useStore = create(
       (set, get, api) => ({
         ...createUISlice(set, get, api),
         ...createProfileSlice(set, get, api),
-        ...createQuestSlice(set, get, api),
         ...createFeedSlice(set, get, api),
 
         // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
@@ -71,8 +68,6 @@ const useStore = create(
         },
         partialize: (state) => ({
           profile: state.profile,
-          questProgress: state.questProgress,
-          questPeriods: state.questPeriods,
           myPosts: state.myPosts,
           hasCompletedOnboarding: state.hasCompletedOnboarding,
           isAuthenticated: state.isAuthenticated,

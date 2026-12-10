@@ -7,10 +7,12 @@ import { runsKeys } from "./runsOptions";
 import { apiRequest } from "../client/api";
 import { mapProgress } from "../profile/profileMappers";
 import { profileKeys } from "../profile/profileOptions";
+import { questsKeys } from "../quests/questsOptions";
 
 
 // Belohnung vom Server übernehmen: neuer Fortschritt sofort im Profil-Cache (LP im Toolbar, Level, XP),
 // bei einem Levelaufstieg das LevelUp-Modal. Danach GET /me neu laden (Zähler, Streak-Details).
+// Ein Abschluss (Antwort mit reward) zählt für die Quests: GET /quests neu laden.
 const useApplyRunResult = () => {
   const queryClient = useQueryClient();
   return (result) => {
@@ -26,6 +28,7 @@ const useApplyRunResult = () => {
     }
     queryClient.invalidateQueries({ queryKey: runsKeys.all });
     queryClient.invalidateQueries({ queryKey: profileKeys.me });
+    if (reward) queryClient.invalidateQueries({ queryKey: questsKeys.all });
   };
 };
 

@@ -11,7 +11,8 @@ import AppText from "../ui/AppText";
 import BaseCard from "../ui/BaseCard";
 import LpPoints from "../ui/LpPoints";
 
-const QuestItem = memo(({ quest, onStart }) => {
+// Titel kommt übersetzt vom Server (GET /quests)
+const QuestItem = memo(({ quest, isClaiming = false, onStart }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("tasks");
@@ -26,7 +27,7 @@ const QuestItem = memo(({ quest, onStart }) => {
       <View style={styles.leftContainer}>
         <View style={styles.titleRow}>
           <AppText bold style={styles.titleText}>
-            {t(quest.title)}
+            {quest.title}
           </AppText>
           <LpPoints points={quest.points} />
         </View>
@@ -45,6 +46,7 @@ const QuestItem = memo(({ quest, onStart }) => {
         title={buttonTitle}
         variant={quest.completed ? "primary" : "outline"}
         disabled={quest.completed && quest.collected}
+        loading={isClaiming}
         onPress={onStart}
       />
     </BaseCard>
@@ -58,7 +60,6 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: Spacing.md,
       padding: Spacing.md,
       gap: Spacing.sm
     },

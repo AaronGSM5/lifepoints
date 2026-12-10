@@ -12,8 +12,8 @@ jest.mock("expo-haptics", () => ({
 
 const initialState = useStore.getState();
 
-// Konto A am Gerät: Profil, Quests, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal, Benachrichtigungen).
-// Fortschritt, Journal und laufende Tasks liegen nur im Query-Cache (GET /me, GET /runs), nicht im Store.
+// Konto A am Gerät: Profil, Posts und Geräteeinstellungen (Onboarding, Insta-Track-Modal, Benachrichtigungen).
+// Fortschritt, Journal, laufende Tasks und Quests liegen nur im Query-Cache (GET /me, GET /runs, GET /quests), nicht im Store.
 const seedAccount = () => {
   useStore.setState({
     isAuthenticated: true,
@@ -28,8 +28,6 @@ const seedAccount = () => {
       hasSeenNotificationPrompt: true,
       pushToken: "ExponentPushToken[abc]"
     },
-    questProgress: { "quest-1": { progress: 2, isCollected: false } },
-    questPeriods: { daily: "2026-12-10", weekly: "2026-12-07" },
     myPosts: [{ id: "post-1" }],
     feedItems: [{ id: "feed-1" }]
   });
@@ -53,11 +51,13 @@ describe("clearLocalSession", () => {
     seedAccount();
     queryClient.setQueryData(["profile", "me"], { username: "mira.lp" });
     queryClient.setQueryData(["runs"], [{ id: "run-1" }]);
+    queryClient.setQueryData(["quests"], [{ id: "q_daily_01", collected: true }]);
 
     clearLocalSession();
 
     expect(queryClient.getQueryData(["profile", "me"])).toBeUndefined();
     expect(queryClient.getQueryData(["runs"])).toBeUndefined();
+    expect(queryClient.getQueryData(["quests"])).toBeUndefined();
     expect(useStore.getState().isAuthenticated).toBe(false);
   });
 
@@ -70,8 +70,6 @@ describe("clearLocalSession", () => {
 
     const state = useStore.getState();
     expect(state.profile).toEqual(deviceProfile);
-    expect(state.questProgress).toEqual({});
-    expect(state.questPeriods).toBeNull();
     expect(state.myPosts).toEqual([]);
     expect(state.feedItems).toEqual([]);
   });
@@ -89,7 +87,6 @@ describe("clearLocalSession", () => {
     expect(updates).toHaveLength(1);
     expect(updates[0].isAuthenticated).toBe(false);
     expect(updates[0].profile).toEqual(deviceProfile);
-    expect(updates[0].questProgress).toEqual({});
     expect(updates[0].myPosts).toEqual([]);
   });
 
@@ -119,12 +116,12 @@ describe("clearLocalSession", () => {
 
     const persisted = await readPersisted();
     expect(persisted.profile).toEqual(deviceProfile);
-    // Journal und laufende Tasks werden gar nicht mehr gespeichert
+    // Journal, laufende Tasks und Quests werden gar nicht mehr gespeichert
     expect(persisted).not.toHaveProperty("activities");
     expect(persisted).not.toHaveProperty("activeTaskIds");
     expect(persisted).not.toHaveProperty("trackedTasks");
-    expect(persisted.questProgress).toEqual({});
-    expect(persisted.questPeriods).toBeNull();
+    expect(persisted).not.toHaveProperty("questProgress");
+    expect(persisted).not.toHaveProperty("questPeriods");
     expect(persisted.myPosts).toEqual([]);
     expect(persisted.isAuthenticated).toBe(false);
     expect(persisted.hasCompletedOnboarding).toBe(true);

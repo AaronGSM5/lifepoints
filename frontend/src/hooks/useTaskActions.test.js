@@ -5,7 +5,6 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { runsKeys } from "@/api/runs/runsOptions";
 import { useTaskActions } from "@/hooks/useTaskActions";
-import useStore from "@/store/useStore";
 
 const mockStartRun = jest.fn();
 const mockCompleteRun = jest.fn();
@@ -14,11 +13,6 @@ jest.mock("@/api/runs/useRunMutations", () => ({
   useStartRun: () => ({ mutate: mockStartRun }),
   useCompleteRun: () => ({ mutate: mockCompleteRun })
 }));
-
-jest.mock("@/store/useStore", () => {
-  const { create } = require("zustand");
-  return { __esModule: true, default: create(() => ({ notifyQuestSystem: jest.fn() })) };
-});
 
 // Form von mapTask (GET /tasks)
 const serverTask = {
@@ -109,7 +103,6 @@ describe("useTaskActions", () => {
       expect.any(Object)
     );
     expect(activeRuns()).toEqual([]);
-    expect(useStore.getState().notifyQuestSystem).toHaveBeenCalledWith("TASK_COMPLETED", { category: "home" });
   });
 
   it("creates a completed run for insta-tracked tasks", async () => {

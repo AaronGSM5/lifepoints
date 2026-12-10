@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { runsKeys } from "@/api/runs/runsOptions";
 import { useCompleteRun, useStartRun } from "@/api/runs/useRunMutations";
 import { isServerId } from "@/api/tasks/tasksMappers";
-import useStore from "@/store/useStore";
 import { normalizeTask } from "@/utils/taskHelpers";
 
 const warn = (action) => (error) =>
@@ -19,7 +18,7 @@ const RUN_GONE = new Set(["run_not_found", "run_not_active"]);
 
 // Tracken und Abschließen von Tasks. Laufende Tasks sind die aktiven Durchläufe im Backend (GET /runs?status=active):
 // Der Today-Tab ändert sich sofort (Cache), danach lädt die App vom Server nach. LP, XP und Level vergibt der Server
-// (useRunMutations), das Journal kommt aus GET /runs?status=done.
+// (useRunMutations), das Journal kommt aus GET /runs?status=done, der Quest-Fortschritt aus GET /quests.
 export const useTaskActions = () => {
   const queryClient = useQueryClient();
   const { mutate: startRun } = useStartRun();
@@ -75,8 +74,6 @@ export const useTaskActions = () => {
 
       const completionRef = createCompletionRef();
       setActiveRuns((runs) => runs.filter((run) => run.id !== task.id));
-      // Quests laufen bis zur Anbindung von GET /quests noch lokal
-      useStore.getState().notifyQuestSystem?.("TASK_COMPLETED", { category: task.category });
 
       const onError = (error) => {
         warn("abschließen")(error);

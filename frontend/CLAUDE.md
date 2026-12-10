@@ -8,7 +8,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Typecheck: none (JavaScript project)
 - Build: none locally (no EAS/store build configured)
 - Tests: `npm test`; coverage: `npm run test:coverage`
-- Single test: `npx jest src/store/slices/createQuestSlice.test.js` or `npx jest -t "test name"`
+- Single test: `npx jest src/store/slices/createFeedSlice.test.js` or `npx jest -t "test name"`
 - Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
 
 ## Architecture & reference patterns
@@ -25,6 +25,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
 - Task track/complete: `src/hooks/useTaskActions.js` (updates the `runsKeys.active` cache right away, then `POST /runs`; only UUID tasks, `isServerId`). Active tasks, journal and task history are server state (`src/api/runs/useRuns.js`), not store state.
 - Progress (LP, level, XP): only from `GET /me` (`useMyProfile`), never computed or stored locally; `useRunMutations` writes `reward.progress` into the `profileKeys.me` cache and opens the LevelUp modal on `reward.leveledUp`.
+- Quests: server state only (`src/api/quests/`, `GET /quests`, `POST /quests/:id/claim`); every completion invalidates `questsKeys.all`, a claim writes its `progress` into `profileKeys.me`.
 - Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
 - UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + tokens in `src/constants/` (`Colors.js`, `Typography.js`, `Spacing.js`, `Radius.js`, `Shadows.js`, `Motion.js`); roles and rules in `DESIGN.md`.
 - i18n: `src/utils/i18n.js` statically imports namespaces from `public/locales/{de,en}/*.json`.
@@ -32,7 +33,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 
 ## Tests
 - Screen tests: `__tests__/<area>/` (pattern `__tests__/screens/tasks.test.jsx`: mock `@/store/useStore` with a selector fn, mock hooks).
-- Slice tests: isolated store via `createStore` from `zustand/vanilla`, stub cross-slice functions with `jest.fn()` (`src/store/slices/createQuestSlice.test.js`).
+- Slice tests: isolated store via `createStore` from `zustand/vanilla` (`src/store/slices/createProfileSlice.test.js`); stub cross-slice functions with `jest.fn()`.
 - Component/hook/util tests sit next to the source file.
 - Tests with their own `QueryClient` (mutations, `useMutationState`): set `gcTime: Infinity` for queries and mutations and call `queryClient.clear()` in `afterEach`, otherwise GC timers keep Jest from exiting (`src/api/runs/useCompletionReward.test.js`).
 - Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, `src/api/client/__mocks__/authClient.js`).

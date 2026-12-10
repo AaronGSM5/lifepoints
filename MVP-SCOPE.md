@@ -15,7 +15,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
 | Belohnung | LP, XP, Level, LevelUp-Modal, LP-Anzeige im Toolbar |
-| Quests | Daily/Weekly-Quests im QuestModal mit echtem Fortschritt und Einlösen. Nur Quests mit automatischem Trigger (`TASK_COMPLETED`) |
+| Quests | Daily/Weekly-Quests im QuestModal aus `GET /quests` (Fortschritt und Reset vom Server), Einlösen über `POST /quests/:id/claim`. Nur Quests mit automatischem Trigger (`TASK_COMPLETED`) |
 | Home-Feed | Bild-Posts, Aktionsleiste „Herz + Like-Zahl“ links und „Teilen“ rechts, eigene Posts zuerst |
 | Post erstellen | Bild + Beschreibung + ein in den letzten 24 h erledigter Task |
 | Social | „Freunde“: einseitig folgen, Live-Suche (Teil von Name oder Benutzername), Vorschläge, Einladen-Karte (nur hier, nicht im Profil) |
@@ -34,7 +34,7 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 - Eine ID-Welt: Tasks kommen nur aus `GET /tasks` (UUID); der lokale Mock-Katalog ist entfernt. `normalizeTask` (`utils/taskHelpers.js`) macht daraus Snapshots, `trackTask` und `completeTask` nehmen Objekte oder IDs an (`trackedTasks`).
 - LP, XP und Level vergibt nur der Server (`POST /runs`); die App zeigt sie aus `GET /me` und übernimmt `reward.progress` sofort in den Cache, das LevelUp-Modal kommt über `reward.leveledUp`. Solange `GET /me` lädt, zeigen Toolbar und Profil einen Ladezustand statt „Level 1 / 0 LP“.
 - Today zeigt die aktiven Durchläufe aus dem Backend; Tracken und Abschließen ändern den Cache sofort und laden danach nach. Der Empty-State-Bug (`length === 1`) ist behoben.
-- QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
+- QuestModal lädt die Quests beim Öffnen aus `GET /quests` (Ladezustand, Fehler mit „Erneut versuchen“); Fortschritt sowie Daily- und Weekly-Reset (Kalender des Users) bestimmt der Server. Einlösen über `POST /quests/:id/claim` schreibt den neuen Fortschritt sofort in den `GET /me`-Cache; nach jedem Task-Abschluss lädt die App die Quests neu. Den lokalen Quest-Slice gibt es nicht mehr.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
 - Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
@@ -61,13 +61,14 @@ Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt)
 | Catalog, Task-Detail | `GET /tasks`, `GET /tasks/:id` |
 | Tracken, Abschließen, Insta-Track (`hooks/useTaskActions.js`) | `POST /runs`, `POST /runs/:id/complete`, `POST /runs` mit `complete: true` |
 | Today, Journal, Task-Historie | `GET /runs?status=active`, `GET /runs?status=done` (mit `taskId`) |
+| Quests (QuestModal) | `GET /quests`, `POST /quests/:id/claim` |
 | Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
 
-Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Quests, Avatar-Upload (`POST /media/uploads`).
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Feed, Posts und Likes, Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads`).
 
 ## Bekannte Restpunkte
 
 - Freunde-Vorschläge und Feed basieren noch auf Mock-Daten (`mocks/PublicProfile.js`, `mocks/FeedData.js`), obwohl die Endpunkte existieren.
-- Quests rechnet die App beim Abschluss weiterhin lokal; ihre LP gibt es erst, wenn `GET /quests` und `POST /quests/:id/claim` angebunden sind.
+- Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
 - Schon vorhanden und nicht Teil dieses Branches: 2 zeitzonenabhängige Tests in `dateHelpers.test.js` sowie 3 ESLint-Fehler (fehlende `react-hooks`-Regeldefinitionen, Import-Sortierung in `community/[id].jsx`).

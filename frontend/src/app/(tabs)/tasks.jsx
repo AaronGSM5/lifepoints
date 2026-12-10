@@ -8,7 +8,6 @@ import SegmentedTabScreen from "@/components/layout/SegmentedTabScreen";
 import CatalogTab from "@/components/tasks/CatalogTab";
 import QuestModal from "@/components/tasks/QuestModal";
 import TodayTab from "@/components/tasks/TodayTab";
-import { questCatalog } from "@/constants/QuestCatalog";
 import { useTaskActions } from "@/hooks/useTaskActions";
 import useStore from "@/store/useStore";
 
@@ -84,7 +83,7 @@ const TasksScreen = () => {
         onClose={() => setInstaTrackingModalVisible(false)}
         onConfirm={handleInstaTrackingConfirm}
       />
-      <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} mockQuests={questCatalog} />
+      <QuestModal visible={questmodalVisible} onClose={() => setQuestModalVisible(false)} />
     </SegmentedTabScreen>
   );
 };

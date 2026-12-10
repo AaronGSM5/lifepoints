@@ -2,70 +2,102 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
 
+import { groupQuestsByPeriod } from "@/api/quests/questsMappers";
+import { useClaimQuest, useQuests } from "@/api/quests/useQuests";
+import FormError from "@/components/auth/FormError";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import useStore from "@/store/useStore";
 import { triggerHaptic } from "@/utils/haptics";
 
 import NavigationRow from "./NavigationRow";
 import QuestItem from "./QuestItem";
+import AppLoadingSpinner from "../ui/AppLoadingSpinner";
 import BaseBottomSheet from "../ui/BaseBottomSheet";
+import EmptyView from "../ui/EmptyView";
 
-const QuestModal = ({ mockQuests, visible, onClose }) => {
+// Diese Fehler beim Einlösen zeigen nur einen veralteten Stand: nach dem Nachladen zeigt die Liste den Stand des Servers
+const STALE_CLAIM_ERRORS = new Set(["quest_already_claimed", "quest_not_completed", "quest_not_found"]);
+
+const TAB_KEYS = ["today", "week"];
+
+// Quests mit Fortschritt aus GET /quests; Zeitraum und Reset bestimmt der Server (Kalender des Users).
+// Geladen wird erst beim Öffnen und bei jedem Öffnen neu, damit ein Tages- oder Wochenwechsel sichtbar wird.
+const QuestModal = ({ visible, onClose }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("home");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [claimError, setClaimError] = useState(null);
   const tabLabels = [t("Today"), t("This Week")];
-  const tabKeys = ["today", "week"];
 
-  const questProgress = useStore((state) => state.questProgress);
-  const claimQuestReward = useStore((state) => state.claimQuestReward);
-  const syncQuestPeriods = useStore((state) => state.syncQuestPeriods);
+  const { data, isError, refetch } = useQuests({ enabled: visible });
+  const { mutate: claimQuest, isPending: isClaiming, variables: claimingQuestId } = useClaimQuest();
 
   useEffect(() => {
-    if (visible) syncQuestPeriods();
-  }, [visible, syncQuestPeriods]);
+    if (!visible) setClaimError(null);
+  }, [visible]);
 
-  const activeTab = tabKeys[activeIndex];
+  const quests = useMemo(() => groupQuestsByPeriod(data)[TAB_KEYS[activeIndex]], [data, activeIndex]);
 
-  // MVP: nur Quests mit automatischem Trigger (z. B. TASK_COMPLETED) – der Rest braucht Backend-Events
-  const quests = useMemo(
-    () =>
-      (mockQuests[activeTab] || [])
-        .filter((quest) => Boolean(quest.trigger))
-        .map((quest) => {
-          const progress = questProgress?.[quest.id];
-          const currentProgress = progress?.progress || 0;
-          return {
-            ...quest,
-            currentProgress,
-            completed: currentProgress >= quest.target,
-            collected: Boolean(progress?.isCollected)
-          };
-        }),
-    [mockQuests, activeTab, questProgress]
-  );
+  const handleTabChange = useCallback((index) => {
+    setClaimError(null);
+    setActiveIndex(index);
+  }, []);
 
   const handleQuestPress = useCallback(
     (quest) => {
       if (quest.completed && !quest.collected) {
-        if (claimQuestReward(quest.id)) triggerHaptic("success");
+        if (isClaiming) return;
+        setClaimError(null);
+        claimQuest(quest.id, {
+          onSuccess: () => triggerHaptic("success"),
+          onError: (error) => {
+            console.error("Quest konnte nicht eingelöst werden:", error?.code || error?.message);
+            if (!STALE_CLAIM_ERRORS.has(error?.code)) {
+              setClaimError(t("The reward could not be claimed. Please try again."));
+            }
+          }
+        });
         return;
       }
       onClose();
     },
-    [claimQuestReward, onClose]
+    [claimQuest, isClaiming, onClose, t]
   );
+
+  const renderContent = () => {
+    if (!data && isError) {
+      return (
+        <EmptyView
+          icon="infoCircle"
+          iconColor={MyTheme.error}
+          title={t("Could not load challenges")}
+          description={t("Please check your internet connection and try again.")}
+          actionTitle={t("Try again")}
+          onAction={refetch}
+        />
+      );
+    }
+    if (!data) {
+      return <AppLoadingSpinner centered style={styles.spinner} />;
+    }
+    return quests.map((quest) => (
+      <QuestItem
+        key={quest.id}
+        quest={quest}
+        isClaiming={isClaiming && claimingQuestId === quest.id}
+        onStart={() => handleQuestPress(quest)}
+      />
+    ));
+  };
 
   return (
     <BaseBottomSheet isVisible={visible} onClose={onClose} title={t("Challenges")} containerStyle={styles.bottomSheet}>
-      <NavigationRow tabs={tabLabels} activeIndex={activeIndex} onTabChange={setActiveIndex} />
+      <NavigationRow tabs={tabLabels} activeIndex={activeIndex} onTabChange={handleTabChange} />
 
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {quests.map((quest) => (
-          <QuestItem key={quest.id} quest={quest} onStart={() => handleQuestPress(quest)} />
-        ))}
+        <FormError message={claimError} />
+        {renderContent()}
       </ScrollView>
     </BaseBottomSheet>
   );
@@ -79,7 +111,11 @@ const getStyles = () =>
       paddingTop: Spacing.xl
     },
     scrollContent: {
-      paddingBottom: Spacing.xl
+      paddingBottom: Spacing.xl,
+      gap: Spacing.md
+    },
+    spinner: {
+      paddingVertical: Spacing.xl
     },
     bottomSheet: {
       height: "80%"
