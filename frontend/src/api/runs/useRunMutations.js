@@ -4,10 +4,10 @@ import useStore from "@/store/useStore";
 import { triggerHaptic } from "@/utils/haptics";
 
 import { runsKeys } from "./runsOptions";
+import { getRunSync } from "./runsSync";
 import { apiRequest } from "../client/api";
 import { mapProgress } from "../profile/profileMappers";
 import { profileKeys } from "../profile/profileOptions";
-
 
 // Belohnung vom Server übernehmen: neuer Fortschritt sofort im Profil-Cache (LP im Toolbar, Level, XP),
 // bei einem Levelaufstieg das LevelUp-Modal. Danach GET /me neu laden (Zähler, Streak-Details).
@@ -29,15 +29,38 @@ const useApplyRunResult = () => {
   };
 };
 
+// Gestarteter Durchlauf (ohne Abschluss): Run-ID direkt in den Eintrag im Today-Tab schreiben, kein Nachladen.
+// Ein GET /runs?status=active direkt nach dem Start könnte einen Task zurückbringen, dessen Abschluss gerade
+// unterwegs ist. Nachgeladen wird nur, wenn der Eintrag fehlt und kein Abschluss für den Task läuft.
+const useApplyStartedRun = () => {
+  const queryClient = useQueryClient();
+  return (result, taskId) => {
+    const key = String(taskId);
+    if (getRunSync(queryClient).completing.has(key)) return;
+
+    const runs = queryClient.getQueryData(runsKeys.active);
+    const runId = result?.run?.id;
+    if (!runId || !runs?.some((run) => String(run.id) === key)) {
+      queryClient.invalidateQueries({ queryKey: runsKeys.active });
+      return;
+    }
+    queryClient.setQueryData(runsKeys.active, (current) =>
+      current?.map((run) => (String(run.id) === key && !run.runId ? { ...run, runId } : run))
+    );
+  };
+};
+
 // POST /runs: Task starten; mit complete: true sofort abschließen (Insta-Track).
 // `completionRef` (optional) kennzeichnet den Abschluss für den Erfolgsscreen und geht nicht an den Server.
 export const useStartRun = () => {
   const applyRunResult = useApplyRunResult();
+  const applyStartedRun = useApplyStartedRun();
   return useMutation({
     mutationKey: runsKeys.start,
     mutationFn: ({ taskId, complete = false }) =>
       apiRequest("/runs", { method: "POST", body: JSON.stringify({ taskId, complete }) }),
-    onSuccess: applyRunResult
+    onSuccess: (result, variables) =>
+      variables?.complete ? applyRunResult(result) : applyStartedRun(result, variables?.taskId)
   });
 };
 

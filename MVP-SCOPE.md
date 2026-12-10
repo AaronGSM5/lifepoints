@@ -31,9 +31,9 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 
 ## Core-Loop-Fixes in diesem Branch
 
-- Eine ID-Welt: Tasks kommen nur aus `GET /tasks` (UUID); der lokale Mock-Katalog ist entfernt. `normalizeTask` (`utils/taskHelpers.js`) macht daraus Snapshots, `trackTask` und `completeTask` nehmen Objekte oder IDs an (`trackedTasks`).
+- Eine ID-Welt: Tasks kommen nur aus `GET /tasks` (UUID); der lokale Mock-Katalog ist entfernt. `normalizeTask` (`utils/taskHelpers.js`) macht daraus den Eintrag im Today-Tab; `trackTask` nimmt ein Task-Objekt an, `completeTask` ein Task-Objekt oder die ID eines laufenden Tasks.
 - LP, XP und Level vergibt nur der Server (`POST /runs`); die App zeigt sie aus `GET /me` und übernimmt `reward.progress` sofort in den Cache, das LevelUp-Modal kommt über `reward.leveledUp`. Solange `GET /me` lädt, zeigen Toolbar und Profil einen Ladezustand statt „Level 1 / 0 LP“.
-- Today zeigt die aktiven Durchläufe aus dem Backend; Tracken und Abschließen ändern den Cache sofort und laden danach nach. Der Empty-State-Bug (`length === 1`) ist behoben.
+- Today zeigt die aktiven Durchläufe aus dem Backend; Tracken und Abschließen ändern den Cache sofort, die Run-ID kommt mit der Antwort auf den Start. Ein Abschluss, während der Start noch läuft, wartet auf dessen Run-ID. Schlägt der Start fehl, zeigt der Tasks-Screen einen Hinweis; kann `GET /runs` nicht laden, zeigen Today und Journal einen Fehler mit „Erneut versuchen“ statt des Leerzustands. Der Empty-State-Bug (`length === 1`) ist behoben.
 - QuestModal ist an `questProgress` und `claimQuestReward` angebunden. Daily- und Weekly-Reset laufen clientseitig (`syncQuestPeriods`), der Fortschritt bleibt über App-Neustarts erhalten.
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.

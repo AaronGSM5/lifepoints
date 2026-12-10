@@ -17,7 +17,7 @@ jest.mock("@/store/useStore", () => {
   const { create } = require("zustand");
   return {
     __esModule: true,
-    default: create(() => ({ notifyQuestSystem: jest.fn(), setShowLevelUpModal: jest.fn() }))
+    default: create(() => ({ notifyQuestSystem: jest.fn(), setShowLevelUpModal: jest.fn(), setTrackError: jest.fn() }))
   };
 });
 
@@ -80,6 +80,36 @@ describe("useTaskActions after the screen is gone", () => {
       "/runs",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ taskId: serverTask.id, complete: true }) })
     );
+  });
+
+  // Deckt ab: Tracken im Task-Detail, sofort Abschließen, Screen weg. Der Abschluss wartet auf den Start und
+  // beendet genau diesen Durchlauf; die Antwort auf den Start lädt Today nicht nach (der Task käme sonst zurück).
+  it("completes the pending start with its run id after the screen is gone", async () => {
+    const startRequest = deferred();
+    mockApiRequest
+      .mockReturnValueOnce(startRequest.promise)
+      .mockResolvedValueOnce({ run: { id: "run-9" }, reward: { lifepoints: 10, leveledUp: false } });
+    const { result, unmount } = await renderHook(() => useTaskActions(), { wrapper });
+
+    await act(async () => result.current.trackTask(serverTask));
+    await act(async () => {
+      result.current.completeTask(serverTask.id);
+    });
+    await act(async () => unmount());
+    await act(async () => {
+      startRequest.resolve({ run: { id: "run-9", taskId: serverTask.id }, reward: null });
+      await settle();
+    });
+
+    expect(mockApiRequest).toHaveBeenCalledTimes(2);
+    expect(mockApiRequest).toHaveBeenLastCalledWith(
+      "/runs/run-9/complete",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(queryClient.getQueryData(runsKeys.active)).toEqual([]);
+    // Nachgeladen wird erst nach dem Abschluss (runsKeys.all), nicht nach dem Start
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalledWith({ queryKey: runsKeys.active });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: runsKeys.all });
   });
 
   it("removes the task from Today again when starting fails", async () => {

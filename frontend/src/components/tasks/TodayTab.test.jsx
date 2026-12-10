@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import TodayTab from "@/components/tasks/TodayTab";
@@ -20,6 +20,16 @@ jest.mock("@/hooks/useTaskActions", () => ({
   useTaskActions: () => ({ completeTask: mockCompleteTask, trackTask: jest.fn() })
 }));
 
+// Schlanke Liste statt AnimatedScreenList: hält die Props für die Pull-to-Refresh-Prüfung fest
+let mockListProps;
+jest.mock("@/components/layout/AnimatedScreenList", () => {
+  const { FlatList } = require("react-native");
+  return function MockAnimatedScreenList({ scrollY: _scrollY, withTopPadding: _withTopPadding, ...props }) {
+    mockListProps = props;
+    return <FlatList {...props} />;
+  };
+});
+
 jest.mock("@/hooks/useToolbarPadding", () => ({
   useToolbarPadding: () => 50
 }));
@@ -37,8 +47,17 @@ const activeRun = {
 };
 
 const setActiveRuns = (changes = {}) => {
-  mockActiveRuns = { data: [], isLoading: false, isRefetching: false, refetch: mockRefetchRuns, ...changes };
+  mockActiveRuns = {
+    data: [],
+    isLoading: false,
+    isError: false,
+    isRefetching: false,
+    refetch: mockRefetchRuns,
+    ...changes
+  };
 };
+// Props der Liste (refreshing, onRefresh) aus dem letzten Render
+const getList = () => ({ props: mockListProps });
 
 describe("TodayTab", () => {
   beforeEach(() => {
@@ -81,5 +100,49 @@ describe("TodayTab", () => {
       pathname: "/task-completed",
       params: { title: "Bed Boost", completionRef: "ref-1", redirectUrl: "/(tabs)/tasks" }
     });
+  });
+
+  // Deckt ab: kann GET /runs nicht laden, kein „Keine aktiven Tasks“ (die Tasks laufen vielleicht), sondern ein Fehler
+  it("shows an error with retry instead of the empty state when loading fails", async () => {
+    setActiveRuns({ data: undefined, isError: true });
+
+    const { getByText, queryByText } = await render(<TodayTab />);
+
+    expect(getByText("Could not load your active tasks")).toBeTruthy();
+    expect(queryByText("No Active Tasks")).toBeNull();
+
+    await fireEvent.press(getByText("Try again"));
+    expect(mockRefetchRuns).toHaveBeenCalledTimes(1);
+  });
+
+  // Schlägt nur ein Nachladen fehl, bleibt der letzte Stand stehen
+  it("keeps the loaded runs when a reload fails", async () => {
+    setActiveRuns({ data: [activeRun], isError: true });
+
+    const { getByText, queryByText } = await render(<TodayTab />);
+
+    expect(getByText("Bed Boost")).toBeTruthy();
+    expect(queryByText("Could not load your active tasks")).toBeNull();
+  });
+
+  // Deckt ab: der Pull-to-Refresh-Spinner erscheint nur beim Ziehen, nicht beim Nachladen nach Tracken/Abschließen
+  it("shows the refresh spinner only while pulling to refresh", async () => {
+    setActiveRuns({ isRefetching: true });
+    let finishRefetch;
+    mockRefetchRuns.mockReturnValue(new Promise((resolve) => (finishRefetch = resolve)));
+    mockRefetchProfile.mockResolvedValue();
+
+    await render(<TodayTab />);
+    expect(getList().props.refreshing).toBe(false);
+
+    await act(async () => {
+      getList().props.onRefresh();
+    });
+    expect(getList().props.refreshing).toBe(true);
+    expect(mockRefetchRuns).toHaveBeenCalledTimes(1);
+    expect(mockRefetchProfile).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishRefetch());
+    expect(getList().props.refreshing).toBe(false);
   });
 });

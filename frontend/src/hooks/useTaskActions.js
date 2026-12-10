@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { runsKeys } from "@/api/runs/runsOptions";
+import { getRunSync } from "@/api/runs/runsSync";
 import { useCompleteRun, useStartRun } from "@/api/runs/useRunMutations";
 import { isServerId } from "@/api/tasks/tasksMappers";
 import useStore from "@/store/useStore";
@@ -18,10 +19,10 @@ const createCompletionRef = () => `${Date.now()}-${Math.random().toString(36).sl
 const RUN_GONE = new Set(["run_not_found", "run_not_active"]);
 
 // Tracken und Abschließen von Tasks. Laufende Tasks sind die aktiven Durchläufe im Backend (GET /runs?status=active):
-// Der Today-Tab ändert sich sofort (Cache), danach lädt die App vom Server nach. LP, XP und Level vergibt der Server
-// (useRunMutations), das Journal kommt aus GET /runs?status=done.
-// Folgeschritte (Ersatz-Abschluss, Fehlerbehandlung) hängen am Promise von mutateAsync, nicht an den
-// Callbacks von mutate(): Die laufen nicht mehr, sobald der Screen weg ist (z. B. Task-Detail nach
+// Der Today-Tab ändert sich sofort (Cache), die Run-ID schreibt die Antwort auf den Start hinein (useStartRun).
+// LP, XP und Level vergibt der Server (useRunMutations), das Journal kommt aus GET /runs?status=done.
+// Folgeschritte (Warten auf den Start, Ersatz-Abschluss, Fehlerbehandlung) hängen am Promise von mutateAsync,
+// nicht an den Callbacks von mutate(): Die laufen nicht mehr, sobald der Screen weg ist (z. B. Task-Detail nach
 // router.replace/back), und der Abschluss käme dann nie beim Server an.
 export const useTaskActions = () => {
   const queryClient = useQueryClient();
@@ -29,11 +30,13 @@ export const useTaskActions = () => {
   const { mutateAsync: completeRun } = useCompleteRun();
 
   const getActiveRuns = useCallback(() => queryClient.getQueryData(runsKeys.active) || [], [queryClient]);
-  // Laufendes Nachladen abbrechen, damit es den sofort geänderten Stand nicht mit einem alten überschreibt
+  // Laufendes Nachladen abbrechen, damit es den sofort geänderten Stand nicht mit einem alten überschreibt.
+  // `update` bekommt undefined, solange nichts im Cache liegt; gibt es undefined zurück, bleibt der Cache leer
+  // (z. B. nach einem Logout: clearLocalSession hat den Cache geleert, ein später Fehler legt ihn nicht neu an).
   const setActiveRuns = useCallback(
     (update) => {
       queryClient.cancelQueries({ queryKey: runsKeys.active });
-      queryClient.setQueryData(runsKeys.active, (runs) => update(runs || []));
+      queryClient.setQueryData(runsKeys.active, update);
     },
     [queryClient]
   );
@@ -46,20 +49,36 @@ export const useTaskActions = () => {
     (taskOrObject) => {
       const task = normalizeTask(taskOrObject);
       if (!task || !isServerId(task.id)) return;
-      if (getActiveRuns().some((run) => run.id === task.id)) return;
+      const key = String(task.id);
+      const sync = getRunSync(queryClient);
+      if (sync.pendingStarts.has(key) || getActiveRuns().some((run) => String(run.id) === key)) return;
 
       // Sofort im Today-Tab, die Run-ID kommt mit der Antwort
-      setActiveRuns((runs) => [{ ...task, runId: null }, ...runs]);
-      startRun({ taskId: task.id }).catch((error) => {
-        // Läuft schon (z. B. von einem anderen Gerät): der Server hat den Durchlauf, er kommt beim Nachladen
-        if (error?.code !== "task_already_active") {
-          warn("starten")(error);
-          setActiveRuns((runs) => runs.filter((run) => run.id !== task.id || run.runId));
+      setActiveRuns((runs) => [{ ...task, runId: null }, ...(runs || [])]);
+      useStore.getState().setTrackError(null);
+
+      const start = startRun({ taskId: task.id }).then(
+        (result) => result?.run?.id ?? null,
+        (error) => {
+          // Läuft gerade ein Abschluss für diesen Task, übernimmt er (Insta-Abschluss) und lädt selbst nach
+          if (sync.completing.has(key)) return null;
+          // Läuft schon (z. B. von einem anderen Gerät): der Server hat den Durchlauf, er kommt beim Nachladen
+          if (error?.code !== "task_already_active") {
+            warn("starten")(error);
+            setActiveRuns((runs) => runs?.filter((run) => String(run.id) !== key || run.runId));
+            // 401: Die Session ist schon verworfen, der Hinweis gehörte zum alten Konto
+            if (error?.status !== 401) useStore.getState().setTrackError({ title: task.title });
+          }
+          refreshActiveRuns();
+          return null;
         }
-        refreshActiveRuns();
+      );
+      sync.pendingStarts.set(key, start);
+      start.finally(() => {
+        if (sync.pendingStarts.get(key) === start) sync.pendingStarts.delete(key);
       });
     },
-    [getActiveRuns, setActiveRuns, startRun, refreshActiveRuns]
+    [queryClient, getActiveRuns, setActiveRuns, startRun, refreshActiveRuns]
   );
 
   // Akzeptiert ein Task-Objekt oder die ID eines laufenden Tasks; gibt den abgeschlossenen Task mit
@@ -71,8 +90,11 @@ export const useTaskActions = () => {
       const task = activeRun || normalizeTask(taskOrId);
       if (!task || !isServerId(task.id)) return null;
 
+      const key = String(task.id);
+      const sync = getRunSync(queryClient);
       const completionRef = createCompletionRef();
-      setActiveRuns((runs) => runs.filter((run) => run.id !== task.id));
+      sync.completing.add(key);
+      setActiveRuns((runs) => runs?.filter((run) => String(run.id) !== key));
       // Quests laufen bis zur Anbindung von GET /quests noch lokal
       useStore.getState().notifyQuestSystem?.("TASK_COMPLETED", { category: task.category });
 
@@ -80,20 +102,26 @@ export const useTaskActions = () => {
         warn("abschließen")(error);
         refreshActiveRuns();
       };
-      // Ohne bekannte Run-ID (Insta-Track, Start noch unterwegs): der Server schließt einen aktiven Durchlauf ab
+      // Ohne bekannte Run-ID (Insta-Track, Start fehlgeschlagen): der Server schließt einen aktiven Durchlauf ab
       // oder legt direkt einen erledigten an
       const instaComplete = () => startRun({ taskId: task.id, complete: true, completionRef }).catch(onError);
+      const completeWith = (runId) =>
+        runId
+          ? completeRun({ runId, completionRef }).catch((error) =>
+              RUN_GONE.has(error?.code) ? instaComplete() : onError(error)
+            )
+          : instaComplete();
 
-      if (activeRun?.runId) {
-        completeRun({ runId: activeRun.runId, completionRef }).catch((error) =>
-          RUN_GONE.has(error?.code) ? instaComplete() : onError(error)
-        );
-      } else {
-        instaComplete();
-      }
+      // Start noch unterwegs: auf seine Run-ID warten. Zwei parallele POST /runs könnten sonst in falscher
+      // Reihenfolge beim Server ankommen; der Start legte dann nach dem Abschluss einen neuen aktiven Durchlauf an.
+      const runIdReady = activeRun?.runId
+        ? Promise.resolve(activeRun.runId)
+        : (sync.pendingStarts.get(key) ?? Promise.resolve(null));
+      runIdReady.then(completeWith).finally(() => sync.completing.delete(key));
+
       return { ...task, completionRef };
     },
-    [getActiveRuns, setActiveRuns, completeRun, startRun, refreshActiveRuns]
+    [queryClient, getActiveRuns, setActiveRuns, completeRun, startRun, refreshActiveRuns]
   );
 
   return { trackTask, completeTask };

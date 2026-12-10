@@ -154,5 +154,7 @@
   "Complete 3 tasks": "Complete 3 tasks",
   "Start": "Start",
   "Task not found": "Task not found",
-  "Browse tasks": "Browse tasks"
+  "Browse tasks": "Browse tasks",
+  "Could not load your active tasks": "Could not load your active tasks",
+  "\"{{title}}\" could not be started. Please try again.": "\"{{title}}\" could not be started. Please try again."
 }

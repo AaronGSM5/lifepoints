@@ -23,7 +23,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
 - Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; device settings stay), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
-- Task track/complete: `src/hooks/useTaskActions.js` (updates the `runsKeys.active` cache right away, then `POST /runs`; only UUID tasks, `isServerId`). Active tasks, journal and task history are server state (`src/api/runs/useRuns.js`), not store state.
+- Task track/complete: `src/hooks/useTaskActions.js` (updates the `runsKeys.active` cache right away, then `POST /runs`; only UUID tasks, `isServerId`). `useStartRun` writes the run id into that cache entry instead of refetching; a completion while the start is pending waits for it (`src/api/runs/runsSync.js`, reset in `clearLocalSession`). A failed start sets the store's `trackError` (`TrackErrorNotice` in the tasks screen). Active tasks, journal and task history are server state (`src/api/runs/useRuns.js`), not store state.
 - Progress (LP, level, XP): only from `GET /me` (`useMyProfile`), never computed or stored locally; `useRunMutations` writes `reward.progress` into the `profileKeys.me` cache and opens the LevelUp modal on `reward.leveledUp`.
 - Layout: `ScreenWrapper` with a `variant` from `SCREEN_VARIANTS` (`src/components/layout/ScreenWrapper.jsx`); segmented tabs `SegmentedTabScreen`; image-hero detail pages `DetailScreen` (handles loading/not-found).
 - UI primitives: `src/components/ui/` (`AppText`, `AppButton`, `BaseCard`, …); theme via `useAppTheme()` + tokens in `src/constants/` (`Colors.js`, `Typography.js`, `Spacing.js`, `Radius.js`, `Shadows.js`, `Motion.js`); roles and rules in `DESIGN.md`.
@@ -50,10 +50,10 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - IMPORTANT: product rules: never look like a survey app; no aggressive/flashing monetization.
 
 ## Pitfalls
-- New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart.
+- New persisted store keys must be added to `partialize` in `src/store/useStore.js`, otherwise they vanish on restart. Dropping a persisted key: bump `version` and remove it in `migrate`, otherwise old installs load it back into memory.
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
-- Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls for old persisted ids; store task snapshots via `normalizeTask` (`src/utils/taskHelpers.js`).
+- Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls; build the Today entry of a tracked task via `normalizeTask` (`src/utils/taskHelpers.js`).
 - Components that call `GET /me` must not render on logged-out screens (onboarding, auth): the request can only fail there (401, error logs). Example: `ToolbarLp` only on the main tabs.
 - Follow-up steps after a mutation that must survive navigation (e.g. task detail → `router.replace`) go on the `mutateAsync` promise or into the `useMutation` options, never into `mutate(vars, { onSuccess, onError })`: TanStack skips those callbacks once the screen has unmounted.
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.
