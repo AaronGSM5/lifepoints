@@ -589,7 +589,7 @@ describe("cors", () => {
   // Browser (Expo Web) fragen vor PATCH/DELETE per Preflight nach; fehlt die Methode, blockieren sie die Anfrage
   it.each([
     ["PATCH", "/api/v1/me"],
-    ["DELETE", "/api/v1/me"]
+    ["DELETE", "/api/v1/posts/00000000-0000-0000-0000-000000000000"]
   ])("erlaubt %s im Preflight für %s", async (method, url) => {
     const res = await t.app.inject({
       method: "OPTIONS",
