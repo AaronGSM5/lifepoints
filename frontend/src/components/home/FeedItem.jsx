@@ -27,7 +27,6 @@ const STATUS_HINTS = {
 const FeedItem = memo(
   ({
     username,
-    badge,
     avatar,
     description,
     image,
@@ -73,7 +72,6 @@ const FeedItem = memo(
             username={username}
             avatar={avatar}
             avatarName={avatarName}
-            badge={badge}
             taskName={taskName}
             taskPoints={taskPoints}
             onPress={navigateToProfile}

@@ -9,7 +9,6 @@ const initialUserState = {
   leagueIndex: 0,
   rankIndex: 0,
   activeFrame: 'frame_default',
-  activeStatusBadge: null,
   unlockedCustomizables: ['frame_default'],
   justUnlockedCustomizables: [],
   unlockedTrophies: [],
@@ -120,13 +119,6 @@ export const createProfileSlice = (set, get) => ({
     profile: {
       ...state.profile,
       activeFrame: frameId
-    }
-  })),
-
-  setActiveStatusBadge: (badgeId) => set((state) => ({
-    profile: {
-      ...state.profile,
-      activeStatusBadge: badgeId
     }
   })),
 

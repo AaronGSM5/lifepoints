@@ -20,7 +20,6 @@ import ProfileHeaderSkeleton from "./ProfileHeaderSkeleton";
 import LevelProgress from "../LevelProgress";
 import AppBadge from "../ui/AppBadge";
 import Avatar from "../ui/Avatar";
-import StatusBadge from "../ui/StatusBadge";
 
 const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileData }) => {
   const MyTheme = useAppTheme();
@@ -32,7 +31,6 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
   const removeFriend = useStore((state) => state.removeFriend);
   const friendList = useStore((state) => state.profile?.friends);
   const isFriend = isExternUser ? friendList?.includes(profile.id) : false;
-  const badgeToDisplay = isExternUser ? profile.badge : profile.activeStatusBadge;
   const leagueName = profile?.leagueName || "Unranked";
   const rankName = profile?.rankName || "Newbie";
   const league = getLeagueData(leagueName);
@@ -85,10 +83,7 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
         <>
           <AppText type="caption">@{profile.username}</AppText>
 
-          <View style={styles.nameRow}>
-            <AppText type="h1">{profile.name}</AppText>
-            {badgeToDisplay && <StatusBadge id={badgeToDisplay} size={28} style={styles.statusBadge} />}
-          </View>
+          <AppText type="h1">{profile.name}</AppText>
 
           <AppText type="caption" bold style={styles.leagueText}>
             {t(leagueName)} •{" "}
@@ -180,14 +175,6 @@ const getStyles = (theme) =>
       paddingVertical: 2,
       borderWidth: 2,
       borderColor: theme.background
-    },
-    nameRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: Spacing.sm
-    },
-    statusBadge: {
-      marginTop: Spacing.xs
     },
     leagueText: {
       marginTop: Spacing.xs
