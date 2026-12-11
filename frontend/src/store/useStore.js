@@ -36,6 +36,10 @@ const logger = (config) => (set, get, api) => config(
   api
 );
 
+// Gespeichertes Profilbild beim Laden älterer Stände: nur eine http(s)-URL vom Backend bleibt, sonst null
+export const toBackendAvatar = (avatar) =>
+  typeof avatar === "string" && /^https?:\/\//i.test(avatar) ? avatar : null;
+
 // Startzustand aller Kontodaten, damit ein anderes Konto am selben Gerät leer startet.
 // Geräteeinstellungen bleiben erhalten: Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
 // Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
@@ -66,8 +70,9 @@ const useStore = create(
         storage: createJSONStorage(() => AsyncStorage),
         // Version 1: Journal, laufende Tasks, Quests und eigene Posts liegen auf dem Server, nicht mehr im Store.
         // Version 2: Onboarding-Status pro Gerät (hasCompletedOnboarding) ersetzt durch needsOnboarding am Konto.
+        // Version 3: Profilbild nur noch als URL vom Backend; lokal gewählte Bilder (file://, blob:, data:) fallen weg.
         // Gespeicherte Stände älterer App-Versionen verlieren diese Felder beim Laden.
-        version: 2,
+        version: 3,
         migrate: (persistedState) => {
           const {
             hasCompletedOnboarding,
@@ -80,7 +85,8 @@ const useStore = create(
             myPosts,
             ...rest
           } = persistedState || {};
-          return rest;
+          if (!rest.profile) return rest;
+          return { ...rest, profile: { ...rest.profile, avatar: toBackendAvatar(rest.profile.avatar) } };
         },
         // Bei einem Fehler meldet zustand die Hydration nie als fertig; ohne dieses Flag bliebe die App
         // auf dem Splash-Screen hängen. Die App startet dann mit den Standardwerten.

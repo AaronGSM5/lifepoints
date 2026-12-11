@@ -38,7 +38,7 @@ Entfernt, weil sie nicht zum Core Loop gehören (in der Git-Historie vor dem MVP
 - Registrierung leitet auf die existierende Route `/auth/email-verification`, nicht mehr auf `/auth/verify-email`.
 - Feed: kein Platzhalter-Link `task/dasIstNurEinPlatzhalter` mehr. Task-Zeile und LP kommen aus dem Post.
 - Eigene Posts liegen auf dem Server: Bild per signiertem Direkt-Upload (`POST /media/uploads`), dann `POST /posts` mit dem erledigten Durchlauf (`taskRunId`). Bis der worker das Bild geprüft hat, sieht nur der Autor den Post mit Hinweis; der Feed lädt so lange alle 5 s nach, solange der Home-Tab sichtbar ist und höchstens 2 Minuten nach dem Posten. Lehnt der worker das Bild ab, bleibt der Post versteckt und der Autor sieht „Dein Bild konnte nicht veröffentlicht werden“. `myPosts` im Store gibt es nicht mehr.
-- Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an.
+- Profil nutzt `useProfileView` (Stammdaten und Fortschritt aus `GET /me`); Journal-Vorschau, Journal-Seite (Cursor-Paginierung) und die Historie auf der Task-Detailseite kommen aus `GET /runs?status=done`. „Profil bearbeiten“ speichert über `PATCH /me` (Name, Benutzername, Bio) und zeigt Fehler wie einen vergebenen Benutzernamen an. Ein neues Profilbild wird beim Speichern hochgeladen (`POST /media/uploads` mit `purpose: "avatar"`, dann `PATCH /me` mit `avatarMediaId`); bis der worker es verarbeitet hat, zeigt die App das gewählte Bild als Vorschau und lädt `GET /me` alle 3 s nach, höchstens 2 Minuten. Das Profilbild kommt nur vom Backend (URL oder `null`, dann die Initiale); lokal gewählte Bilder älterer App-Versionen werden beim Update verworfen.
 
 ## Backend für den MVP (Branch `mvp-backend`)
 
@@ -66,7 +66,7 @@ Die App meldet sich über den better-auth-Expo-Client an (Appwrite ist entfernt)
 | Profil, Profil bearbeiten | `GET /me`, `PATCH /me` |
 | Home-Feed, Post erstellen | `GET /feed`, `POST /media/uploads` (+ Direkt-Upload), `POST /posts` |
 
-Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes (zählen nur lokal), Folgen/Suche/Vorschläge, Avatar-Upload (`POST /media/uploads` mit `purpose: "avatar"`), Offline-Sync (`GET /sync/pull`, `POST /sync/push`).
+Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes (zählen nur lokal), Folgen/Suche/Vorschläge, Offline-Sync (`GET /sync/pull`, `POST /sync/push`).
 
 ## Bekannte Restpunkte
 

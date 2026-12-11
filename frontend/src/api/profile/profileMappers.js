@@ -21,9 +21,10 @@ export const mapMe = (me) => ({
   counts: me.counts
 });
 
-// Formular „Profil bearbeiten“ → PATCH /me (Avatar läuft später über POST /media/uploads)
-export const toUpdateMeBody = ({ name, username, description }) => ({
+// Formular „Profil bearbeiten“ → PATCH /me. avatarMediaId: zuvor über POST /media/uploads hochgeladenes Profilbild
+export const toUpdateMeBody = ({ name, username, description }, avatarMediaId) => ({
   name: name?.trim(),
   username: username?.trim(),
-  bio: description ?? ""
+  bio: description ?? "",
+  ...(avatarMediaId ? { avatarMediaId } : {})
 });

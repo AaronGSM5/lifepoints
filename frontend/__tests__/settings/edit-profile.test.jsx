@@ -5,7 +5,6 @@ import { router } from "expo-router";
 import EditProfileScreen from "@/app/setting/edit-profile";
 
 const mockUpdateProfile = jest.fn();
-const mockUpdateLocalStore = jest.fn();
 
 jest.mock("@/api/profile/useUpdateProfile", () => ({
   useUpdateProfile: () => ({ mutateAsync: mockUpdateProfile, isPending: false })
@@ -15,11 +14,6 @@ jest.mock("@/api/profile/useUpdateProfile", () => ({
 const mockProfile = { name: "Anna", username: "anna", description: "Hallo", avatar: null };
 jest.mock("@/hooks/useProfileView", () => ({
   useProfileView: () => ({ data: mockProfile, isLoading: false })
-}));
-
-jest.mock("@/store/useStore", () => ({
-  __esModule: true,
-  default: jest.fn((selector) => selector({ updateProfile: mockUpdateLocalStore }))
 }));
 
 jest.mock("expo-image-picker", () => ({
@@ -46,15 +40,18 @@ describe("EditProfileScreen", () => {
     jest.restoreAllMocks();
   });
 
-  it("saves, updates the local store and closes the screen", async () => {
+  it("saves without a picture upload and closes the screen", async () => {
     mockUpdateProfile.mockResolvedValueOnce({});
     await render(<EditProfileScreen />);
 
     await changeUsernameAndSave();
 
-    const saved = { name: "Anna", username: "anna_neu", description: "Hallo", avatar: null };
-    expect(mockUpdateProfile).toHaveBeenCalledWith(saved);
-    expect(mockUpdateLocalStore).toHaveBeenCalledWith(saved);
+    expect(mockUpdateProfile).toHaveBeenCalledWith({
+      name: "Anna",
+      username: "anna_neu",
+      description: "Hallo",
+      avatarImage: null
+    });
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
@@ -72,7 +69,6 @@ describe("EditProfileScreen", () => {
     expect(screen.getAllByText(message)).toHaveLength(1);
     expect(screen.getByDisplayValue("bob").props.accessibilityHint).toBe(message);
     expect(router.back).not.toHaveBeenCalled();
-    expect(mockUpdateLocalStore).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
   });
 
@@ -120,11 +116,11 @@ describe("EditProfileScreen", () => {
     expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
-  it("takes the picked photo when permission is granted", async () => {
+  it("passes the picked photo to the save, which uploads it", async () => {
     ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
     ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
       canceled: false,
-      assets: [{ uri: "file://bild.jpg" }]
+      assets: [{ uri: "file://bild.jpg", mimeType: "image/jpeg", fileSize: 1000, width: 400 }]
     });
     mockUpdateProfile.mockResolvedValueOnce({});
     await render(<EditProfileScreen />);
@@ -133,6 +129,28 @@ describe("EditProfileScreen", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Save changes" }));
 
     expect(screen.queryByText("We need access to your photos to change your profile picture.")).toBeNull();
-    expect(mockUpdateProfile).toHaveBeenCalledWith(expect.objectContaining({ avatar: "file://bild.jpg" }));
+    expect(mockUpdateProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ avatarImage: { uri: "file://bild.jpg", mimeType: "image/jpeg", fileSize: 1000 } })
+    );
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["unsupported_image_type", "This image format is not supported. Please use JPG, PNG or WebP."],
+    ["image_too_large", "The image is too large (max. 10 MB)."],
+    ["upload_failed", "The profile picture could not be uploaded. Please try again."],
+    ["media_not_uploaded", "The profile picture could not be uploaded. Please try again."]
+  ])("shows the upload error %s above the save button and keeps the screen open", async (code, message) => {
+    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file://bild.heic" }] });
+    mockUpdateProfile.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
+    await render(<EditProfileScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "common:Change profile picture" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
   });
 });

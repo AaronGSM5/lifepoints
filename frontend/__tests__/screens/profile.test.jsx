@@ -6,6 +6,7 @@ import ProfileScreen from "@/app/(tabs)/profile";
 jest.mock("@/api/profile/useMyProfile", () => ({
   useMyProfile: jest.fn()
 }));
+jest.mock("@/api/profile/useAvatarUpload", () => ({ useAvatarUpload: () => undefined }));
 
 // Journal aus GET /runs?status=done
 const mockJournal = { entries: [], isLoading: false, isError: false, refetch: jest.fn() };

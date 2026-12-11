@@ -22,7 +22,6 @@ import { Radius } from "@/constants/Radius";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useProfileView } from "@/hooks/useProfileView";
-import useStore from "@/store/useStore";
 import { addOpacity } from "@/utils/colorHelpers";
 import { triggerHaptic } from "@/utils/haptics";
 
@@ -30,7 +29,14 @@ import { triggerHaptic } from "@/utils/haptics";
 const PROFILE_ERRORS = {
   username_taken: "This username is already taken.",
   invalid_username: "Username: 3–30 characters, letters, numbers, dot and underscore.",
-  content_flagged: "Name or bio contains content that is not allowed."
+  content_flagged: "Name or bio contains content that is not allowed.",
+  // Profilbild: POST /media/uploads, Direkt-Upload (uploadImage) und PATCH /me mit avatarMediaId
+  unsupported_image_type: "This image format is not supported. Please use JPG, PNG or WebP.",
+  image_too_large: "The image is too large (max. 10 MB).",
+  upload_failed: "The profile picture could not be uploaded. Please try again.",
+  media_not_uploaded: "The profile picture could not be uploaded. Please try again.",
+  media_not_found: "The profile picture could not be uploaded. Please try again.",
+  media_already_used: "The profile picture could not be uploaded. Please try again."
 };
 // Diese Fehler gehören zum Benutzernamen und stehen direkt unter dem Feld, alle anderen über dem Speichern-Button
 const USERNAME_ERRORS = new Set(["username_taken", "invalid_username"]);
@@ -42,19 +48,19 @@ export default function EditProfileScreen() {
   const { t } = useTranslation("settings");
   const { data: profileData, isLoading } = useProfileView();
   const { mutateAsync: updateProfile, isPending } = useUpdateProfile();
-  const updateLocalStore = useStore((state) => state.updateProfile);
 
   const initialData = useMemo(
     () => ({
       name: profileData?.name || "",
       username: profileData?.username || "",
-      description: profileData?.description || "",
-      avatar: profileData?.avatar || null
+      description: profileData?.description || ""
     }),
     [profileData]
   );
 
   const [formData, setFormData] = useState(initialData);
+  // Neu gewähltes Bild aus dem ImagePicker ({ uri, mimeType, fileSize }); wird erst beim Speichern hochgeladen
+  const [avatarImage, setAvatarImage] = useState(null);
   // { field: "username" | null, message }
   const [saveError, setSaveError] = useState(null);
   const [avatarError, setAvatarError] = useState(null);
@@ -65,7 +71,10 @@ export default function EditProfileScreen() {
     }
   }, [profileData, initialData]);
 
-  const hasChanges = useMemo(() => JSON.stringify(formData) !== JSON.stringify(initialData), [formData, initialData]);
+  const hasChanges = useMemo(
+    () => avatarImage !== null || JSON.stringify(formData) !== JSON.stringify(initialData),
+    [avatarImage, formData, initialData]
+  );
 
   // Eingabe ändert sich: alte Fehlermeldung zum Speichern passt nicht mehr
   const updateField = useCallback((field, value) => {
@@ -73,14 +82,13 @@ export default function EditProfileScreen() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   }, []);
 
-  // PATCH /me: Name, Benutzername und Bio; das Profilbild bleibt vorerst nur lokal.
+  // Neues Profilbild hochladen, dann PATCH /me; den Store gleicht useSyncProfile mit der Antwort ab.
   // Fehler inline anzeigen (ein nativer Dialog erscheint im Web nicht), der Screen bleibt dabei offen.
   const handleSave = useCallback(async () => {
     triggerHaptic();
     setSaveError(null);
     try {
-      await updateProfile(formData);
-      updateLocalStore(formData);
+      await updateProfile({ ...formData, avatarImage });
       router.back();
     } catch (err) {
       const knownError = PROFILE_ERRORS[err?.code];
@@ -91,7 +99,7 @@ export default function EditProfileScreen() {
         message: t(knownError || "Profile could not be saved.")
       });
     }
-  }, [formData, router, updateProfile, updateLocalStore, t]);
+  }, [avatarImage, formData, router, updateProfile, t]);
 
   const handleChangeAvatar = useCallback(async () => {
     setAvatarError(null);
@@ -110,15 +118,17 @@ export default function EditProfileScreen() {
     });
 
     if (!result.canceled) {
-      updateField("avatar", result.assets[0].uri);
+      const { uri, mimeType, fileSize } = result.assets[0];
+      setSaveError(null);
+      setAvatarImage({ uri, mimeType, fileSize });
     }
-  }, [t, updateField]);
+  }, [t]);
 
   // Ohne eigenes Bild zeigt Avatar die Initiale des Displaynamens
   const avatarSource = useMemo(() => {
-    const uri = formData.avatar || profileData?.avatar;
+    const uri = avatarImage?.uri || profileData?.avatar;
     return uri ? { uri } : null;
-  }, [formData.avatar, profileData?.avatar]);
+  }, [avatarImage?.uri, profileData?.avatar]);
   const avatarName = formData.name || profileData?.name || profileData?.username;
 
   return (

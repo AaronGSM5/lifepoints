@@ -50,4 +50,13 @@ describe("profileMappers", () => {
       bio: "Bio"
     });
   });
+
+  it("adds the avatarMediaId of a new picture to PATCH /me", () => {
+    expect(toUpdateMeBody({ name: "Tester", username: "tester", description: "" }, "media-1")).toEqual({
+      name: "Tester",
+      username: "tester",
+      bio: "",
+      avatarMediaId: "media-1"
+    });
+  });
 });

@@ -4,7 +4,8 @@ const initialUserState = {
   name: "New User",
   username: 'newuser',
   description: "",
-  avatar: "",
+  // Nur eine URL vom Backend (GET /me) oder null, nie ein lokaler Dateipfad
+  avatar: null,
   // LP, Level und XP stehen nicht im Store: einzige Quelle ist GET /me (progress)
   leagueIndex: 0,
   rankIndex: 0,

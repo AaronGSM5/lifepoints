@@ -27,4 +27,20 @@ describe("useStore persist", () => {
     const persisted = useStore.persist.getOptions().partialize({ ...useStore.getState(), hydrationFailed: true });
     expect(persisted).not.toHaveProperty("hydrationFailed");
   });
+
+  it("verwirft beim Laden alter Stände lokal gewählte Profilbilder", () => {
+    const { migrate, version } = useStore.persist.getOptions();
+    const migrated = (avatar) => migrate({ profile: { name: "Anna", avatar } }, version - 1).profile;
+
+    expect(migrated("file:///data/bild.jpg")).toEqual({ name: "Anna", avatar: null });
+    expect(migrated("blob:http://localhost:8081/abc").avatar).toBeNull();
+    expect(migrated("").avatar).toBeNull();
+    expect(migrated("https://cdn.example/avatar.webp").avatar).toBe("https://cdn.example/avatar.webp");
+  });
+
+  it("kommt beim Migrieren auch ohne gespeichertes Profil aus", () => {
+    const { migrate } = useStore.persist.getOptions();
+    expect(migrate({ needsOnboarding: false }, 2)).toEqual({ needsOnboarding: false });
+    expect(migrate(undefined, 2)).toEqual({});
+  });
 });
