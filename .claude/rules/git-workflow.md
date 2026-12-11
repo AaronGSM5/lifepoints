@@ -2,6 +2,7 @@
 
 - `develop` ist der MVP-Stand. Neue Arbeit startet von `develop` oder dem jeweiligen `mvp/*`-Branch, nie direkt auf `develop` committen.
 - Branch-Namen: `mvp/<thema>` für MVP-Features, `fix/<thema>` für Fixes, `chore/<thema>` für Tooling/Doku. Gibt der User einen Namen vor, genau diesen verwenden.
+- Cloud-Sessions: Den automatisch vergebenen `claude/…`-Branch nicht verwenden. Branch immer nach den Namensregeln oben anlegen (Ticket-Vorschlag oder `fix/`/`mvp/`/`chore/<thema>`); Pushes auf diesen Branch sind hiermit ausdrücklich erlaubt. `develop`, `main` und `feature-pool` bleiben tabu.
 - PRs zielen auf `develop`. Ausnahme: Ein Fix-Branch für einen anderen Branch zielt mit seiner PR auf genau diesen Branch (z. B. `fix/mvp/fix-UI-review` → `mvp/fix-ui`).
 - Commit-Messages auf Englisch als Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`), Betreff kurz und konkret („fix: use shared clearLocalSession for every logout path“), Details als Liste im Body.
 - Keine PR erstellen, wenn der User nicht ausdrücklich danach fragt.
