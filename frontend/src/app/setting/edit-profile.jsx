@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 
 import { useUpdateProfile } from "@/api/profile/useUpdateProfile";
+import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
@@ -38,7 +39,7 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const { t } = useTranslation("settings");
   const { data: profileData, isLoading } = useProfileView();
-  const { mutate: updateProfile, isPending } = useUpdateProfile();
+  const { mutateAsync: updateProfile, isPending } = useUpdateProfile();
   const updateLocalStore = useStore((state) => state.updateProfile);
 
   const initialData = useMemo(
@@ -52,6 +53,8 @@ export default function EditProfileScreen() {
   );
 
   const [formData, setFormData] = useState(initialData);
+  const [saveError, setSaveError] = useState(null);
+  const [avatarError, setAvatarError] = useState(null);
 
   useEffect(() => {
     if (profileData) {
@@ -61,25 +64,33 @@ export default function EditProfileScreen() {
 
   const hasChanges = useMemo(() => JSON.stringify(formData) !== JSON.stringify(initialData), [formData, initialData]);
 
-  // PATCH /me: Name, Benutzername und Bio; das Profilbild bleibt vorerst nur lokal
-  const handleSave = useCallback(() => {
+  // Eingabe ändert sich: alte Fehlermeldung zum Speichern passt nicht mehr
+  const updateField = useCallback((field, value) => {
+    setSaveError(null);
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  }, []);
+
+  // PATCH /me: Name, Benutzername und Bio; das Profilbild bleibt vorerst nur lokal.
+  // Fehler inline anzeigen (ein nativer Dialog erscheint im Web nicht), der Screen bleibt dabei offen.
+  const handleSave = useCallback(async () => {
     triggerHaptic();
-    updateProfile(formData, {
-      onSuccess: () => {
-        updateLocalStore(formData);
-        router.back();
-      },
-      onError: (err) => {
-        Alert.alert(t("Error"), t(PROFILE_ERRORS[err?.code] || "Profile could not be saved."));
-      }
-    });
+    setSaveError(null);
+    try {
+      await updateProfile(formData);
+      updateLocalStore(formData);
+      router.back();
+    } catch (err) {
+      console.error("Profil speichern fehlgeschlagen:", err);
+      setSaveError(t(PROFILE_ERRORS[err?.code] || "Profile could not be saved."));
+    }
   }, [formData, router, updateProfile, updateLocalStore, t]);
 
   const handleChangeAvatar = useCallback(async () => {
+    setAvatarError(null);
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (status !== "granted") {
-      Alert.alert(t("Permission needed"), t("We need access to your photos to change your profile picture."));
+      setAvatarError(t("We need access to your photos to change your profile picture."));
       return;
     }
 
@@ -91,9 +102,9 @@ export default function EditProfileScreen() {
     });
 
     if (!result.canceled) {
-      setFormData({ ...formData, avatar: result.assets[0].uri });
+      updateField("avatar", result.assets[0].uri);
     }
-  }, [formData, t]);
+  }, [t, updateField]);
 
   // Ohne eigenes Bild zeigt Avatar die Initiale des Displaynamens
   const avatarSource = useMemo(() => {
@@ -135,6 +146,7 @@ export default function EditProfileScreen() {
             <AppText type="caption" style={styles.avatarHint}>
               {!isLoading && t("Tap to change")}
             </AppText>
+            <FormError message={avatarError} />
           </View>
 
           <View style={styles.formSection}>
@@ -146,7 +158,7 @@ export default function EditProfileScreen() {
                   label={t("Name")}
                   placeholder={t("Your Name")}
                   value={formData.name}
-                  onChangeText={(text) => setFormData({ ...formData, name: text })}
+                  onChangeText={(text) => updateField("name", text)}
                   icon="profile"
                 />
                 <View style={{ height: Spacing.md }} />
@@ -154,7 +166,7 @@ export default function EditProfileScreen() {
                   label={t("Username")}
                   placeholder={t("Username")}
                   value={formData.username}
-                  onChangeText={(text) => setFormData({ ...formData, username: text })}
+                  onChangeText={(text) => updateField("username", text)}
                   icon="at"
                   autoCapitalize="none"
                 />
@@ -163,7 +175,7 @@ export default function EditProfileScreen() {
                   label={t("About me")}
                   placeholder={t("MyDescription")}
                   value={formData.description}
-                  onChangeText={(text) => setFormData({ ...formData, description: text })}
+                  onChangeText={(text) => updateField("description", text)}
                   multiline
                   numberOfLines={4}
                   style={{ textAlignVertical: "top" }}
@@ -175,7 +187,8 @@ export default function EditProfileScreen() {
           </View>
         </ScrollView>
 
-        <ScreenFooter breakOut>
+        <ScreenFooter breakOut style={styles.footer}>
+          <FormError message={saveError} />
           <AppButton
             title={isPending ? t("Saving...") : t("Save changes")}
             size={"lg"}
@@ -222,6 +235,9 @@ const getStyles = (theme) =>
     avatarHint: {
       marginTop: Spacing.sm,
       color: theme.textMuted
+    },
+    footer: {
+      gap: Spacing.sm
     },
     formSection: {
       marginBottom: Spacing.xl

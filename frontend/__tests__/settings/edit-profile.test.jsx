@@ -1,0 +1,118 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+
+import EditProfileScreen from "@/app/setting/edit-profile";
+
+const mockUpdateProfile = jest.fn();
+const mockUpdateLocalStore = jest.fn();
+
+jest.mock("@/api/profile/useUpdateProfile", () => ({
+  useUpdateProfile: () => ({ mutateAsync: mockUpdateProfile, isPending: false })
+}));
+
+// Stabile Referenz wie bei useMemo im echten Hook, sonst setzt der Screen das Formular bei jedem Render zurück
+const mockProfile = { name: "Anna", username: "anna", description: "Hallo", avatar: null };
+jest.mock("@/hooks/useProfileView", () => ({
+  useProfileView: () => ({ data: mockProfile, isLoading: false })
+}));
+
+jest.mock("@/store/useStore", () => ({
+  __esModule: true,
+  default: jest.fn((selector) => selector({ updateProfile: mockUpdateLocalStore }))
+}));
+
+jest.mock("expo-image-picker", () => ({
+  requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+  MediaTypeOptions: { Images: "Images" }
+}));
+
+const apiError = (status, code) => Object.assign(new Error(`API error: ${status}`), { status, code });
+
+const changeUsernameAndSave = async (username = "anna_neu") => {
+  await fireEvent.changeText(screen.getByDisplayValue("anna"), username);
+  await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+};
+
+describe("EditProfileScreen", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUpdateProfile.mockReset();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("saves, updates the local store and closes the screen", async () => {
+    mockUpdateProfile.mockResolvedValueOnce({});
+    await render(<EditProfileScreen />);
+
+    await changeUsernameAndSave();
+
+    const saved = { name: "Anna", username: "anna_neu", description: "Hallo", avatar: null };
+    expect(mockUpdateProfile).toHaveBeenCalledWith(saved);
+    expect(mockUpdateLocalStore).toHaveBeenCalledWith(saved);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a known error code inline and keeps the screen open", async () => {
+    mockUpdateProfile.mockRejectedValueOnce(apiError(409, "username_taken"));
+    await render(<EditProfileScreen />);
+
+    await changeUsernameAndSave("bob");
+
+    expect(await screen.findByText("This username is already taken.")).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+    expect(mockUpdateLocalStore).not.toHaveBeenCalled();
+  });
+
+  it("shows the fallback text for unknown errors and network errors", async () => {
+    mockUpdateProfile.mockRejectedValueOnce(apiError(500, "internal_error"));
+    await render(<EditProfileScreen />);
+
+    await changeUsernameAndSave();
+    expect(await screen.findByText("Profile could not be saved.")).toBeTruthy();
+
+    mockUpdateProfile.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Profile could not be saved.")).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it("hides the save error as soon as the input changes", async () => {
+    mockUpdateProfile.mockRejectedValueOnce(apiError(409, "username_taken"));
+    await render(<EditProfileScreen />);
+
+    await changeUsernameAndSave("bob");
+    expect(await screen.findByText("This username is already taken.")).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByDisplayValue("bob"), "bob2");
+    expect(screen.queryByText("This username is already taken.")).toBeNull();
+  });
+
+  it("shows a denied photo permission inline", async () => {
+    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "denied" });
+    await render(<EditProfileScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "common:Change profile picture" }));
+
+    expect(await screen.findByText("We need access to your photos to change your profile picture.")).toBeTruthy();
+    expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+  });
+
+  it("takes the picked photo when permission is granted", async () => {
+    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file://bild.jpg" }] });
+    mockUpdateProfile.mockResolvedValueOnce({});
+    await render(<EditProfileScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "common:Change profile picture" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Save changes" }));
+
+    expect(screen.queryByText("We need access to your photos to change your profile picture.")).toBeNull();
+    expect(mockUpdateProfile).toHaveBeenCalledWith(expect.objectContaining({ avatar: "file://bild.jpg" }));
+  });
+});
