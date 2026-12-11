@@ -124,6 +124,7 @@ seed/tasks.json       Task-Katalog
 | `GET /runs` · `GET /runs/:id`                          | Eigene Durchläufe (`?status=active` für Today, `done` für Journal, `?taskId=` für Task-Historie)              |
 | `GET /quests` · `POST /quests/:id/claim`               | Quests mit Fortschritt / Belohnung einlösen (einmal pro Zeitraum)                                             |
 | `GET /me` · `PATCH /me`                                | Profil inkl. Level, XP, LP, Streak, Zählern / bearbeiten (Name, Benutzername, Bio, Zeitzone, Sprache, Avatar) |
+| `POST /me/onboarding`                                  | Onboarding als erledigt markieren (idempotent; `onboardingCompletedAt` in `GET /me` und in der Auth-Session)  |
 | `GET /me/points`                                       | Punkte-History aus dem Ledger                                                                                 |
 | `GET /users/search?q=` · `GET /users/suggestions`      | Live-Suche (Teil von Name oder Benutzername) / Vorschläge (Freunde von Freunden)                              |
 | `GET /users/:id` · `GET /users/by-username/:name`      | Öffentliches Profil                                                                                           |

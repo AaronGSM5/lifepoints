@@ -29,6 +29,8 @@ export const users = pgTable(
     timezone: text().notNull().default("Europe/Berlin"),
     language: text().notNull().default("de"),
     avatarMediaId: uuid(),
+    // Onboarding nach dem ersten Login erledigt (Modul users); null = neues Konto, die App zeigt die Einführung
+    onboardingCompletedAt: timestamp({ withTimezone: true }),
 
     // Zwischengespeicherte Summen des Punkte-Ledgers (nur Modul points schreibt sie)
     lifepoints: integer().notNull().default(0),

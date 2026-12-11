@@ -136,10 +136,12 @@ export const createAuth = (deps: AuthDeps) => {
         : {})
     },
     user: {
-      // Nur lesbar über better-auth; geändert werden sie über PATCH /me (Modul users).
+      // Nur lesbar über better-auth; geändert werden sie über PATCH /me bzw. POST /me/onboarding (Modul users).
+      // onboardingCompletedAt kommt so schon mit Login und getSession in die App, ohne extra Request.
       additionalFields: {
         timezone: { type: "string", required: false, input: false },
-        language: { type: "string", required: false, input: false }
+        language: { type: "string", required: false, input: false },
+        onboardingCompletedAt: { type: "date", required: false, input: false }
       },
       deleteUser: {
         // Pflicht für die App Stores. Medien-Dateien räumt der worker danach auf.

@@ -340,6 +340,36 @@ describe("offline-sync (WatermelonDB)", () => {
   });
 });
 
+describe("onboarding", () => {
+  it("startet neue Konten ohne Onboarding und merkt den ersten Abschluss am Konto", async () => {
+    const u = await signUp(t);
+    const a = api(t, u);
+    expect((await a.get("/me")).body.onboardingCompletedAt).toBeNull();
+
+    // Die Auth-Session liefert das Feld mit, damit die App nach dem Login ohne GET /me entscheiden kann
+    const session = await t.app.inject({ method: "GET", url: "/api/auth/get-session", headers: { cookie: u.cookie } });
+    expect(session.json().user.onboardingCompletedAt).toBeNull();
+
+    t.setNow(new Date("2026-12-01T10:00:00Z"));
+    const first = await a.post("/me/onboarding");
+    expect(first.status).toBe(200);
+    expect(first.body.onboardingCompletedAt).toBe("2026-12-01T10:00:00.000Z");
+
+    // Idempotent: ein zweiter Aufruf (z. B. anderes Gerät) ändert den Zeitpunkt nicht
+    t.setNow(new Date("2026-12-05T10:00:00Z"));
+    expect((await a.post("/me/onboarding")).body.onboardingCompletedAt).toBe("2026-12-01T10:00:00.000Z");
+    t.setNow(null);
+
+    expect((await a.get("/me")).body.onboardingCompletedAt).toBe("2026-12-01T10:00:00.000Z");
+    const after = await t.app.inject({ method: "GET", url: "/api/auth/get-session", headers: { cookie: u.cookie } });
+    expect(after.json().user.onboardingCompletedAt).toBe("2026-12-01T10:00:00.000Z");
+  });
+
+  it("verlangt eine Session", async () => {
+    expect((await api(t, null).post("/me/onboarding")).status).toBe(401);
+  });
+});
+
 describe("profil, folgen und suche", () => {
   it("bearbeitet das Profil und prüft Benutzernamen", async () => {
     const stamp = Date.now().toString(36);

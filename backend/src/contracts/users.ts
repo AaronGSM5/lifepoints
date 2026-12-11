@@ -38,6 +38,8 @@ export const MeDto = z.object({
   timezone: z.string(),
   language: Language,
   createdAt: IsoDateTime,
+  // null = neues Konto: die App zeigt nach dem ersten Login das Onboarding (POST /me/onboarding setzt den Zeitpunkt)
+  onboardingCompletedAt: IsoDateTime.nullable(),
   progress: Progress,
   counts: Counts
 });
