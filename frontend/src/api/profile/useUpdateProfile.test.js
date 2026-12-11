@@ -85,6 +85,30 @@ describe("useUpdateProfile", () => {
     });
   });
 
+  it("keeps a cached empty picture as the previous one even if PATCH already returns the new URL", async () => {
+    queryClient.setQueryData(profileKeys.me, { avatar: null });
+    uploadImage.mockResolvedValueOnce("media-1");
+    // Der worker war schneller als die Antwort: PATCH /me liefert schon das neue Bild
+    mockApiRequest.mockResolvedValueOnce(meDto("https://cdn/neu.webp"));
+    const { result } = await renderHook(() => useUpdateProfile(), { wrapper });
+
+    await act(() => result.current.mutateAsync({ ...form, avatarImage: image }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryData(profileKeys.avatarUpload).previousAvatar).toBeNull();
+  });
+
+  it("uses the PATCH response as the previous picture when the profile was never loaded", async () => {
+    uploadImage.mockResolvedValueOnce("media-1");
+    mockApiRequest.mockResolvedValueOnce(meDto("https://cdn/alt.webp"));
+    const { result } = await renderHook(() => useUpdateProfile(), { wrapper });
+
+    await act(() => result.current.mutateAsync({ ...form, avatarImage: image }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryData(profileKeys.avatarUpload).previousAvatar).toBe("https://cdn/alt.webp");
+  });
+
   it("does not save the profile when the upload fails", async () => {
     uploadImage.mockRejectedValueOnce(Object.assign(new Error("upload_failed"), { code: "upload_failed" }));
     const { result } = await renderHook(() => useUpdateProfile(), { wrapper });

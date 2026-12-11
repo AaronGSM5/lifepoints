@@ -21,7 +21,10 @@ export const useUpdateProfile = () => {
       if (avatarImage) {
         // Bis der worker das Bild verarbeitet hat, liefert GET /me noch das alte. So lange zeigt die App das
         // gewählte Bild als Vorschau (nur im Query-Cache, nie im Store) und lädt GET /me nach (useSyncProfile).
-        const previousAvatar = queryClient.getQueryData(profileKeys.me)?.avatar ?? profile.avatar ?? null;
+        // Altes Bild aus dem Cache, auch wenn es null war; die Antwort nur, wenn das Profil noch nie geladen wurde
+        // (sonst gilt ein schon fertig verarbeitetes neues Bild als „alt“ und die App lädt 2 Minuten unnötig nach)
+        const cachedProfile = queryClient.getQueryData(profileKeys.me);
+        const previousAvatar = (cachedProfile ? cachedProfile.avatar : profile.avatar) ?? null;
         queryClient.setQueryData(profileKeys.avatarUpload, {
           uri: avatarImage.uri,
           previousAvatar,
