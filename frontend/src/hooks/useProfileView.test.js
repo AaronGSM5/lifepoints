@@ -5,6 +5,9 @@ import { useProfileView } from "@/hooks/useProfileView";
 
 jest.mock("@/api/profile/useMyProfile", () => ({ useMyProfile: jest.fn() }));
 
+let mockAvatarUpload;
+jest.mock("@/api/profile/useAvatarUpload", () => ({ useAvatarUpload: () => mockAvatarUpload }));
+
 let mockStoreState;
 jest.mock("@/store/useStore", () => ({
   __esModule: true,
@@ -14,6 +17,7 @@ jest.mock("@/store/useStore", () => ({
 describe("useProfileView", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAvatarUpload = undefined;
     mockStoreState = {
       profile: { name: "Local Name", username: "local", activeFrame: "frame_default" }
     };
@@ -59,5 +63,35 @@ describe("useProfileView", () => {
 
     expect(result.current.isLoading).toBe(false);
     expect(result.current.isError).toBe(true);
+  });
+
+  it("takes the avatar only from GET /me, also null, never an old local one", async () => {
+    mockStoreState.profile.avatar = "file://alt.jpg";
+    useMyProfile.mockReturnValue({ data: { name: "Tester", avatar: null }, isLoading: false, isError: false });
+
+    const { result } = await renderHook(() => useProfileView());
+
+    expect(result.current.data.avatar).toBeNull();
+  });
+
+  it("uses the last synced avatar while GET /me has not loaded", async () => {
+    mockStoreState.profile.avatar = "https://cdn/alt.webp";
+    useMyProfile.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+
+    const { result } = await renderHook(() => useProfileView());
+
+    expect(result.current.data.avatar).toBe("https://cdn/alt.webp");
+  });
+
+  it("shows a just saved picture until the backend has processed it", async () => {
+    mockAvatarUpload = { uri: "file://neu.jpg", previousAvatar: "https://cdn/alt.webp", startedAt: Date.now() };
+    useMyProfile.mockReturnValue({ data: { avatar: "https://cdn/alt.webp" }, isLoading: false, isError: false });
+
+    const { result, rerender } = await renderHook(() => useProfileView());
+    expect(result.current.data.avatar).toBe("file://neu.jpg");
+
+    useMyProfile.mockReturnValue({ data: { avatar: "https://cdn/neu.webp" }, isLoading: false, isError: false });
+    await rerender();
+    expect(result.current.data.avatar).toBe("https://cdn/neu.webp");
   });
 });
