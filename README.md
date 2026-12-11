@@ -56,7 +56,8 @@ curl -X POST http://localhost:6767/api/auth/sign-up/email \
 
 1. http://localhost:8025 öffnen und die Mail „Bestätige deine E-Mail-Adresse“ öffnen.
 2. Auf den Link klicken. Das Backend bestätigt die Adresse und leitet zurück zur App.
-3. In der App auf **Bestätigt – zum Login** tippen und anmelden.
+3. **Web:** Der Link meldet direkt an; die App öffnet beim ersten Mal das Onboarding und danach Home.
+   **iOS/Android:** In der App auf **Bestätigt – zum Login** tippen und anmelden; danach folgt das Onboarding.
 
 Auf einem echten Handy funktioniert der Link nur, wenn `BETTER_AUTH_URL` in `backend/.env` auf die LAN-IP des Rechners zeigt (sonst zeigt er auf `localhost`). Kein Link angekommen? Im Screen „E-Mail bestätigen“ auf **E-Mail erneut senden** tippen.
 
