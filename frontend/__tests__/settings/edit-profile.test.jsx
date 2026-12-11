@@ -58,15 +58,32 @@ describe("EditProfileScreen", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a known error code inline and keeps the screen open", async () => {
-    mockUpdateProfile.mockRejectedValueOnce(apiError(409, "username_taken"));
+  it.each([
+    ["username_taken", "This username is already taken."],
+    ["invalid_username", "Username: 3–30 characters, letters, numbers, dot and underscore."]
+  ])("shows %s directly at the username field and keeps the screen open", async (code, message) => {
+    mockUpdateProfile.mockRejectedValueOnce(apiError(code === "username_taken" ? 409 : 422, code));
     await render(<EditProfileScreen />);
 
     await changeUsernameAndSave("bob");
 
-    expect(await screen.findByText("This username is already taken.")).toBeTruthy();
+    // AppInput hängt seinen Fehlertext als accessibilityHint an das Feld: so steht er am Benutzernamen, nicht im Footer
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(screen.getByDisplayValue("bob").props.accessibilityHint).toBe(message);
     expect(router.back).not.toHaveBeenCalled();
     expect(mockUpdateLocalStore).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("shows errors without a matching field above the save button", async () => {
+    mockUpdateProfile.mockRejectedValueOnce(apiError(422, "content_flagged"));
+    await render(<EditProfileScreen />);
+
+    await changeUsernameAndSave();
+
+    expect(await screen.findByText("Name or bio contains content that is not allowed.")).toBeTruthy();
+    expect(screen.getByDisplayValue("anna_neu").props.accessibilityHint).toBeUndefined();
   });
 
   it("shows the fallback text for unknown errors and network errors", async () => {
@@ -105,7 +122,10 @@ describe("EditProfileScreen", () => {
 
   it("takes the picked photo when permission is granted", async () => {
     ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
-    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file://bild.jpg" }] });
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file://bild.jpg" }]
+    });
     mockUpdateProfile.mockResolvedValueOnce({});
     await render(<EditProfileScreen />);
 

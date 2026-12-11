@@ -32,6 +32,8 @@ const PROFILE_ERRORS = {
   invalid_username: "Username: 3–30 characters, letters, numbers, dot and underscore.",
   content_flagged: "Name or bio contains content that is not allowed."
 };
+// Diese Fehler gehören zum Benutzernamen und stehen direkt unter dem Feld, alle anderen über dem Speichern-Button
+const USERNAME_ERRORS = new Set(["username_taken", "invalid_username"]);
 
 export default function EditProfileScreen() {
   const MyTheme = useAppTheme();
@@ -53,6 +55,7 @@ export default function EditProfileScreen() {
   );
 
   const [formData, setFormData] = useState(initialData);
+  // { field: "username" | null, message }
   const [saveError, setSaveError] = useState(null);
   const [avatarError, setAvatarError] = useState(null);
 
@@ -80,8 +83,13 @@ export default function EditProfileScreen() {
       updateLocalStore(formData);
       router.back();
     } catch (err) {
-      console.error("Profil speichern fehlgeschlagen:", err);
-      setSaveError(t(PROFILE_ERRORS[err?.code] || "Profile could not be saved."));
+      const knownError = PROFILE_ERRORS[err?.code];
+      // Bekannte Fehlercodes sind erwartete Eingabefehler, nur unbekannte Fehler loggen
+      if (!knownError) console.error("Profil speichern fehlgeschlagen:", err);
+      setSaveError({
+        field: USERNAME_ERRORS.has(err?.code) ? "username" : null,
+        message: t(knownError || "Profile could not be saved.")
+      });
     }
   }, [formData, router, updateProfile, updateLocalStore, t]);
 
@@ -169,6 +177,7 @@ export default function EditProfileScreen() {
                   onChangeText={(text) => updateField("username", text)}
                   icon="at"
                   autoCapitalize="none"
+                  error={saveError?.field === "username" ? saveError.message : undefined}
                 />
                 <View style={{ height: Spacing.md }} />
                 <AppInput
@@ -188,7 +197,7 @@ export default function EditProfileScreen() {
         </ScrollView>
 
         <ScreenFooter breakOut style={styles.footer}>
-          <FormError message={saveError} />
+          <FormError message={saveError?.field ? null : saveError?.message} />
           <AppButton
             title={isPending ? t("Saving...") : t("Save changes")}
             size={"lg"}
