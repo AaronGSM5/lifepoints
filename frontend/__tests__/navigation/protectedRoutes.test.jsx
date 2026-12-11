@@ -3,7 +3,7 @@
 // Screens sind Platzhalter (zeigen "Screen:<datei>"), außer index.jsx und den Screens der Statuswechsel-Tests.
 import { Text } from "react-native";
 
-import { Stack } from "expo-router";
+import { Stack, Tabs } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SplashScreen from "expo-splash-screen";
 import fs from "fs";
@@ -42,7 +42,8 @@ const listRouteFiles = (dir = APP_DIR, prefix = "") =>
   });
 
 const ROUTE_FILES = listRouteFiles();
-// Sonderrouten mit "+" (z. B. +not-found) haben keine eigene URL und stehen in keinem Guard
+// Sonderrouten mit "+" (z. B. +not-found) haben keine eigene URL und werden nicht wie normale Screens geprüft.
+// +not-found steht trotzdem im Guard der Eingeloggten (src/app/_layout.jsx); die Tests "unbekannte URL" sichern das ab.
 const isSpecialRoute = (file) => file.split("/").pop().startsWith("+");
 const SCREEN_FILES = ROUTE_FILES.filter((file) => !file.endsWith("_layout") && !isSpecialRoute(file));
 
@@ -81,6 +82,11 @@ const buildRoutes = (real = []) =>
     ROUTE_FILES.map((file) => {
       if (file === "_layout" || file === "index" || isSpecialRoute(file) || real.includes(file)) {
         return [file, require(path.join(APP_DIR, file)).default];
+      }
+      // Tab-Leiste als echter Tabs-Navigator (ohne Navbar und Profil-Sync), damit URLs darunter wie in der App aufgelöst werden
+      if (file === "(tabs)/_layout") {
+        const TabsLayout = () => <Tabs screenOptions={{ headerShown: false }} />;
+        return [file, TabsLayout];
       }
       if (file.endsWith("_layout")) {
         const NestedLayout = () => <Stack screenOptions={{ headerShown: false }} />;
