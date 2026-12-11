@@ -2,7 +2,13 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 
 import { authClient, authErrorKey } from "@/api/client/authClient";
+import { clearLocalSession } from "@/api/client/session";
 import ResetPasswordScreen from "@/app/auth/reset-password";
+import useStore from "@/store/useStore";
+
+jest.mock("@/api/client/session", () => ({
+  clearLocalSession: jest.fn()
+}));
 
 const setup = async () => {
   const utils = await render(<ResetPasswordScreen />);
@@ -25,10 +31,12 @@ describe("ResetPasswordScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useLocalSearchParams.mockReturnValue({ token: "valid-token" });
+    useStore.setState({ isAuthenticated: false });
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
+    useStore.setState({ isAuthenticated: false });
     jest.restoreAllMocks();
   });
 
@@ -91,5 +99,56 @@ describe("ResetPasswordScreen", () => {
     await fillAndSubmit(utils);
 
     expect(await utils.findByText("Something went wrong. Please try again.")).toBeTruthy();
+  });
+
+  // Ticket 263: Reset-Link, während man noch eingeloggt ist
+  describe("eingeloggt", () => {
+    beforeEach(() => {
+      useStore.setState({ isAuthenticated: true });
+    });
+
+    it("should end the session after a successful reset and still show the success", async () => {
+      const utils = await setup();
+      await fillAndSubmit(utils);
+
+      expect(await utils.findByText("You can now log in with your new password.")).toBeTruthy();
+      expect(authClient.signOut).toHaveBeenCalledTimes(1);
+      expect(clearLocalSession).toHaveBeenCalledTimes(1);
+      expect(authClient.signOut.mock.invocationCallOrder[0]).toBeLessThan(
+        clearLocalSession.mock.invocationCallOrder[0]
+      );
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it("should clear the local session even if signing out fails", async () => {
+      jest.spyOn(console, "warn").mockImplementation(() => {});
+      authClient.signOut.mockRejectedValueOnce(new Error("Network Error"));
+      const utils = await setup();
+      await fillAndSubmit(utils);
+
+      expect(await utils.findByText("You can now log in with your new password.")).toBeTruthy();
+      expect(clearLocalSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the session if the reset fails", async () => {
+      authClient.resetPassword.mockResolvedValueOnce({ data: null, error: { code: "INVALID_TOKEN", status: 400 } });
+      const utils = await setup();
+      await fillAndSubmit(utils);
+
+      expect(await utils.findByText("The link is invalid or has expired.")).toBeTruthy();
+      expect(authClient.signOut).not.toHaveBeenCalled();
+      expect(clearLocalSession).not.toHaveBeenCalled();
+    });
+
+    it("should explain how to get a new link and offer the way back instead of the forgot-password link", async () => {
+      useLocalSearchParams.mockReturnValue({ error: "INVALID_TOKEN" });
+      const utils = await setup();
+
+      expect(utils.queryByRole("button", { name: /request a new link/i })).toBeNull();
+      expect(utils.getByText('To request a new link, log out and choose "Forgot password?".')).toBeTruthy();
+
+      await fireEvent.press(utils.getByRole("button", { name: /back to the app/i }));
+      expect(router.replace).toHaveBeenCalledWith("/home");
+    });
   });
 });

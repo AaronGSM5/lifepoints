@@ -193,13 +193,18 @@ export default function RootLayout() {
               <Stack.Screen name="onboarding" />
             </Stack.Protected>
 
-            {/* Ausgeloggt: alle Auth-Screens, unabhängig vom Gerät. Links aus E-Mails (Passwort zurücksetzen,
-                E-Mail bestätigen → Login) funktionieren so überall. Login steht vorne: Ziel der Umleitung. */}
+            {/* Ausgeloggt: alle Auth-Screens, unabhängig vom Gerät. Links aus E-Mails (E-Mail bestätigen → Login)
+                funktionieren so überall. Login steht vorne: Ziel der Umleitung. */}
             <Stack.Protected guard={!isAuthenticated}>
               <Stack.Screen name="auth/login" />
               <Stack.Screen name="auth/register" />
               <Stack.Screen name="auth/email-verification" />
               <Stack.Screen name="auth/forgot-password" />
+            </Stack.Protected>
+
+            {/* Link aus der Passwort-Mail: erreichbar mit und ohne Login (z. B. im Browser noch angemeldet).
+                Steht am Ende, damit er nie Ziel einer Umleitung wird. */}
+            <Stack.Protected guard={true}>
               <Stack.Screen name="auth/reset-password" />
             </Stack.Protected>
           </Stack>
