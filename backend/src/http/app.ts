@@ -60,6 +60,8 @@ export const buildApp = async (deps: Deps): Promise<App> => {
   await app.register(cors, {
     // Native Apps senden keinen Origin; Browser (Expo Web) nur von bekannten Origins
     origin: env.TRUSTED_ORIGINS.length > 0 ? env.TRUSTED_ORIGINS : env.NODE_ENV !== "production",
+    // Standard von @fastify/cors ist nur GET, HEAD, POST: Ohne PATCH/DELETE blockiert der Browser z. B. PATCH /me
+    methods: ["GET", "HEAD", "POST", "PATCH", "DELETE"],
     credentials: true
   });
   await app.register(rateLimit, { global: true, max: env.NODE_ENV === "test" ? 10_000 : 300, timeWindow: "1 minute" });
