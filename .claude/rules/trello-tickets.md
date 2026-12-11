@@ -12,3 +12,4 @@ Board „Lifepoints“, neue Tickets in die Liste „Backlog“.
   4. `## Kontext`: Herkunft (z. B. PR-Link, Review-Punkt), Abhängigkeiten.
 - Wenn der User „keine Änderungen im Code“ sagt: nur das Ticket schreiben, nichts im Repo ändern.
 - Bilder (Mockups) kann das Trello-Tool nicht hochladen: im Repo-Branch ablegen und per commit-gepinnter `raw.githubusercontent.com`-URL einbetten.
+- Rückmeldung an den User nach dem Anlegen oder Verschieben: nur eine Zeile pro Karte, z. B. „Ticket für Punkt 1 erstellt: [Trello 268](https://trello.com/c/i9IMAFmc)“. Titel, Liste, Labels und Inhalt nicht nacherzählen; Abweichungen vom Auftrag oder offene Fragen trotzdem nennen.
