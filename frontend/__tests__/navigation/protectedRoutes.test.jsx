@@ -3,7 +3,7 @@
 // Screens sind Platzhalter (zeigen "Screen:<datei>"), außer index.jsx und den Screens der Statuswechsel-Tests.
 import { Text } from "react-native";
 
-import { Stack } from "expo-router";
+import { Stack, Tabs } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SplashScreen from "expo-splash-screen";
 import fs from "fs";
@@ -42,7 +42,10 @@ const listRouteFiles = (dir = APP_DIR, prefix = "") =>
   });
 
 const ROUTE_FILES = listRouteFiles();
-const SCREEN_FILES = ROUTE_FILES.filter((file) => !file.endsWith("_layout"));
+// Sonderrouten mit "+" (z. B. +not-found) haben keine eigene URL und werden nicht wie normale Screens geprüft.
+// +not-found steht trotzdem im Guard der Eingeloggten (src/app/_layout.jsx); die Tests "unbekannte URL" sichern das ab.
+const isSpecialRoute = (file) => file.split("/").pop().startsWith("+");
+const SCREEN_FILES = ROUTE_FILES.filter((file) => !file.endsWith("_layout") && !isSpecialRoute(file));
 
 // Datei → URL: Gruppen "(…)" fallen weg, "index" ist die Ordner-URL, dynamische Segmente bekommen einen Beispielwert
 const toUrl = (file) => {
@@ -73,11 +76,17 @@ const placeholder = (file) => {
 };
 
 // Kontext für renderRouter aus der echten Dateistruktur. "real" nennt Screens, die echt gerendert werden.
+// Layout, index und Sonderrouten (+not-found) sind immer echt: sie leiten nur um.
 const buildRoutes = (real = []) =>
   Object.fromEntries(
     ROUTE_FILES.map((file) => {
-      if (file === "_layout" || file === "index" || real.includes(file)) {
+      if (file === "_layout" || file === "index" || isSpecialRoute(file) || real.includes(file)) {
         return [file, require(path.join(APP_DIR, file)).default];
+      }
+      // Tab-Leiste als echter Tabs-Navigator (ohne Navbar und Profil-Sync), damit URLs darunter wie in der App aufgelöst werden
+      if (file === "(tabs)/_layout") {
+        const TabsLayout = () => <Tabs screenOptions={{ headerShown: false }} />;
+        return [file, TabsLayout];
       }
       if (file.endsWith("_layout")) {
         const NestedLayout = () => <Stack screenOptions={{ headerShown: false }} />;
@@ -222,6 +231,29 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect(router).toHavePathname("/onboarding");
       expect(screen.getByText("Screen:onboarding")).toBeTruthy();
       expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+    });
+  });
+
+  // Ticket 249: Unbekannte URLs zeigen nie Expo Routers "Unmatched Route", sondern landen wie "/" beim Guard-Ziel
+  describe("unbekannte URL", () => {
+    const UNKNOWN_URLS = ["/login", "/gibt-es-nicht/123", "/home/gibt-es-nicht"];
+
+    // Deckt ab: Akzeptanzkriterium "eingeloggt → /home, ausgeloggt → /auth/login, frisch → /onboarding", ohne Zwischen-Screen
+    // Ablauf: Status setzen, Start auf der unbekannten URL, Pfad = Guard-Ziel, nur der Ziel-Screen wurde je gerendert
+    it.each(
+      [
+        ["eingeloggt", LOGGED_IN, "/home", "(tabs)/home"],
+        ["ausgeloggt", LOGGED_OUT, "/auth/login", "auth/login"],
+        ["frisch", FRESH, "/onboarding", "onboarding"]
+      ].flatMap(([label, status, target, file]) => UNKNOWN_URLS.map((url) => [label, url, status, target, file]))
+    )("%s: %s landet auf dem Guard-Ziel", async (_label, url, status, target, file) => {
+      setStatus(status);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname(target);
+      expect(screen.getByText(`Screen:${file}`)).toBeTruthy();
+      expect(screen.queryByText(/Unmatched Route/i)).toBeNull();
+      expect([...new Set(renderedScreens)]).toEqual([file]);
     });
   });
 
@@ -430,6 +462,12 @@ describe("Aufbau", () => {
   it("index.jsx existiert, utils/authRedirect.js nicht mehr", () => {
     expect(exists("app/index.jsx")).toBe(true);
     expect(exists("utils/authRedirect.js")).toBe(false);
+  });
+
+  // Deckt ab: Eigene +not-found-Route ersetzt Expo Routers technische Seite "Unmatched Route" (Ticket 249)
+  // Ablauf: Dateisystem prüfen
+  it("+not-found.jsx existiert", () => {
+    expect(exists("app/+not-found.jsx")).toBe(true);
   });
 
   // Deckt ab: Root-Layout nutzt Stack.Protected, kein useEffect-Türsteher mehr (kein useSegments, kein router.replace, kein RedirectCover)

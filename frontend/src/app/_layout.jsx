@@ -168,6 +168,9 @@ export default function RootLayout() {
             <Stack.Protected guard={isAuthenticated}>
               {/* index leitet per Redirect nach /home */}
               <Stack.Screen name="index" />
+              {/* Unbekannte URLs: +not-found leitet Eingeloggte nach /home. Ausgeloggte sperrt dieser Guard,
+                  Expo Router springt dann wie bei / auf das Ziel ihres Guards (Login bzw. Onboarding). */}
+              <Stack.Screen name="+not-found" />
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="post/create" />
               <Stack.Screen name="post/details" />

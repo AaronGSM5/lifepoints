@@ -12,7 +12,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
 
 ## Architecture & reference patterns
-- Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `onboarding.jsx`, `index.jsx` redirects to `/home`); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and the auth/onboarding guards with `Stack.Protected`.
+- Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `onboarding.jsx`, `index.jsx` and `+not-found.jsx` redirect to `/home`; both sit in the logged-in guard, so logged-out users land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and the auth/onboarding guards with `Stack.Protected`.
   - Every route file must sit in exactly one `Stack.Protected` guard; the first screen of a guard is the redirect target and must not have its own navigator (wrong web URL otherwise). Screens set status only (`login()`, `clearLocalSession()`, `setHasCompletedOnboarding`), they never navigate after it.
   - Guard tests: `__tests__/navigation/protectedRoutes.test.jsx` (`renderRouter` on the real layout; needs `jest.unmock("expo-router")` and an awaited render with RNTL 14).
 - HTTP: `apiRequest(endpoint, options)` in `src/api/client/api.js`; base URL in `src/api/client/config.js`.
