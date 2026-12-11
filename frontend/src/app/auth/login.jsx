@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { router } from "expo-router";
 
 import { authClient, authErrorKey } from "@/api/client/authClient";
+import { startLocalSession } from "@/api/client/session";
 import AuthFooter from "@/components/auth/AuthFooter";
 import AuthHeader from "@/components/auth/AuthHeader";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
@@ -13,7 +14,6 @@ import AppInput from "@/components/ui/AppInput";
 import BaseCard from "@/components/ui/BaseCard";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import useStore from "@/store/useStore";
 
 export default function LoginScreen() {
   const MyTheme = useAppTheme();
@@ -49,7 +49,7 @@ export default function LoginScreen() {
     setLoginError(null);
     try {
       const email = emailInput.trim();
-      const { error } = await authClient.signIn.email({ email, password: passwordInput });
+      const { data, error } = await authClient.signIn.email({ email, password: passwordInput });
 
       if (error) {
         // Noch nicht bestätigt: better-auth verlangt erst den Link aus der Mail
@@ -61,8 +61,8 @@ export default function LoginScreen() {
         return;
       }
 
-      // Kein eigenes Navigieren: der Guard im Root-Layout leitet nach Home um
-      useStore.getState().login();
+      // Kein eigenes Navigieren: der Guard im Root-Layout leitet nach Home bzw. ins Onboarding um
+      startLocalSession(data?.user);
     } catch (error) {
       console.error("Login fehlgeschlagen:", error);
       setLoginError(t("Something went wrong. Please try again."));

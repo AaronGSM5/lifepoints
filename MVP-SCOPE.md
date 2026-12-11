@@ -10,7 +10,7 @@ Dieser Branch enthält nur den MVP-Umfang. Es gibt keine Feature-Flags: Features
 
 | Bereich | Umfang im MVP |
 |---|---|
-| Einstieg | Onboarding-Slides → Login/Registrierung (better-auth im eigenen Backend) → E-Mail-Verifikation, Passwort vergessen. |
+| Einstieg | Login/Registrierung (better-auth im eigenen Backend) → E-Mail-Verifikation, Passwort vergessen → Onboarding-Slides einmal nach dem ersten Login eines neuen Kontos (gemerkt am Konto: `users.onboarding_completed_at`, `POST /me/onboarding`). |
 | Tasks › Today | Laufende Tasks aus `GET /runs?status=active` (bleiben über Logout und Geräte erhalten), „Erledigt“ → Erfolgsscreen mit den gutgeschriebenen LP |
 | Tasks › Catalog | Kategorien-Rails aus `GET /tasks`, Track und Insta-Track |
 | Task-Detail | Beschreibung, eigene Historie, „Track now“, Erledigt-Haken |
@@ -74,4 +74,4 @@ Noch nicht angebunden (die App nutzt dafür weiter Store oder Mock-Daten): Likes
 - Feed-Paginierung mit Mock-Posts: Die nächste Seite aus `GET /feed` lädt erst am Ende der Mock-Posts und wird über ihnen eingefügt, die Liste springt dabei. Tritt erst ab mehr als 20 echten Posts auf und entfällt, wenn die Mock-Posts mit der Anbindung von Folgen und Feed rausfliegen (`hooks/useHome.js`). Bis dahin nicht fixen.
 - Quest- und Task-Titel kommen in der Sprache, die der Server für den User gespeichert hat; die App meldet einen Sprachwechsel noch nicht ans Backend.
 - Der Store führt noch Trophäen-Zähler (`trackEvent`) und Frame-/Badge-Felder im Profil; sie haben im MVP keine sichtbare Wirkung.
-- Auf dem Gerät gespeichert (`partialize` in `store/useStore.js`) werden Onboarding-Status, Login-Status, Insta-Track-Einstellung und das ganze `profile`. Das Profil mischt eine Kopie der Stammdaten aus `GET /me`, Gerätedaten (Benachrichtigungs-Abfrage, Push-Token) und rein lokale Daten (`friends`, Trophäen, Frame). Ein Logout leert alles außer den Gerätedaten. Aufteilen erst mit der Anbindung von Folgen, solange `friends` lokal bleibt.
+- Auf dem Gerät gespeichert (`partialize` in `store/useStore.js`) werden Login-Status, offenes Onboarding des Kontos (`needsOnboarding`, Quelle ist das Backend), Insta-Track-Einstellung und das ganze `profile`. Das Profil mischt eine Kopie der Stammdaten aus `GET /me`, Gerätedaten (Benachrichtigungs-Abfrage, Push-Token) und rein lokale Daten (`friends`, Trophäen, Frame). Ein Logout leert alles außer den Gerätedaten. Aufteilen erst mit der Anbindung von Folgen, solange `friends` lokal bleibt.

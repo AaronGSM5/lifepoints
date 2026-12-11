@@ -91,6 +91,22 @@ describe("LoginScreen", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  // Deckt ab: Ein neues Konto (onboardingCompletedAt null) kommt nach dem ersten Login ins Onboarding,
+  // ein bestehendes direkt nach Home (der Guard entscheidet anhand von needsOnboarding)
+  it.each([
+    ["neues Konto", null, true],
+    ["Onboarding erledigt", "2026-12-01T10:00:00.000Z", false]
+  ])("should pass the onboarding status of the account to the store (%s)", async (_label, completedAt, expected) => {
+    authClient.signIn.email.mockResolvedValueOnce({
+      data: { user: { id: "user-1", onboardingCompletedAt: completedAt } },
+      error: null
+    });
+    const { mailInput, passwordInput, loginButton } = await setup();
+    await fillAndSubmitForm(mailInput, passwordInput, loginButton);
+
+    await waitFor(() => expect(mockLogin).toHaveBeenCalledWith({ needsOnboarding: expected }));
+  });
+
   it("should open the email verification screen if the email is not confirmed yet", async () => {
     authClient.signIn.email.mockResolvedValueOnce({ data: null, error: { code: "EMAIL_NOT_VERIFIED", status: 403 } });
     const { mailInput, passwordInput, loginButton } = await setup();

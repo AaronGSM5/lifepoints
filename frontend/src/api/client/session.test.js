@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import useStore from "@/store/useStore";
 
 import { queryClient } from "./queryClient";
-import { clearLocalSession } from "./session";
+import { clearLocalSession, startLocalSession } from "./session";
 import { getRunSync } from "../runs/runsSync";
 
 jest.mock("expo-haptics", () => ({
@@ -13,13 +13,14 @@ jest.mock("expo-haptics", () => ({
 
 const initialState = useStore.getState();
 
-// Konto A am Gerät: Profil, geladene Feed-Daten und Geräteeinstellungen (Onboarding, Insta-Track-Modal, Benachrichtigungen).
+// Konto A am Gerät: Profil, geladene Feed-Daten, offenes Onboarding (Konto) und Geräteeinstellungen
+// (Insta-Track-Modal, Benachrichtigungen).
 // Fortschritt, Journal, laufende Tasks, Quests und eigene Posts liegen nur im Query-Cache
 // (GET /me, GET /runs, GET /quests, GET /feed), nicht im Store.
 const seedAccount = () => {
   useStore.setState({
     isAuthenticated: true,
-    hasCompletedOnboarding: true,
+    needsOnboarding: true,
     showInstaTrackingModal: false,
     profile: {
       ...initialState.profile,
@@ -117,7 +118,6 @@ describe("clearLocalSession", () => {
     clearLocalSession();
 
     const state = useStore.getState();
-    expect(state.hasCompletedOnboarding).toBe(true);
     expect(state.showInstaTrackingModal).toBe(false);
     expect(state.profile.hasSeenNotificationPrompt).toBe(true);
     expect(state.profile.pushToken).toBe("ExponentPushToken[abc]");
@@ -143,7 +143,9 @@ describe("clearLocalSession", () => {
     expect(persisted).not.toHaveProperty("questPeriods");
     expect(persisted).not.toHaveProperty("myPosts");
     expect(persisted.isAuthenticated).toBe(false);
-    expect(persisted.hasCompletedOnboarding).toBe(true);
+    // Onboarding-Status gehört zum Konto: nach dem Logout offen für niemanden
+    expect(persisted.needsOnboarding).toBe(false);
+    expect(persisted).not.toHaveProperty("hasCompletedOnboarding");
     expect(persisted.showInstaTrackingModal).toBe(false);
   });
 });
@@ -162,7 +164,6 @@ describe("store migration", () => {
       JSON.stringify({
         version: 0,
         state: {
-          hasCompletedOnboarding: true,
           showInstaTrackingModal: false,
           activities: [{ id: "act-1", title: "Bed Boost" }],
           activeTaskIds: ["task-1"],
@@ -185,7 +186,46 @@ describe("store migration", () => {
     expect(state).not.toHaveProperty("questProgress");
     expect(state).not.toHaveProperty("questPeriods");
     expect(state).not.toHaveProperty("myPosts");
-    expect(state.hasCompletedOnboarding).toBe(true);
     expect(state.showInstaTrackingModal).toBe(false);
+  });
+
+  // Deckt ab: Version 2 ersetzt den Onboarding-Status pro Gerät durch den Status am Konto
+  // Ablauf: gespeicherter Stand Version 1 mit hasCompletedOnboarding laden, Feld weg, Login-Status bleibt
+  it.each([true, false])("drops the device onboarding flag (hasCompletedOnboarding: %s)", async (value) => {
+    await AsyncStorage.setItem(
+      "lifepoints-storage",
+      JSON.stringify({
+        version: 1,
+        state: { hasCompletedOnboarding: value, isAuthenticated: true, showInstaTrackingModal: false }
+      })
+    );
+
+    await useStore.persist.rehydrate();
+
+    const state = useStore.getState();
+    expect(state).not.toHaveProperty("hasCompletedOnboarding");
+    expect(state.isAuthenticated).toBe(true);
+    // Bestehende Installation: kein Onboarding, bis der Session-Check beim Start etwas anderes meldet
+    expect(state.needsOnboarding).toBe(false);
+  });
+});
+
+// Deckt ab: Onboarding nur für neue Konten (onboardingCompletedAt === null aus better-auth)
+describe("startLocalSession", () => {
+  beforeEach(() => {
+    useStore.setState(initialState, true);
+  });
+
+  it.each([
+    ["neues Konto", true, { onboardingCompletedAt: null }],
+    ["Onboarding erledigt", false, { onboardingCompletedAt: "2026-12-01T10:00:00.000Z" }],
+    ["Feld fehlt", false, {}],
+    ["kein User", false, undefined]
+  ])("%s → needsOnboarding %s", (_label, expected, user) => {
+    startLocalSession(user);
+
+    const state = useStore.getState();
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.needsOnboarding).toBe(expected);
   });
 });

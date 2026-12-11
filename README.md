@@ -37,7 +37,7 @@ Voraussetzung: Der Stack läuft (`docker compose -f docker-compose.dev.yml up --
 
 **In der App** (http://localhost:8081 oder Expo Go):
 
-1. Onboarding durchklicken, dann auf **Registrieren**.
+1. Auf dem Login-Screen auf **Registrieren**. (Das Onboarding kommt erst nach dem ersten Login eines neuen Kontos.)
 2. Benutzername (3–30 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich), E-Mail und Passwort eingeben. Das Passwort braucht mindestens 8 Zeichen, einen Großbuchstaben, eine Zahl und eines der Sonderzeichen `!@#$%^&*`.
 3. Die App wechselt zum Screen „E-Mail bestätigen“.
 
