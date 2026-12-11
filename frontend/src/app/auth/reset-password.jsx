@@ -69,7 +69,8 @@ export default function ResetPasswordScreen() {
     try {
       const { error } = await authClient.resetPassword({ newPassword: passwordInput, token });
       if (error) {
-        // Abgelaufener oder schon benutzter Link: in den "Link ungültig"-Zustand mit "Neuen Link anfordern"
+        // Abgelaufener oder schon benutzter Link: in den "Link ungültig"-Zustand
+        // (ausgeloggt mit "Neuen Link anfordern", eingeloggt mit Hinweis und "Zurück zur App")
         if (error.code === "INVALID_TOKEN") {
           setIsTokenRejected(true);
           return;
