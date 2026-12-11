@@ -53,6 +53,7 @@ const toMe = async (db: Db, u: UserRow, now: Date): Promise<z.infer<typeof MeDto
   timezone: u.timezone,
   language: u.language === "en" ? "en" : "de",
   createdAt: u.createdAt.toISOString(),
+  onboardingCompletedAt: u.onboardingCompletedAt?.toISOString() ?? null,
   progress: progressOf(u, now),
   counts: await counts(db, u.id, u.id)
 });
@@ -125,6 +126,22 @@ export const userRoutes = (app: App, deps: Deps): void => {
       if (!result.ok) return sendError(reply, result.error);
       const user = await Users.getUser(db, req.user.id);
       return toMe(db, user!, deps.now());
+    }
+  );
+
+  app.post(
+    "/me/onboarding",
+    {
+      schema: {
+        tags: ["me"],
+        summary: "Onboarding als erledigt markieren (idempotent)",
+        response: { 200: MeDto, ...errorResponses(ErrorBody) }
+      }
+    },
+    async (req, reply) => {
+      const user = await Users.completeOnboarding(db, req.user.id, deps.now());
+      if (!user) return sendError(reply, "user_not_found");
+      return toMe(db, user, deps.now());
     }
   );
 

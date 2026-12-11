@@ -37,7 +37,7 @@ Voraussetzung: Der Stack läuft (`docker compose -f docker-compose.dev.yml up --
 
 **In der App** (http://localhost:8081 oder Expo Go):
 
-1. Onboarding durchklicken, dann auf **Registrieren**.
+1. Auf dem Login-Screen auf **Registrieren**. (Das Onboarding kommt erst nach dem ersten Login eines neuen Kontos.)
 2. Benutzername (3–30 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich), E-Mail und Passwort eingeben. Das Passwort braucht mindestens 8 Zeichen, einen Großbuchstaben, eine Zahl und eines der Sonderzeichen `!@#$%^&*`.
 3. Die App wechselt zum Screen „E-Mail bestätigen“.
 
@@ -56,7 +56,8 @@ curl -X POST http://localhost:6767/api/auth/sign-up/email \
 
 1. http://localhost:8025 öffnen und die Mail „Bestätige deine E-Mail-Adresse“ öffnen.
 2. Auf den Link klicken. Das Backend bestätigt die Adresse und leitet zurück zur App.
-3. In der App auf **Bestätigt – zum Login** tippen und anmelden.
+3. **Web:** Der Link meldet direkt an; die App öffnet beim ersten Mal das Onboarding und danach Home.
+   **iOS/Android:** In der App auf **Bestätigt – zum Login** tippen und anmelden; danach folgt das Onboarding.
 
 Auf einem echten Handy funktioniert der Link nur, wenn `BETTER_AUTH_URL` in `backend/.env` auf die LAN-IP des Rechners zeigt (sonst zeigt er auf `localhost`). Kein Link angekommen? Im Screen „E-Mail bestätigen“ auf **E-Mail erneut senden** tippen.
 

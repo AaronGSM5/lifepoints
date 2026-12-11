@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import { useCompleteOnboarding } from "@/api/profile/useCompleteOnboarding";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import OnboardingItem from "@/components/onboarding/OnboardingItem";
@@ -15,7 +16,8 @@ export default function OnboardingScreen() {
   const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const slidesRef = useRef(null);
-  const completeOnboarding = useStore((state) => state.setHasCompletedOnboarding);
+  const setNeedsOnboarding = useStore((state) => state.setNeedsOnboarding);
+  const { mutate: saveOnboarding } = useCompleteOnboarding();
 
   const viewableItemsChanged = useCallback(({ viewableItems }) => {
     if (viewableItems.length > 0) {
@@ -44,10 +46,12 @@ export default function OnboardingScreen() {
         animated: true
       });
     } else {
-      // Kein eigenes Navigieren: der Guard im Root-Layout leitet zum Login um
-      completeOnboarding(true);
+      // Erst speichern, dann sofort weiter: die App wartet nicht auf den Server (auch offline nutzbar).
+      // Kein eigenes Navigieren: der Guard im Root-Layout leitet nach Home um.
+      saveOnboarding();
+      setNeedsOnboarding(false);
     }
-  }, [currentIndex, width, completeOnboarding]);
+  }, [currentIndex, width, saveOnboarding, setNeedsOnboarding]);
 
   const renderItem = useCallback(({ item }) => <OnboardingItem item={item} />, []);
 

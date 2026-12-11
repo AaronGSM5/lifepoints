@@ -34,6 +34,16 @@ export const getUserByUsername = async (db: Db, username: string): Promise<UserR
   return row ?? null;
 };
 
+// Onboarding als erledigt markieren. Idempotent: ein schon gesetzter Zeitpunkt bleibt (erster Abschluss zählt).
+export const completeOnboarding = async (db: Db, userId: string, now: Date): Promise<UserRow | null> => {
+  const [row] = await db
+    .update(users)
+    .set({ onboardingCompletedAt: sql`coalesce(${users.onboardingCompletedAt}, ${now})` })
+    .where(eq(users.id, userId))
+    .returning();
+  return row ?? null;
+};
+
 export type ProfilePatch = {
   readonly name?: string | undefined;
   readonly username?: string | undefined;

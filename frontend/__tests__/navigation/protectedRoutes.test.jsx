@@ -26,6 +26,23 @@ jest.mock("expo-splash-screen", () => ({
   hideAsync: jest.fn()
 }));
 
+// App-Endpunkte (hier nur POST /me/onboarding aus dem echten Onboarding-Screen): Antwort wie GET /me
+const mockApiRequest = jest.fn();
+jest.mock("@/api/client/api", () => ({
+  apiRequest: (...args) => mockApiRequest(...args)
+}));
+const ME = {
+  id: "user-1",
+  email: "test@test.test",
+  name: "Test",
+  username: "test",
+  image: null,
+  bio: "",
+  onboardingCompletedAt: "2026-12-01T10:00:00.000Z",
+  progress: { lifepoints: 0, totalEarnedLifepoints: 0, level: 1, currentXp: 0, nextLevelXp: 1000, streak: 0 },
+  counts: { followers: 0, following: 0, posts: 0, completedTasks: 0 }
+};
+
 // Onboarding mit nur einer Folie: der Button zeigt sofort "Let's go"
 jest.mock("@/constants/OnboardingContent", () => ({
   onboardingSlides: [{ id: "1", title: "Slide", description: "Text", icon: "🌍" }]
@@ -108,9 +125,10 @@ const renderAt = async (initialUrl, { real } = {}) => {
   return { getPathname: result.getPathname, getSearchParams: result.getSearchParams };
 };
 
-const LOGGED_IN = { isAuthenticated: true, hasCompletedOnboarding: true };
-const LOGGED_OUT = { isAuthenticated: false, hasCompletedOnboarding: true };
-const FRESH = { isAuthenticated: false, hasCompletedOnboarding: false };
+// Onboarding hängt am Konto (needsOnboarding), nicht am Gerät: ausgeloggt gibt es kein Onboarding
+const LOGGED_IN = { isAuthenticated: true, needsOnboarding: false };
+const LOGGED_OUT = { isAuthenticated: false, needsOnboarding: false };
+const NEW_ACCOUNT = { isAuthenticated: true, needsOnboarding: true };
 
 const setStatus = (status) => useStore.setState({ hydrationFailed: false, ...status });
 
@@ -126,6 +144,8 @@ describe("Root-Layout mit Stack.Protected", () => {
     // Session-Check: Serverfehler, der gespeicherte Login-Status bleibt unverändert
     authClient.getSession.mockReset();
     authClient.getSession.mockResolvedValue({ data: null, error: { status: 500 } });
+    mockApiRequest.mockReset();
+    mockApiRequest.mockResolvedValue(ME);
   });
 
   afterEach(() => {
@@ -169,8 +189,8 @@ describe("Root-Layout mit Stack.Protected", () => {
     });
   });
 
-  // Ticket: Akzeptanzkriterium "ausgeloggt, Onboarding erledigt: /, /home, /setting → Login (/auth/login)"
-  describe("ausgeloggt, Onboarding erledigt", () => {
+  // Ticket: Akzeptanzkriterium "ausgeloggt: /, /home, /setting → Login (/auth/login)", auf jedem Gerät
+  describe("ausgeloggt", () => {
     // Deckt ab: Startseite, Home, Einstellungen und Onboarding führen Ausgeloggte zum Login, mit URL /auth/login
     // Ablauf: Status ausgeloggt, Start auf der URL, Pfad /auth/login, nur der Login-Screen wurde je gerendert
     it.each(["/", "/home", "/setting", "/onboarding"])("%s landet auf /auth/login", async (url) => {
@@ -208,8 +228,9 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect([...new Set(renderedScreens)]).toEqual([file]);
     });
 
-    // Deckt ab: Reset-Link aus der Mail behält den Token-Parameter
-    // Ablauf: ausgeloggt /auth/reset-password?token=<wert> aufrufen, Pfad und Token bleiben (zwei Werte)
+    // Deckt ab: Reset-Link aus der Mail behält den Token-Parameter (Ticket osC1u9UE: auch auf einem Gerät,
+    // auf dem die App nie lief; es gibt keinen Geräte-Status mehr, der davor ein Onboarding schiebt)
+    // Ablauf: ausgeloggt /auth/reset-password?token=<wert> aufrufen, Pfad und Token bleiben, Onboarding nie gerendert
     it.each(["x", "abc123"])("/auth/reset-password?token=%s bleibt mit Token", async (token) => {
       setStatus(LOGGED_OUT);
       const router = await renderAt(`/auth/reset-password?token=${token}`);
@@ -217,34 +238,48 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect(router).toHavePathname("/auth/reset-password");
       expect(router.getSearchParams()).toEqual(expect.objectContaining({ token }));
       expect(screen.getByText("Screen:auth/reset-password")).toBeTruthy();
+      expect(renderedScreens).not.toContain("onboarding");
+    });
+
+    // Deckt ab: Ticket osC1u9UE: jeder Auth-Screen ist für Ausgeloggte direkt erreichbar (alle Dateien unter auth/)
+    // Ablauf: für jede Datei unter src/app/auth/ deren URL aufrufen, Pfad bleibt, nur dieser Screen wurde gerendert
+    it.each(AUTH_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist erreichbar", async (file, url) => {
+      setStatus(LOGGED_OUT);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname(url);
+      expect([...new Set(renderedScreens)]).toEqual([file]);
     });
   });
 
-  // Ticket: Akzeptanzkriterium "frisch (leerer Speicher): /, /home → Onboarding"
-  describe("frisch, Onboarding nicht erledigt", () => {
-    // Deckt ab: Ohne Login und ohne Onboarding führt jede URL ins Onboarding unter /onboarding
-    // Ablauf: Status frisch, Start auf der URL, Pfad /onboarding, nur das Onboarding wurde je gerendert
-    it.each(["/", "/home", "/auth/login", "/auth/register", "/setting"])("%s landet auf /onboarding", async (url) => {
-      setStatus(FRESH);
-      const router = await renderAt(url);
+  // Ticket osC1u9UE: Onboarding nur für neue Konten nach dem ersten Login
+  describe("neues Konto, Onboarding offen", () => {
+    // Deckt ab: Eingeloggt mit offenem Onboarding führt jede URL (App, Auth, Reset-Link) ins Onboarding unter /onboarding
+    // Ablauf: Status neues Konto, Start auf der URL, Pfad /onboarding, nur das Onboarding wurde je gerendert
+    it.each(["/", "/home", "/setting", "/journal", "/auth/login", "/auth/reset-password?token=x"])(
+      "%s landet auf /onboarding",
+      async (url) => {
+        setStatus(NEW_ACCOUNT);
+        const router = await renderAt(url);
 
-      expect(router).toHavePathname("/onboarding");
-      expect(screen.getByText("Screen:onboarding")).toBeTruthy();
-      expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
-    });
+        expect(router).toHavePathname("/onboarding");
+        expect(screen.getByText("Screen:onboarding")).toBeTruthy();
+        expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+      }
+    );
   });
 
   // Ticket 249: Unbekannte URLs zeigen nie Expo Routers "Unmatched Route", sondern landen wie "/" beim Guard-Ziel
   describe("unbekannte URL", () => {
     const UNKNOWN_URLS = ["/login", "/gibt-es-nicht/123", "/home/gibt-es-nicht"];
 
-    // Deckt ab: Akzeptanzkriterium "eingeloggt → /home, ausgeloggt → /auth/login, frisch → /onboarding", ohne Zwischen-Screen
+    // Deckt ab: Akzeptanzkriterium "eingeloggt → /home, ausgeloggt → /auth/login, neues Konto → /onboarding", ohne Zwischen-Screen
     // Ablauf: Status setzen, Start auf der unbekannten URL, Pfad = Guard-Ziel, nur der Ziel-Screen wurde je gerendert
     it.each(
       [
         ["eingeloggt", LOGGED_IN, "/home", "(tabs)/home"],
         ["ausgeloggt", LOGGED_OUT, "/auth/login", "auth/login"],
-        ["frisch", FRESH, "/onboarding", "onboarding"]
+        ["neues Konto", NEW_ACCOUNT, "/onboarding", "onboarding"]
       ].flatMap(([label, status, target, file]) => UNKNOWN_URLS.map((url) => [label, url, status, target, file]))
     )("%s: %s landet auf dem Guard-Ziel", async (_label, url, status, target, file) => {
       setStatus(status);
@@ -270,25 +305,25 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
     });
 
-    // Deckt ab: Kaputter Speicher (hydrationFailed) blockiert die App nicht, sie startet mit Standardwerten im Onboarding
-    // Ablauf: hasHydrated false, hydrationFailed true, Status frisch, Start auf / und /home, Onboarding sichtbar, Splash ausgeblendet
-    it.each(["/", "/home"])("kaputter Speicher (%s): Onboarding statt leerer Seite", async (url) => {
+    // Deckt ab: Kaputter Speicher (hydrationFailed) blockiert die App nicht, sie startet mit Standardwerten (ausgeloggt)
+    // Ablauf: hasHydrated false, hydrationFailed true, Standardstatus, Start auf / und /home, Login sichtbar, Splash ausgeblendet
+    it.each(["/", "/home"])("kaputter Speicher (%s): Login statt leerer Seite", async (url) => {
       useStore.persist.hasHydrated.mockReturnValue(false);
-      useStore.setState({ ...FRESH, hydrationFailed: true });
+      useStore.setState({ ...LOGGED_OUT, hydrationFailed: true });
       const router = await renderAt(url);
 
-      expect(router).toHavePathname("/onboarding");
-      expect(screen.getByText("Screen:onboarding")).toBeTruthy();
-      expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+      expect(router).toHavePathname("/auth/login");
+      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual(["auth/login"]);
       expect(SplashScreen.hideAsync).toHaveBeenCalled();
     });
 
     // Deckt ab: Splash wird ausgeblendet, sobald Fonts und Hydration fertig sind, für jeden Status
-    // Ablauf: Status eingeloggt/ausgeloggt/frisch, Start auf /, hideAsync aufgerufen
+    // Ablauf: Status eingeloggt/ausgeloggt/neues Konto, Start auf /, hideAsync aufgerufen
     it.each([
       ["eingeloggt", LOGGED_IN],
       ["ausgeloggt", LOGGED_OUT],
-      ["frisch", FRESH]
+      ["neues Konto", NEW_ACCOUNT]
     ])("blendet den Splash aus (%s)", async (_label, status) => {
       setStatus(status);
       await renderAt("/");
@@ -308,6 +343,24 @@ describe("Root-Layout mit Stack.Protected", () => {
 
       expect(router).toHavePathname("/home");
       expect(useStore.getState().isAuthenticated).toBe(true);
+    });
+
+    // Deckt ab: Der Session-Check übernimmt den Onboarding-Status vom Konto (onboardingCompletedAt aus better-auth):
+    // neues Konto → Onboarding, auf einem anderen Gerät erledigt → Home
+    // Ablauf: Status setzen, getSession liefert bestätigten Nutzer mit bzw. ohne onboardingCompletedAt, Start auf /, Ziel prüfen
+    it.each([
+      ["neues Konto", LOGGED_OUT, null, "/onboarding", true],
+      ["anderswo erledigt", NEW_ACCOUNT, "2026-12-01T10:00:00.000Z", "/home", false]
+    ])("%s: Session-Check führt zu %s", async (_label, status, completedAt, target, needsOnboarding) => {
+      authClient.getSession.mockResolvedValue({
+        data: { user: { emailVerified: true, onboardingCompletedAt: completedAt } },
+        error: null
+      });
+      setStatus(status);
+      const router = await renderAt("/");
+
+      expect(router).toHavePathname(target);
+      expect(useStore.getState().needsOnboarding).toBe(needsOnboarding);
     });
 
     // Deckt ab: Fehlende oder unbestätigte Session meldet lokal ab, die App landet auf /auth/login
@@ -339,7 +392,8 @@ describe("Root-Layout mit Stack.Protected", () => {
     });
   });
 
-  // Ticket: Akzeptanzkriterium "Login → Home, Logout → Login, Konto löschen → Login, Onboarding fertig → Login"
+  // Ticket: Akzeptanzkriterium "Login → Home (neues Konto: Onboarding), Logout → Login, Konto löschen → Login,
+  // Onboarding fertig → Home"
   describe("Statuswechsel", () => {
     // Deckt ab: Login über den echten Login-Screen führt per Guard zu /home
     // Ablauf: ausgeloggt auf /auth/login (echter Screen), Formular ausfüllen und absenden, Pfad /home
@@ -357,6 +411,29 @@ describe("Root-Layout mit Stack.Protected", () => {
       // Erwartung
       expect(router).toHavePathname("/home");
       expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
+    });
+
+    // Deckt ab: Ticket osC1u9UE: erster Login eines neuen Kontos (onboardingCompletedAt null) führt ins Onboarding
+    // Ablauf: ausgeloggt auf /auth/login (echter Screen), signIn liefert neues Konto, absenden, Pfad /onboarding
+    it("Login eines neuen Kontos führt zu /onboarding", async () => {
+      // Vorbereitung
+      authClient.signIn.email.mockResolvedValueOnce({
+        data: { user: { id: "user-1", onboardingCompletedAt: null } },
+        error: null
+      });
+      setStatus(LOGGED_OUT);
+      const router = await renderAt("/auth/login", { real: ["auth/login"] });
+
+      // Aktion
+      await fireEvent.changeText(screen.getByPlaceholderText(/mail/i), "test@test.test");
+      await fireEvent.changeText(screen.getByPlaceholderText(/password/i), "Password123!");
+      await fireEvent.press(screen.getByRole("button", { name: /log in/i }));
+      await flush();
+
+      // Erwartung
+      expect(router).toHavePathname("/onboarding");
+      expect(screen.getByText("Screen:onboarding")).toBeTruthy();
+      expect(useStore.getState().needsOnboarding).toBe(true);
     });
 
     // Deckt ab: Logout über den echten Einstellungs-Screen führt per Guard zu /auth/login
@@ -396,11 +473,11 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect(useStore.getState().isAuthenticated).toBe(false);
     });
 
-    // Deckt ab: Onboarding abschließen über den echten Onboarding-Screen führt per Guard zu /auth/login
-    // Ablauf: frisch auf /onboarding (echter Screen, eine Folie), "Let's go" drücken, Pfad /auth/login
-    it("Onboarding fertig führt zu /auth/login", async () => {
+    // Deckt ab: Onboarding abschließen über den echten Onboarding-Screen speichert am Konto und führt per Guard zu /home
+    // Ablauf: neues Konto auf /onboarding (echter Screen, eine Folie), "Let's go" drücken, POST /me/onboarding, Pfad /home
+    it("Onboarding fertig führt zu /home", async () => {
       // Vorbereitung
-      setStatus(FRESH);
+      setStatus(NEW_ACCOUNT);
       const router = await renderAt("/onboarding", { real: ["onboarding"] });
 
       // Aktion
@@ -408,9 +485,23 @@ describe("Root-Layout mit Stack.Protected", () => {
       await flush();
 
       // Erwartung
+      expect(mockApiRequest).toHaveBeenCalledWith("/me/onboarding", { method: "POST", body: "{}" });
+      expect(router).toHavePathname("/home");
+      expect(useStore.getState().needsOnboarding).toBe(false);
+      expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
+    });
+
+    // Deckt ab: Logout mit offenem Onboarding: der nächste Nutzer am Gerät sieht den Login, nicht das Onboarding
+    // Ablauf: neues Konto auf /onboarding, clearLocalSession, Pfad /auth/login, needsOnboarding zurückgesetzt
+    it("clearLocalSession im Onboarding führt zu /auth/login", async () => {
+      setStatus(NEW_ACCOUNT);
+      const router = await renderAt("/onboarding");
+
+      await act(async () => clearLocalSession());
+      await flush();
+
       expect(router).toHavePathname("/auth/login");
-      expect(useStore.getState().hasCompletedOnboarding).toBe(true);
-      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+      expect(useStore.getState().needsOnboarding).toBe(false);
     });
 
     // Deckt ab: Logout per clearLocalSession (jeder Logout-Weg, auch 401) leitet von jeder geschützten Route um

@@ -37,7 +37,7 @@ const logger = (config) => (set, get, api) => config(
 );
 
 // Startzustand aller Kontodaten, damit ein anderes Konto am selben Gerät leer startet.
-// Geräteeinstellungen bleiben erhalten: Onboarding-Status, Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
+// Geräteeinstellungen bleiben erhalten: Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
 // Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
 export const getAccountResetState = (state) => ({
   trackError: null,
@@ -58,16 +58,19 @@ const useStore = create(
 
         // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
         // (eingeloggt ohne Daten) wird gerendert oder gespeichert. Aufruf nur über clearLocalSession().
-        logout: () => set((state) => ({ ...getAccountResetState(state), isAuthenticated: false })),
+        logout: () =>
+          set((state) => ({ ...getAccountResetState(state), isAuthenticated: false, needsOnboarding: false })),
       }),
       {
         name: 'lifepoints-storage',
         storage: createJSONStorage(() => AsyncStorage),
         // Version 1: Journal, laufende Tasks, Quests und eigene Posts liegen auf dem Server, nicht mehr im Store.
+        // Version 2: Onboarding-Status pro Gerät (hasCompletedOnboarding) ersetzt durch needsOnboarding am Konto.
         // Gespeicherte Stände älterer App-Versionen verlieren diese Felder beim Laden.
-        version: 1,
+        version: 2,
         migrate: (persistedState) => {
           const {
+            hasCompletedOnboarding,
             activities,
             activeTaskIds,
             completedTaskIds,
@@ -89,7 +92,7 @@ const useStore = create(
         },
         partialize: (state) => ({
           profile: state.profile,
-          hasCompletedOnboarding: state.hasCompletedOnboarding,
+          needsOnboarding: state.needsOnboarding,
           isAuthenticated: state.isAuthenticated,
           showInstaTrackingModal: state.showInstaTrackingModal
         }),

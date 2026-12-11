@@ -12,8 +12,9 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
 
 ## Architecture & reference patterns
-- Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `onboarding.jsx`, `index.jsx` and `+not-found.jsx` redirect to `/home`; both sit in the logged-in guard, so logged-out users land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and the auth/onboarding guards with `Stack.Protected`.
-  - Every route file must sit in exactly one `Stack.Protected` guard; the first screen of a guard is the redirect target and must not have its own navigator (wrong web URL otherwise). Screens set status only (`login()`, `clearLocalSession()`, `setHasCompletedOnboarding`), they never navigate after it.
+- Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `index.jsx` and `+not-found.jsx` redirect to `/home`; both sit in the logged-in guard, so logged-out users and new accounts land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and three guards with `Stack.Protected`: app (`isAuthenticated && !needsOnboarding`), onboarding (`isAuthenticated && needsOnboarding`), auth (`!isAuthenticated`, `auth/login` first).
+  - Every route file must sit in exactly one `Stack.Protected` guard; the first screen of a guard is the redirect target and must not have its own navigator (wrong web URL otherwise). Screens set status only (`startLocalSession(user)`, `clearLocalSession()`, `setNeedsOnboarding`), they never navigate after it.
+  - Onboarding belongs to the account, not the device: shown once after the first login of a new account (`user.onboardingCompletedAt === null` from better-auth, mapped in `startLocalSession`, `src/api/client/session.js`; also on the start-up session check). The onboarding screen saves via `useCompleteOnboarding` (`POST /me/onboarding`) and sets `needsOnboarding` false without waiting. Auth screens never depend on onboarding, so email links (reset, verification) work on any device.
   - Guard tests: `__tests__/navigation/protectedRoutes.test.jsx` (`renderRouter` on the real layout; needs `jest.unmock("expo-router")` and an awaited render with RNTL 14).
 - HTTP: `apiRequest(endpoint, options)` in `src/api/client/api.js`; base URL in `src/api/client/config.js`.
 - Server state per domain in `src/api/<domain>/`:
@@ -21,6 +22,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
   - query hook: `src/api/tasks/useTasks.js`; mutation hook: `src/api/profile/useUpdateProfile.js`
   - DTO → app shape: `src/api/tasks/tasksMappers.js` (+ `tasksMappers.test.js`)
 - Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
+- Login/session start: always `startLocalSession(user)` with the better-auth user (`src/api/client/session.js`), never `login()` directly.
 - Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; device settings stay), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
 - Task track/complete: `src/hooks/useTaskActions.js` (updates the `runsKeys.active` cache right away, then `POST /runs`; only UUID tasks, `isServerId`). `useStartRun` writes the run id into that cache entry instead of refetching; a completion while the start is pending waits for it (`src/api/runs/runsSync.js`, reset in `clearLocalSession`). A failed start sets the store's `trackError` (`TrackErrorNotice` in the tasks screen). Active tasks, journal and task history are server state (`src/api/runs/useRuns.js`), not store state.
@@ -56,6 +58,6 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - `jest.globalSetup.js` pins `TZ=Europe/Berlin`; expected times in tests are Berlin local time.
 - New i18n namespace: create it for both `de` and `en` and register it in `src/utils/i18n.js`.
 - Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls; build the Today entry of a tracked task via `normalizeTask` (`src/utils/taskHelpers.js`).
-- Components that call `GET /me` must not render on logged-out screens (onboarding, auth): the request can only fail there (401, error logs). Example: `ToolbarLp` only on the main tabs.
+- Components that call `GET /me` must not render on logged-out screens (auth): the request can only fail there (401, error logs). Example: `ToolbarLp` only on the main tabs.
 - Follow-up steps after a mutation that must survive navigation (e.g. task detail → `router.replace`) go on the `mutateAsync` promise or into the `useMutation` options, never into `mutate(vars, { onSuccess, onError })`: TanStack skips those callbacks once the screen has unmounted.
 - Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.

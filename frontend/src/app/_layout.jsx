@@ -11,7 +11,7 @@ import { StatusBar } from "expo-status-bar";
 
 import { authClient } from "@/api/client/authClient";
 import { queryClient } from "@/api/client/queryClient";
-import { clearLocalSession } from "@/api/client/session";
+import { clearLocalSession, startLocalSession } from "@/api/client/session";
 import { ErrorFallback } from "@/components/ErrorFallback";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useStoreHydrated } from "@/hooks/useStoreHydrated";
@@ -82,7 +82,7 @@ if (typeof window !== "undefined") {
 }
 
 export default function RootLayout() {
-  const hasCompletedOnboarding = useStore((state) => state.hasCompletedOnboarding);
+  const needsOnboarding = useStore((state) => state.needsOnboarding);
   const isAuthenticated = useStore((state) => state.isAuthenticated);
 
   const hasHydrated = useStoreHydrated();
@@ -94,7 +94,7 @@ export default function RootLayout() {
   });
 
   // Bereit erst, wenn Fonts geladen UND Login-/Onboarding-Status aus AsyncStorage gelesen sind.
-  // Sonst wählen die Guards mit den Standardwerten und schicken Eingeloggte ins Onboarding.
+  // Sonst wählen die Guards mit den Standardwerten und schicken Eingeloggte zum Login.
   const isReady = (loaded || !!error) && hasHydrated;
 
   useEffect(() => {
@@ -128,8 +128,9 @@ export default function RootLayout() {
         const { data, error } = await authClient.getSession();
         // Serverfehler (z. B. 500) sind kein Logout: Status behalten, nur eine fehlende Session meldet ab
         if (error) return;
+        // Gleicht auch den Onboarding-Status mit dem Konto ab (z. B. auf einem anderen Gerät erledigt)
         if (data?.user?.emailVerified) {
-          useStore.getState().login();
+          startLocalSession(data.user);
         } else {
           clearLocalSession();
         }
@@ -165,11 +166,11 @@ export default function RootLayout() {
                 Jede Route unter src/app/ muss in genau einem Guard stehen. Die Reihenfolge ist wichtig:
                 Der erste Screen jedes Guards ist das Ziel der Umleitung und darf keinen eigenen Navigator haben,
                 sonst steht im Web eine falsche URL in der Adresszeile (z. B. /auth/email-verification). */}
-            <Stack.Protected guard={isAuthenticated}>
+            <Stack.Protected guard={isAuthenticated && !needsOnboarding}>
               {/* index leitet per Redirect nach /home */}
               <Stack.Screen name="index" />
-              {/* Unbekannte URLs: +not-found leitet Eingeloggte nach /home. Ausgeloggte sperrt dieser Guard,
-                  Expo Router springt dann wie bei / auf das Ziel ihres Guards (Login bzw. Onboarding). */}
+              {/* Unbekannte URLs: +not-found leitet Eingeloggte nach /home. Ausgeloggte und neue Konten sperrt dieser
+                  Guard, Expo Router springt dann wie bei / auf das Ziel ihres Guards (Login bzw. Onboarding). */}
               <Stack.Screen name="+not-found" />
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="post/create" />
@@ -187,16 +188,19 @@ export default function RootLayout() {
               />
             </Stack.Protected>
 
-            <Stack.Protected guard={!isAuthenticated && hasCompletedOnboarding}>
+            {/* Neues Konto nach dem ersten Login: einmal das Onboarding, danach Home (Status am Konto, nicht am Gerät) */}
+            <Stack.Protected guard={isAuthenticated && needsOnboarding}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
+
+            {/* Ausgeloggt: alle Auth-Screens, unabhängig vom Gerät. Links aus E-Mails (Passwort zurücksetzen,
+                E-Mail bestätigen → Login) funktionieren so überall. Login steht vorne: Ziel der Umleitung. */}
+            <Stack.Protected guard={!isAuthenticated}>
               <Stack.Screen name="auth/login" />
               <Stack.Screen name="auth/register" />
               <Stack.Screen name="auth/email-verification" />
               <Stack.Screen name="auth/forgot-password" />
               <Stack.Screen name="auth/reset-password" />
-            </Stack.Protected>
-
-            <Stack.Protected guard={!isAuthenticated && !hasCompletedOnboarding}>
-              <Stack.Screen name="onboarding" />
             </Stack.Protected>
           </Stack>
         </QueryClientProvider>

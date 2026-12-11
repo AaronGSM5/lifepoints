@@ -2,6 +2,7 @@
 import { toUserSummary } from "./dto.js";
 import {
   applyAvatar,
+  completeOnboarding,
   follow,
   followCounts,
   followedAmong,
@@ -27,6 +28,7 @@ export default {
   updateProfile,
   setAvatarMedia,
   applyAvatar,
+  completeOnboarding,
   follow,
   unfollow,
   followCounts,
