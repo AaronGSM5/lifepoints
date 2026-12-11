@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 
 import { authClient, authErrorKey } from "@/api/client/authClient";
 import ResetPasswordScreen from "@/app/auth/reset-password";
+import useStore from "@/store/useStore";
 
 const setup = async () => {
   const utils = await render(<ResetPasswordScreen />);
@@ -25,6 +26,8 @@ describe("ResetPasswordScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useLocalSearchParams.mockReturnValue({ token: "valid-token" });
+    // Frisches Gerät: Onboarding nie abgeschlossen (Reset-Link aus der Mail auf einem anderen Gerät)
+    useStore.setState({ hasCompletedOnboarding: false });
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -49,6 +52,34 @@ describe("ResetPasswordScreen", () => {
 
     await fireEvent.press(utils.getByRole("button", { name: /back to login/i }));
     expect(router.replace).toHaveBeenCalledWith("/auth/login");
+  });
+
+  // Ticket osC1u9UE: Wer sein Passwort zurücksetzt, hat ein Konto, also kein Onboarding mehr danach
+  it("should mark the onboarding as completed after a successful reset", async () => {
+    const utils = await setup();
+    await fillAndSubmit(utils);
+
+    expect(await utils.findByText("You can now log in with your new password.")).toBeTruthy();
+    expect(useStore.getState().hasCompletedOnboarding).toBe(true);
+  });
+
+  // Ticket osC1u9UE: Nur ein erfolgreicher Reset überspringt das Onboarding, ein abgelehnter Link nicht
+  it.each([
+    [
+      "rejected token",
+      () =>
+        authClient.resetPassword.mockResolvedValueOnce({ data: null, error: { code: "INVALID_TOKEN", status: 400 } })
+    ],
+    ["other error", () => authClient.resetPassword.mockResolvedValueOnce({ data: null, error: { status: 429 } })],
+    ["network error", () => authClient.resetPassword.mockRejectedValueOnce(new Error("Network Error"))]
+  ])("should keep the onboarding open after a failed reset (%s)", async (_label, arrange) => {
+    arrange();
+    const utils = await setup();
+    await fillAndSubmit(utils);
+
+    expect(await utils.findByRole("button", { name: /save password/i })).toBeTruthy();
+    expect(utils.queryByText("You can now log in with your new password.")).toBeNull();
+    expect(useStore.getState().hasCompletedOnboarding).toBe(false);
   });
 
   it("should switch to the invalid-link state if the backend rejects the token", async () => {

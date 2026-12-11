@@ -187,16 +187,21 @@ export default function RootLayout() {
               />
             </Stack.Protected>
 
-            <Stack.Protected guard={!isAuthenticated && hasCompletedOnboarding}>
+            {/* Frisch (Onboarding nicht erledigt): Onboarding ist das Ziel der Umleitung, z. B. für / und /home.
+                Dieser Guard muss vor dem Auth-Guard stehen, sonst landen Frische auf dem Login. */}
+            <Stack.Protected guard={!isAuthenticated && !hasCompletedOnboarding}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
+
+            {/* Auth-Screens für alle Ausgeloggten, auch vor dem Onboarding: Links aus E-Mails (Passwort zurücksetzen,
+                E-Mail bestätigen → Login) müssen auf jedem Gerät funktionieren, sonst geht z. B. der Reset-Token verloren.
+                Das Onboarding bestimmt nur, wo Frische ohne Ziel landen; es sperrt keinen Auth-Screen. */}
+            <Stack.Protected guard={!isAuthenticated}>
               <Stack.Screen name="auth/login" />
               <Stack.Screen name="auth/register" />
               <Stack.Screen name="auth/email-verification" />
               <Stack.Screen name="auth/forgot-password" />
               <Stack.Screen name="auth/reset-password" />
-            </Stack.Protected>
-
-            <Stack.Protected guard={!isAuthenticated && !hasCompletedOnboarding}>
-              <Stack.Screen name="onboarding" />
             </Stack.Protected>
           </Stack>
         </QueryClientProvider>

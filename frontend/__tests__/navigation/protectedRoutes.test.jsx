@@ -222,15 +222,38 @@ describe("Root-Layout mit Stack.Protected", () => {
 
   // Ticket: Akzeptanzkriterium "frisch (leerer Speicher): /, /home → Onboarding"
   describe("frisch, Onboarding nicht erledigt", () => {
-    // Deckt ab: Ohne Login und ohne Onboarding führt jede URL ins Onboarding unter /onboarding
+    // Deckt ab: Ohne Login und ohne Onboarding führen Startseite und geschützte Routen ins Onboarding unter /onboarding
     // Ablauf: Status frisch, Start auf der URL, Pfad /onboarding, nur das Onboarding wurde je gerendert
-    it.each(["/", "/home", "/auth/login", "/auth/register", "/setting"])("%s landet auf /onboarding", async (url) => {
+    it.each(["/", "/home", "/setting", "/journal"])("%s landet auf /onboarding", async (url) => {
       setStatus(FRESH);
       const router = await renderAt(url);
 
       expect(router).toHavePathname("/onboarding");
       expect(screen.getByText("Screen:onboarding")).toBeTruthy();
       expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+    });
+
+    // Deckt ab: Ticket osC1u9UE "Links aus E-Mails funktionieren auch vor dem Onboarding": jeder Auth-Screen ist
+    // für Frische direkt erreichbar (Bestätigungslink → /auth/login, Reset-Link → /auth/reset-password)
+    // Ablauf: für jede Datei unter src/app/auth/ deren URL frisch aufrufen, Pfad bleibt, nur dieser Screen wurde gerendert
+    it.each(AUTH_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist erreichbar", async (file, url) => {
+      setStatus(FRESH);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname(url);
+      expect(screen.getByText(`Screen:${file}`)).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual([file]);
+    });
+
+    // Deckt ab: Ticket osC1u9UE "Frisch: /auth/reset-password?token=x zeigt den Reset-Screen mit Token"
+    // Ablauf: frisch /auth/reset-password?token=<wert> aufrufen, Pfad und Token bleiben, Onboarding nie gerendert
+    it.each(["x", "abc123"])("/auth/reset-password?token=%s bleibt mit Token", async (token) => {
+      setStatus(FRESH);
+      const router = await renderAt(`/auth/reset-password?token=${token}`);
+
+      expect(router).toHavePathname("/auth/reset-password");
+      expect(router.getSearchParams()).toEqual(expect.objectContaining({ token }));
+      expect(renderedScreens).not.toContain("onboarding");
     });
   });
 
@@ -411,6 +434,50 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect(router).toHavePathname("/auth/login");
       expect(useStore.getState().hasCompletedOnboarding).toBe(true);
       expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+    });
+
+    // Deckt ab: Ticket osC1u9UE "Nach erfolgreichem Reset: Onboarding erledigt, weiter zum Login"
+    // Ablauf: frisch auf /auth/reset-password?token=x (echter Screen), Passwort speichern, "Back to login",
+    // Pfad /auth/login, Onboarding gilt als erledigt und wurde nie gerendert
+    it("Reset auf frischem Gerät führt zu /auth/login ohne Onboarding", async () => {
+      // Vorbereitung
+      setStatus(FRESH);
+      const router = await renderAt("/auth/reset-password?token=x", { real: ["auth/reset-password"] });
+
+      // Aktion
+      const [password, repeat] = screen.getAllByPlaceholderText(/password/i);
+      await fireEvent.changeText(password, "Password123!");
+      await fireEvent.changeText(repeat, "Password123!");
+      await fireEvent.press(screen.getByRole("button", { name: /save password/i }));
+      await flush();
+      await fireEvent.press(screen.getByRole("button", { name: /back to login/i }));
+      await flush();
+
+      // Erwartung
+      expect(authClient.resetPassword).toHaveBeenCalledWith({ newPassword: "Password123!", token: "x" });
+      expect(useStore.getState().hasCompletedOnboarding).toBe(true);
+      expect(router).toHavePathname("/auth/login");
+      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+      expect(renderedScreens).not.toContain("onboarding");
+    });
+
+    // Deckt ab: Ticket osC1u9UE Bestätigungslink auf frischem Gerät: Login direkt, danach Home statt Onboarding
+    // Ablauf: frisch auf /auth/login (echter Screen), einloggen, Pfad /home, Onboarding nie gerendert und erledigt
+    it("Login auf frischem Gerät führt zu /home ohne Onboarding", async () => {
+      // Vorbereitung
+      setStatus(FRESH);
+      const router = await renderAt("/auth/login", { real: ["auth/login"] });
+
+      // Aktion
+      await fireEvent.changeText(screen.getByPlaceholderText(/mail/i), "test@test.test");
+      await fireEvent.changeText(screen.getByPlaceholderText(/password/i), "Password123!");
+      await fireEvent.press(screen.getByRole("button", { name: /log in/i }));
+      await flush();
+
+      // Erwartung
+      expect(router).toHavePathname("/home");
+      expect(useStore.getState().hasCompletedOnboarding).toBe(true);
+      expect(renderedScreens).not.toContain("onboarding");
     });
 
     // Deckt ab: Logout per clearLocalSession (jeder Logout-Weg, auch 401) leitet von jeder geschützten Route um

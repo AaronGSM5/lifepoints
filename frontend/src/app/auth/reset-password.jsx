@@ -14,6 +14,7 @@ import AppText from "@/components/ui/AppText";
 import BaseCard from "@/components/ui/BaseCard";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import useStore from "@/store/useStore";
 
 // Ziel des Links aus der Passwort-Mail: das Backend leitet mit ?token=… hierher weiter
 export default function ResetPasswordScreen() {
@@ -28,6 +29,7 @@ export default function ResetPasswordScreen() {
   const [submitError, setSubmitError] = useState(null);
   const [isTokenRejected, setIsTokenRejected] = useState(false);
   const [isDone, setIsDone] = useState(false);
+  const completeOnboarding = useStore((state) => state.setHasCompletedOnboarding);
 
   const handlePasswordChange = useCallback((text) => {
     setPasswordInput(text);
@@ -60,6 +62,9 @@ export default function ResetPasswordScreen() {
         setSubmitError(t(authErrorKey(error)));
         return;
       }
+      // Wer sein Passwort zurücksetzt, hat schon ein Konto: kein Onboarding mehr, auch auf einem frischen Gerät.
+      // Erst nach Erfolg setzen, damit ein abgelaufener Link das Onboarding nicht überspringt.
+      completeOnboarding(true);
       setIsDone(true);
     } catch (error) {
       console.error("Passwort zurücksetzen fehlgeschlagen:", error);
@@ -67,7 +72,7 @@ export default function ResetPasswordScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [passwordInput, token, t]);
+  }, [passwordInput, token, t, completeOnboarding]);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
