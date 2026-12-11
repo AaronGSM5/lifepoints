@@ -76,8 +76,12 @@ const toUrl = (file) => {
 
 const isAuthScreen = (file) => file.startsWith("auth/");
 const isOnboardingScreen = (file) => file === "onboarding";
+// Ticket 263: der Link aus der Passwort-Mail ist mit und ohne Login erreichbar (eigener Guard am Ende)
+const RESET_SCREEN = "auth/reset-password";
 const PROTECTED_SCREENS = SCREEN_FILES.filter((f) => !isAuthScreen(f) && !isOnboardingScreen(f) && f !== "index");
 const AUTH_SCREENS = SCREEN_FILES.filter(isAuthScreen);
+// Nur für Ausgeloggte: alle Auth-Screens außer dem Reset-Screen
+const LOGGED_OUT_ONLY_SCREENS = AUTH_SCREENS.filter((f) => f !== RESET_SCREEN);
 
 // Mount-Protokoll: jeder Platzhalter trägt sich beim Rendern ein. So fällt auch ein Screen auf,
 // der nur kurz vor der Umleitung gerendert wurde (Fehlerbild des alten Türsteher-Effects).
@@ -154,9 +158,9 @@ describe("Root-Layout mit Stack.Protected", () => {
 
   // Ticket: Akzeptanzkriterium "eingeloggt: /, /auth/login, /onboarding → Home (/home)"
   describe("eingeloggt", () => {
-    // Deckt ab: Eingeloggte sehen Startseite, Login, Onboarding und Reset-Link nie, sondern landen auf Home
+    // Deckt ab: Eingeloggte sehen Startseite, Login, Register und Onboarding nie, sondern landen auf Home
     // Ablauf: Status eingeloggt, Start auf der jeweiligen URL, Pfad /home, nur der Home-Screen wurde je gerendert
-    it.each(["/", "/auth/login", "/onboarding", "/auth/register", "/auth/reset-password?token=x"])(
+    it.each(["/", "/auth/login", "/onboarding", "/auth/register"])(
       "%s landet auf /home",
       async (url) => {
         setStatus(LOGGED_IN);
@@ -168,9 +172,9 @@ describe("Root-Layout mit Stack.Protected", () => {
       }
     );
 
-    // Deckt ab: Jeder Auth-Screen ist für Eingeloggte gesperrt (Guard für alle 5 Dateien unter auth/)
-    // Ablauf: für jede Datei unter src/app/auth/ deren URL aufrufen, Ergebnis /home, der Auth-Screen wurde nie gerendert
-    it.each(AUTH_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist gesperrt", async (file, url) => {
+    // Deckt ab: Jeder Auth-Screen außer dem Reset-Link ist für Eingeloggte gesperrt
+    // Ablauf: für jede Datei unter src/app/auth/ (ohne reset-password) deren URL aufrufen, Ergebnis /home, Screen nie gerendert
+    it.each(LOGGED_OUT_ONLY_SCREENS.map((file) => [file, toUrl(file)]))("%s (%s) ist gesperrt", async (file, url) => {
       setStatus(LOGGED_IN);
       const router = await renderAt(url);
 
@@ -254,9 +258,9 @@ describe("Root-Layout mit Stack.Protected", () => {
 
   // Ticket osC1u9UE: Onboarding nur für neue Konten nach dem ersten Login
   describe("neues Konto, Onboarding offen", () => {
-    // Deckt ab: Eingeloggt mit offenem Onboarding führt jede URL (App, Auth, Reset-Link) ins Onboarding unter /onboarding
+    // Deckt ab: Eingeloggt mit offenem Onboarding führt jede URL (App, Auth) ins Onboarding unter /onboarding
     // Ablauf: Status neues Konto, Start auf der URL, Pfad /onboarding, nur das Onboarding wurde je gerendert
-    it.each(["/", "/home", "/setting", "/journal", "/auth/login", "/auth/reset-password?token=x"])(
+    it.each(["/", "/home", "/setting", "/journal", "/auth/login"])(
       "%s landet auf /onboarding",
       async (url) => {
         setStatus(NEW_ACCOUNT);
@@ -267,6 +271,71 @@ describe("Root-Layout mit Stack.Protected", () => {
         expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
       }
     );
+  });
+
+  // Ticket 263: Link aus der Passwort-Mail funktioniert auch, wenn man noch eingeloggt ist
+  describe("Reset-Link in jedem Status", () => {
+    // Deckt ab: Akzeptanzkriterien "eingeloggt: Reset-Screen mit erhaltenem Token, keine Umleitung" und "ausgeloggt wie bisher"
+    // Ablauf: Status setzen, /auth/reset-password?token=abc aufrufen, Pfad und Token bleiben, nur der Reset-Screen wurde gerendert
+    it.each([
+      ["eingeloggt", LOGGED_IN],
+      ["neues Konto", NEW_ACCOUNT],
+      ["ausgeloggt", LOGGED_OUT]
+    ])("%s: /auth/reset-password?token=abc zeigt den Reset-Screen", async (_label, status) => {
+      setStatus(status);
+      const router = await renderAt("/auth/reset-password?token=abc");
+
+      expect(router).toHavePathname("/auth/reset-password");
+      expect(router.getSearchParams()).toEqual(expect.objectContaining({ token: "abc" }));
+      expect(screen.getByText(`Screen:${RESET_SCREEN}`)).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual([RESET_SCREEN]);
+    });
+
+    // Deckt ab: Akzeptanzkriterium "nach erfolgreichem Reset im eingeloggten Zustand ist die lokale Session verworfen,
+    // die App zeigt den Login"; der Reset-Screen bleibt dabei stehen und zeigt den Erfolg
+    // Ablauf: eingeloggt auf dem echten Reset-Screen, Passwort setzen, signOut + ausgeloggt, Erfolg sichtbar,
+    // "Back to login" führt zu /auth/login
+    it("erfolgreicher Reset im eingeloggten Zustand meldet ab und führt zum Login", async () => {
+      // Vorbereitung
+      setStatus(LOGGED_IN);
+      const router = await renderAt("/auth/reset-password?token=abc", { real: [RESET_SCREEN] });
+      const [passwordInput, repeatInput] = screen.getAllByPlaceholderText(/password/i);
+
+      // Aktion
+      await fireEvent.changeText(passwordInput, "Password123!");
+      await fireEvent.changeText(repeatInput, "Password123!");
+      await fireEvent.press(screen.getByRole("button", { name: /save password/i }));
+      await flush();
+
+      // Erwartung: abgemeldet, Screen bleibt mit Erfolgsmeldung
+      expect(authClient.resetPassword).toHaveBeenCalledWith({ newPassword: "Password123!", token: "abc" });
+      expect(authClient.signOut).toHaveBeenCalled();
+      expect(useStore.getState().isAuthenticated).toBe(false);
+      expect(router).toHavePathname("/auth/reset-password");
+      expect(screen.getByText("You can now log in with your new password.")).toBeTruthy();
+
+      // Aktion: zurück zum Login
+      await fireEvent.press(screen.getByRole("button", { name: /back to login/i }));
+      await flush();
+
+      expect(router).toHavePathname("/auth/login");
+      expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+    });
+
+    // Deckt ab: Der Reset-Screen wird nie Ziel einer Umleitung (Gruppe steht am Ende), auch nicht beim Logout
+    // Ablauf: Status setzen, Start auf / bzw. /home, Reset-Screen nie gerendert
+    it.each([
+      ["eingeloggt", LOGGED_IN, "/", "/home"],
+      ["ausgeloggt", LOGGED_OUT, "/", "/auth/login"],
+      ["neues Konto", NEW_ACCOUNT, "/", "/onboarding"],
+      ["ausgeloggt", LOGGED_OUT, "/home", "/auth/login"]
+    ])("%s: %s führt nicht auf den Reset-Screen", async (_label, status, url, target) => {
+      setStatus(status);
+      const router = await renderAt(url);
+
+      expect(router).toHavePathname(target);
+      expect(renderedScreens).not.toContain(RESET_SCREEN);
+    });
   });
 
   // Ticket 249: Unbekannte URLs zeigen nie Expo Routers "Unmatched Route", sondern landen wie "/" beim Guard-Ziel
