@@ -21,8 +21,7 @@ export const useProfileView = () => {
       username: pick("username"),
       avatar: pick("avatar"),
       description: pick("description"),
-      activeFrame: localProfile?.activeFrame,
-      activeStatusBadge: localProfile?.activeStatusBadge
+      activeFrame: localProfile?.activeFrame
     };
   }, [apiProfile, localProfile]);
 

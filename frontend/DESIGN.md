@@ -189,7 +189,7 @@ Disabled: `border` fill, `textMuted` text, 70 % opacity. Icon-only buttons need 
 | `Avatar` | Circle on `surface`, sizes `small` 36, `medium` 40, `big` 120; initials in `accent` |
 | `AppSkeleton` | Pulsing placeholder (`Duration.pulse`), static with Reduce Motion |
 
-Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `AnimatedLpReward`, `StatusBadge`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
+Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `AnimatedLpReward`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
 
 ## 9. Global elements
 

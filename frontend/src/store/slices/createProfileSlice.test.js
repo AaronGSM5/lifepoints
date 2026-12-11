@@ -122,11 +122,6 @@ describe("createProfileSlice", () => {
       expect(store.getState().profile.activeFrame).toBe("frame_fire");
     });
 
-    it("should set the active status badge", () => {
-      store.getState().setActiveStatusBadge("badge_vip");
-      expect(store.getState().profile.activeStatusBadge).toBe("badge_vip");
-    });
-
     it("should add a friend to the friends list and prevent duplicate entries", () => {
       store.getState().addFriend("user_123");
       expect(store.getState().profile.friends).toEqual(["user_123"]);

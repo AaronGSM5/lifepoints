@@ -12,10 +12,9 @@ import { Icon } from "../icons/Icon";
 import AppText from "../ui/AppText";
 import Avatar from "../ui/Avatar";
 import LpPoints from "../ui/LpPoints";
-import StatusBadge from "../ui/StatusBadge";
 
 const FeedItemHeader = memo(
-  ({ id, username, avatar, avatarName, badge, taskName, taskPoints, onPress, onTaskPress }) => {
+  ({ id, username, avatar, avatarName, taskName, taskPoints, onPress, onTaskPress }) => {
     const MyTheme = useAppTheme();
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
     return (
@@ -26,14 +25,7 @@ const FeedItemHeader = memo(
               <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
                 <Avatar source={avatar} name={avatarName} />
               </Animated.View>
-              {badge ? (
-                <View style={styles.badge}>
-                  <AppText bold>{username}</AppText>
-                  <StatusBadge id={badge} />
-                </View>
-              ) : (
-                <AppText bold>{username}</AppText>
-              )}
+              <AppText bold>{username}</AppText>
             </View>
           </AppPressable>
         </View>
@@ -89,11 +81,6 @@ const getStyles = (theme) =>
       backgroundColor: addOpacity(theme.accent, 0.6),
       justifyContent: "center",
       alignItems: "center"
-    },
-    badge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: Spacing.xs
     },
     taskRow: {
       flexDirection: "row",
