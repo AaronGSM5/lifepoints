@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 
@@ -58,28 +58,25 @@ export default function EditProfileScreen() {
     [profileData]
   );
 
-  const [formData, setFormData] = useState(initialData);
+  // Nur die Felder, die die Person angefasst hat. Alle anderen Werte kommen immer aktuell aus profileData:
+  // So bleibt getippter Text stehen, wenn GET /me nachlädt (z. B. nach einem neuen Profilbild).
+  const [edits, setEdits] = useState({});
+  const formData = useMemo(() => ({ ...initialData, ...edits }), [initialData, edits]);
   // Neu gewähltes Bild aus dem ImagePicker ({ uri, mimeType, fileSize }); wird erst beim Speichern hochgeladen
   const [avatarImage, setAvatarImage] = useState(null);
   // { field: "username" | null, message }
   const [saveError, setSaveError] = useState(null);
   const [avatarError, setAvatarError] = useState(null);
 
-  useEffect(() => {
-    if (profileData) {
-      setFormData(initialData);
-    }
-  }, [profileData, initialData]);
-
   const hasChanges = useMemo(
-    () => avatarImage !== null || JSON.stringify(formData) !== JSON.stringify(initialData),
-    [avatarImage, formData, initialData]
+    () => avatarImage !== null || Object.keys(edits).some((field) => edits[field] !== initialData[field]),
+    [avatarImage, edits, initialData]
   );
 
   // Eingabe ändert sich: alte Fehlermeldung zum Speichern passt nicht mehr
   const updateField = useCallback((field, value) => {
     setSaveError(null);
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setEdits((prev) => ({ ...prev, [field]: value }));
   }, []);
 
   // Neues Profilbild hochladen, dann PATCH /me; den Store gleicht useSyncProfile mit der Antwort ab.

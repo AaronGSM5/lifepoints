@@ -10,8 +10,9 @@ jest.mock("@/api/profile/useUpdateProfile", () => ({
   useUpdateProfile: () => ({ mutateAsync: mockUpdateProfile, isPending: false })
 }));
 
-// Stabile Referenz wie bei useMemo im echten Hook, sonst setzt der Screen das Formular bei jedem Render zurück
-const mockProfile = { name: "Anna", username: "anna", description: "Hallo", avatar: null };
+const INITIAL_PROFILE = { name: "Anna", username: "anna", description: "Hallo", avatar: null };
+// Austauschbar, damit ein Test neue Profildaten vom Server nachstellen kann (z. B. GET /me nach einem Profilbild)
+let mockProfile = INITIAL_PROFILE;
 jest.mock("@/hooks/useProfileView", () => ({
   useProfileView: () => ({ data: mockProfile, isLoading: false })
 }));
@@ -33,6 +34,7 @@ describe("EditProfileScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUpdateProfile.mockReset();
+    mockProfile = INITIAL_PROFILE;
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -104,6 +106,50 @@ describe("EditProfileScreen", () => {
 
     await fireEvent.changeText(screen.getByDisplayValue("bob"), "bob2");
     expect(screen.queryByText("This username is already taken.")).toBeNull();
+  });
+
+  describe("new profile data from the server", () => {
+    it("keeps typed, unsaved text", async () => {
+      const { rerender } = await render(<EditProfileScreen />);
+      await fireEvent.changeText(screen.getByDisplayValue("Hallo"), "Neue Bio");
+
+      mockProfile = { ...INITIAL_PROFILE, avatar: "https://cdn.example/avatar.webp" };
+      await rerender(<EditProfileScreen />);
+
+      expect(screen.getByDisplayValue("Neue Bio")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    });
+
+    it("shows the new values when nothing was changed", async () => {
+      const { rerender } = await render(<EditProfileScreen />);
+
+      mockProfile = { ...INITIAL_PROFILE, name: "Anna B.", description: "Neu vom Server" };
+      await rerender(<EditProfileScreen />);
+
+      expect(screen.getByDisplayValue("Anna B.")).toBeTruthy();
+      expect(screen.getByDisplayValue("Neu vom Server")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    });
+
+    it("updates untouched fields and keeps edited ones", async () => {
+      mockUpdateProfile.mockResolvedValueOnce({});
+      const { rerender } = await render(<EditProfileScreen />);
+      await fireEvent.changeText(screen.getByDisplayValue("Hallo"), "Neue Bio");
+
+      mockProfile = { ...INITIAL_PROFILE, name: "Anna B." };
+      await rerender(<EditProfileScreen />);
+
+      expect(screen.getByDisplayValue("Anna B.")).toBeTruthy();
+      expect(screen.getByDisplayValue("Neue Bio")).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+      expect(mockUpdateProfile).toHaveBeenCalledWith({
+        name: "Anna B.",
+        username: "anna",
+        description: "Neue Bio",
+        avatarImage: null
+      });
+    });
   });
 
   it("shows a denied photo permission inline", async () => {
