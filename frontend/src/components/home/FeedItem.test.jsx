@@ -58,10 +58,11 @@ describe("FeedItem", () => {
       expect(router.push).not.toHaveBeenCalled();
     });
 
-    it("does not announce the own name in the header as a button", async () => {
+    it("announces the own name in the header as plain text, neither as a button nor as disabled", async () => {
       await render(<FeedItem {...post} />);
 
       expect(screen.queryByRole("button", { name: "mira.lp" })).toBeNull();
+      expect(screen.getByLabelText("mira.lp")).toBeEnabled();
     });
 
     it("opens the profile of another user from the header and from the caption", async () => {
