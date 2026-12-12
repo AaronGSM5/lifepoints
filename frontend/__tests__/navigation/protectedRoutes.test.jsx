@@ -444,6 +444,78 @@ describe("Root-Layout mit Stack.Protected", () => {
 
       expect(router).toHavePathname("/auth/login");
       expect(useStore.getState().isAuthenticated).toBe(false);
+      // Ticket g7x4JzFV: Home wird nie gerendert, auch nicht kurz vor der Umleitung
+      expect([...new Set(renderedScreens)]).toEqual(["auth/login"]);
+      expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    });
+
+    // Ticket g7x4JzFV: Lokal Eingeloggte warten auf den Session-Check, höchstens SESSION_CHECK_TIMEOUT_MS
+    // (src/app/_layout.jsx). Ausgeloggte starten sofort (Tests oben mit bestätigter Session).
+    describe("Warten auf den Check (lokal eingeloggt)", () => {
+      const SESSION_CHECK_TIMEOUT_MS = 3000;
+
+      // getSession, das erst auf Zuruf antwortet
+      const deferSession = () => {
+        let resolve;
+        authClient.getSession.mockReturnValue(new Promise((r) => (resolve = r)));
+        return (response) => resolve(response);
+      };
+
+      // Wie renderAt, aber ohne runAllTimers: der Timeout des Session-Checks darf nicht nebenbei ablaufen
+      const renderWithoutTimeout = async (initialUrl) => {
+        const result = renderRouter(buildRoutes(), { initialUrl });
+        await result;
+        await act(async () => jest.advanceTimersByTime(SESSION_CHECK_TIMEOUT_MS - 1));
+        return { getPathname: result.getPathname };
+      };
+
+      // Deckt ab: Solange der Check läuft, bleibt der Splash und kein Screen wird gerendert
+      // Ablauf: Status eingeloggt, getSession offen, Start auf /home, kein Screen, hideAsync nicht aufgerufen
+      it("rendert während des Checks keinen Screen", async () => {
+        deferSession();
+        setStatus(LOGGED_IN);
+        await renderWithoutTimeout("/home");
+
+        expect(renderedScreens).toEqual([]);
+        expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+      });
+
+      // Deckt ab: Gültige Session: Home erscheint erst nach der Antwort, danach wird der Splash ausgeblendet
+      // Ablauf: Status eingeloggt, getSession offen, Start auf /home, Antwort mit bestätigtem Nutzer, Home und hideAsync
+      it("gültige Session: Home nach der Antwort, dann Splash aus", async () => {
+        const respond = deferSession();
+        setStatus(LOGGED_IN);
+        const router = await renderWithoutTimeout("/home");
+        expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+
+        await act(async () =>
+          respond({
+            data: { user: { emailVerified: true, onboardingCompletedAt: ME.onboardingCompletedAt } },
+            error: null
+          })
+        );
+        await flush();
+
+        expect(router).toHavePathname("/home");
+        expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
+        expect(SplashScreen.hideAsync).toHaveBeenCalled();
+      });
+
+      // Deckt ab: Antwortet getSession nicht, startet die App nach dem Timeout mit dem gespeicherten Status
+      // Ablauf: Status eingeloggt, getSession bleibt offen, Timeout abwarten, Home sichtbar, hideAsync aufgerufen
+      it("ohne Antwort startet die App nach dem Timeout eingeloggt", async () => {
+        deferSession();
+        setStatus(LOGGED_IN);
+        const router = await renderWithoutTimeout("/home");
+        expect(renderedScreens).toEqual([]);
+
+        await act(async () => jest.advanceTimersByTime(1));
+        await flush();
+
+        expect(router).toHavePathname("/home");
+        expect(useStore.getState().isAuthenticated).toBe(true);
+        expect(SplashScreen.hideAsync).toHaveBeenCalled();
+      });
     });
 
     // Deckt ab: Backend nicht erreichbar oder Serverfehler ändert den Login-Status nicht

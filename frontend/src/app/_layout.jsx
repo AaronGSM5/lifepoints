@@ -1,4 +1,4 @@
-import { memo, useEffect } from "react";
+import { memo, useEffect, useState } from "react";
 import { Platform, UIManager, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,6 +20,9 @@ import useStore from "@/store/useStore";
 import "@/utils/i18n";
 
 SplashScreen.preventAutoHideAsync();
+
+// Höchstens so lange wartet der Start auf den Session-Check (langsames Netz, Backend hängt)
+const SESSION_CHECK_TIMEOUT_MS = 3000;
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -93,9 +96,15 @@ export default function RootLayout() {
     "Inter-Bold": Inter_700Bold
   });
 
+  // true, sobald der Session-Check geantwortet hat oder der Timeout abgelaufen ist
+  const [sessionChecked, setSessionChecked] = useState(false);
+
   // Bereit erst, wenn Fonts geladen UND Login-/Onboarding-Status aus AsyncStorage gelesen sind.
   // Sonst wählen die Guards mit den Standardwerten und schicken Eingeloggte zum Login.
-  const isReady = (loaded || !!error) && hasHydrated;
+  // Lokal Eingeloggte warten zusätzlich auf den Session-Check: sonst ist bei abgelaufener Session kurz Home zu sehen.
+  // Meldet der Check ab, wird isAuthenticated false und die App startet direkt auf dem Login.
+  // Ausgeloggte starten sofort; eine noch gültige Session führt sie danach nach Home.
+  const isReady = (loaded || !!error) && hasHydrated && (sessionChecked || !isAuthenticated);
 
   useEffect(() => {
     if (isReady) {
@@ -136,10 +145,16 @@ export default function RootLayout() {
         }
       } catch {
         // Backend nicht erreichbar: letzten bekannten Login-Status behalten
+      } finally {
+        setSessionChecked(true);
       }
     };
 
+    // Antwortet das Backend nicht, startet die App mit dem gespeicherten Status
+    const timeout = setTimeout(() => setSessionChecked(true), SESSION_CHECK_TIMEOUT_MS);
     checkSession();
+
+    return () => clearTimeout(timeout);
   }, [hasHydrated]);
 
   if (!isReady) {
