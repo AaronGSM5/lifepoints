@@ -31,6 +31,7 @@ jest.mock("@/store/useStore", () => {
 
 const setFeed = (changes = {}) => {
   mockFeed = {
+    data: { pages: [{ posts: [{ id: "p1", type: "image" }] }] },
     posts: [{ id: "p1", type: "image" }],
     isLoading: false,
     isError: false,
@@ -95,5 +96,28 @@ describe("useHome", () => {
 
     expect(mockFeed.refetch).toHaveBeenCalledTimes(1);
     expect(result.current.isRefreshing).toBe(false);
+  });
+
+  it("reports an error when the first feed page fails", async () => {
+    setFeed({ data: undefined, posts: [], isError: true });
+    const { result } = await renderHook(() => useHome());
+
+    expect(result.current.isError).toBe(true);
+  });
+
+  // TanStack setzt isError auch, wenn nur ein Nachladen scheitert: die Posts bleiben ohne Hinweis stehen
+  it("hides the error when a refresh fails but posts are loaded", async () => {
+    setFeed({ isError: true });
+    const { result } = await renderHook(() => useHome());
+
+    expect(result.current.isError).toBe(false);
+    expect(result.current.feedItems.map((item) => item.id)).toEqual(["p1", 2]);
+  });
+
+  it("hides the error when the next feed page fails", async () => {
+    setFeed({ isError: true, isFetchNextPageError: true, hasNextPage: true });
+    const { result } = await renderHook(() => useHome());
+
+    expect(result.current.isError).toBe(false);
   });
 });

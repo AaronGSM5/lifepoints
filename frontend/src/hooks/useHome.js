@@ -24,6 +24,7 @@ export const useHome = () => {
   );
 
   const {
+    data,
     posts,
     isLoading,
     isError,
@@ -65,7 +66,8 @@ export const useHome = () => {
   return {
     feedItems: visibleFeedItems,
     isLoading,
-    isError,
+    // Fehler nur ohne geladene Posts; scheitert ein Nachladen (Aktualisieren, nächste Seite), bleibt der letzte Stand stehen
+    isError: isError && !data,
     retry: refetch,
     isRefreshing,
     now,
