@@ -8,3 +8,4 @@
 - Keine PR erstellen, wenn der User nicht ausdrücklich danach fragt.
 - Nie `.env`-Dateien, Zugangsdaten oder `.claude/settings.local.json` committen.
 - Lockfiles: Nur die Zeilen ändern, die zur Änderung gehören. `npm install --package-lock-only` erzeugt hier große fremde Diffs; danach mit `npm ci --dry-run` prüfen.
+- Dependabot (`.github/dependabot.yml`) öffnet montags PRs auf `develop` (`dependabot/…`-Branches, `chore(deps)`). Frontend-PRs vor dem Merge lokal prüfen (`npm test`, Lint), da das Frontend keine CI hat. Expo-/React-Native-Pakete nur per `npx expo install --fix` beim SDK-Upgrade anheben, nicht einzeln.
