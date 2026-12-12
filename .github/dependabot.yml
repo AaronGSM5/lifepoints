@@ -1,4 +1,4 @@
-# Dependabot: wöchentliche Versions-Updates (SCA, Trello 217).
+# Dependabot: monatliche Versions-Updates (SCA, Trello 217).
 # Sicherheitsupdates und Warnungen werden in den GitHub-Settings eingeschaltet, nicht hier.
 version: 2
 
@@ -7,8 +7,7 @@ updates:
     directory: /backend
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Europe/Berlin
     # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
     cooldown:
@@ -32,8 +31,7 @@ updates:
     directory: /frontend
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Europe/Berlin
     # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
     cooldown:
@@ -53,6 +51,9 @@ updates:
       - dependency-name: jest
         update-types: [version-update:semver-major]
       - dependency-name: "@types/jest"
+        update-types: [version-update:semver-major]
+      # Expo SDK 54 erwartet TypeScript 5.9
+      - dependency-name: typescript
         update-types: [version-update:semver-major]
       # Expo SDK 54 legt diese Versionen exakt fest: gar nicht anheben, nur per `npx expo install --fix`
       - dependency-name: react
@@ -94,8 +95,7 @@ updates:
     directories: [/backend, /frontend]
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Europe/Berlin
     # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
     cooldown:
@@ -112,8 +112,7 @@ updates:
     directory: /
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Europe/Berlin
     # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
     cooldown:
