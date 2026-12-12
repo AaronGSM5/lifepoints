@@ -450,8 +450,9 @@ describe("Root-Layout mit Stack.Protected", () => {
     });
 
     // Ticket g7x4JzFV: Lokal Eingeloggte warten auf den Session-Check, höchstens SESSION_CHECK_TIMEOUT_MS
-    // (src/app/_layout.jsx). Ausgeloggte starten sofort (Tests oben mit bestätigter Session).
-    describe("Warten auf den Check (lokal eingeloggt)", () => {
+    // (src/app/_layout.jsx). Ausgeloggte starten sofort (Tests oben mit bestätigter Session); ein Login danach
+    // blendet die gestartete App nicht wieder aus.
+    describe("Warten auf den Check", () => {
       const SESSION_CHECK_TIMEOUT_MS = 3000;
 
       // getSession, das erst auf Zuruf antwortet
@@ -515,6 +516,39 @@ describe("Root-Layout mit Stack.Protected", () => {
         expect(router).toHavePathname("/home");
         expect(useStore.getState().isAuthenticated).toBe(true);
         expect(SplashScreen.hideAsync).toHaveBeenCalled();
+      });
+
+      // Deckt ab: Bewusste Grenze des Timeouts: eine späte Abmeldung nach dem Start leitet noch zum Login um
+      // Ablauf: Status eingeloggt, getSession offen, Timeout abwarten (Home sichtbar), Antwort ohne Session, Pfad /auth/login
+      it("späte Antwort ohne Session nach dem Timeout führt zu /auth/login", async () => {
+        const respond = deferSession();
+        setStatus(LOGGED_IN);
+        const router = await renderWithoutTimeout("/home");
+        await act(async () => jest.advanceTimersByTime(1));
+        await flush();
+        expect(router).toHavePathname("/home");
+
+        await act(async () => respond({ data: null, error: null }));
+        await flush();
+
+        expect(router).toHavePathname("/auth/login");
+        expect(useStore.getState().isAuthenticated).toBe(false);
+        expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+      });
+
+      // Deckt ab: Login vor Ende des Checks blendet die gestartete App nicht wieder aus (kein weißer Bildschirm)
+      // Ablauf: Status ausgeloggt, getSession offen, Start auf /auth/login, Login setzt Status eingeloggt, Home sichtbar
+      it("Login während des Checks zeigt Home statt eines leeren Bildschirms", async () => {
+        deferSession();
+        setStatus(LOGGED_OUT);
+        const router = await renderWithoutTimeout("/auth/login");
+        expect(screen.getByText("Screen:auth/login")).toBeTruthy();
+        expect(SplashScreen.hideAsync).toHaveBeenCalled();
+
+        await act(async () => setStatus(LOGGED_IN));
+
+        expect(router).toHavePathname("/home");
+        expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
       });
     });
 

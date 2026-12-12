@@ -98,17 +98,22 @@ export default function RootLayout() {
 
   // true, sobald der Session-Check geantwortet hat oder der Timeout abgelaufen ist
   const [sessionChecked, setSessionChecked] = useState(false);
+  // true ab dem ersten fertigen Start: danach blendet ein Login die App nicht mehr aus
+  const [started, setStarted] = useState(false);
 
   // Bereit erst, wenn Fonts geladen UND Login-/Onboarding-Status aus AsyncStorage gelesen sind.
   // Sonst wählen die Guards mit den Standardwerten und schicken Eingeloggte zum Login.
   // Lokal Eingeloggte warten zusätzlich auf den Session-Check: sonst ist bei abgelaufener Session kurz Home zu sehen.
   // Meldet der Check ab, wird isAuthenticated false und die App startet direkt auf dem Login.
   // Ausgeloggte starten sofort; eine noch gültige Session führt sie danach nach Home.
-  const isReady = (loaded || !!error) && hasHydrated && (sessionChecked || !isAuthenticated);
+  // Nach dem Start bleibt die App bereit: ein Login vor Ende des Checks würde sonst alles abbauen (weißer Bildschirm).
+  const isReady =
+    started || ((loaded || !!error) && hasHydrated && (sessionChecked || !isAuthenticated));
 
   useEffect(() => {
     if (isReady) {
       SplashScreen.hideAsync();
+      setStarted(true);
     }
   }, [isReady]);
 
@@ -146,6 +151,7 @@ export default function RootLayout() {
       } catch {
         // Backend nicht erreichbar: letzten bekannten Login-Status behalten
       } finally {
+        clearTimeout(timeout);
         setSessionChecked(true);
       }
     };
