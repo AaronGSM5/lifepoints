@@ -17,17 +17,27 @@ const FeedItemHeader = memo(
   ({ id, username, avatar, avatarName, taskName, taskPoints, onPress, onTaskPress }) => {
     const MyTheme = useAppTheme();
     const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
+    const userInfo = (
+      <View style={styles.headerUser}>
+        <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
+          <Avatar source={avatar} name={avatarName} />
+        </Animated.View>
+        <AppText bold>{username}</AppText>
+      </View>
+    );
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <AppPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
-            <View style={styles.headerUser}>
-              <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
-                <Avatar source={avatar} name={avatarName} />
-              </Animated.View>
-              <AppText bold>{username}</AppText>
+          {onPress ? (
+            <AppPressable onPress={onPress} accessibilityLabel={username}>
+              {userInfo}
+            </AppPressable>
+          ) : (
+            // Nicht drückbar (eigener Post): kein Pressable, damit Screenreader weder Button noch „deaktiviert“ ansagen
+            <View accessible accessibilityLabel={username}>
+              {userInfo}
             </View>
-          </AppPressable>
+          )}
         </View>
         {taskName && (
           <AppPressable
