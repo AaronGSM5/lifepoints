@@ -50,16 +50,14 @@ const FeedItem = memo(
     const avatarName = isOwner ? myName || username : username;
     const { isLiked, likesCount, heartScale, heartOpacity, handleLike, handleShare, handleDoubleTap } = useFeedItem({ initialLikes: initialLikes, username: username, description: description });
 
+    // Nur fremde Posts verlinken auf das Nutzerprofil; der eigene Name ist nicht anklickbar
     const navigateToProfile = useCallback(() => {
-      if (isOwner) {
-        router.push("/profile");
-        return;
-      }
       router.push({
         pathname: `/user/${username}`,
         params: { sourceId: id }
       });
-    }, [username, id, isOwner]);
+    }, [username, id]);
+    const onProfilePress = isOwner ? undefined : navigateToProfile;
 
     const handleTaskPress = useCallback(() => router.push(`/task/${taskId}`), [taskId]);
 
@@ -74,7 +72,7 @@ const FeedItem = memo(
             avatarName={avatarName}
             taskName={taskName}
             taskPoints={taskPoints}
-            onPress={navigateToProfile}
+            onPress={onProfilePress}
             onTaskPress={taskId ? handleTaskPress : undefined}
           />
 
@@ -102,7 +100,7 @@ const FeedItem = memo(
             description={description}
             createdAt={createdAt}
             now={now}
-            onPress={navigateToProfile}
+            onPress={onProfilePress}
           />
         </View>
         <Separator />

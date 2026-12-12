@@ -20,7 +20,11 @@ const FeedItemHeader = memo(
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <AppPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={username}>
+          <AppPressable
+            onPress={onPress}
+            disabled={!onPress}
+            accessibilityLabel={username}
+          >
             <View style={styles.headerUser}>
               <Animated.View style={styles.avatar} sharedTransitionTag={`avatar-${username}-${id}`}>
                 <Avatar source={avatar} name={avatarName} />
