@@ -204,7 +204,9 @@ describe("getCreatePostLayout", () => {
     expect(getCreatePostLayout(devices["iPhone 14"]).previewHeight).toBeCloseTo(844 * 0.55);
     expect(getCreatePostLayout(devices["iPhone SE"]).previewHeight).toBeCloseTo(667 * 0.55);
     // Breites, sehr hohes Gerät: 4:5 der Breite ist kleiner als 55 % der Höhe
-    expect(getCreatePostLayout({ width: 300, height: 1000, insets: { top: 0, bottom: 0 } }).previewHeight).toBeCloseTo(375);
+    expect(getCreatePostLayout({ width: 300, height: 1000, insets: { top: 0, bottom: 0 } }).previewHeight).toBeCloseTo(
+      375
+    );
   });
 
   // Deckt ab: Galerie mit 4 Spalten und 2 pt Abstand.

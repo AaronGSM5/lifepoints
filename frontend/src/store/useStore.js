@@ -1,44 +1,40 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
-import { createFeedSlice, getFeedResetState } from './slices/createFeedSlice';
-import { createPostDraftSlice, getPostDraftResetState } from './slices/createPostDraftSlice';
-import { createProfileSlice, getProfileResetState } from './slices/createProfileSlice';
-import { createUISlice } from './slices/createUISlice';
+import { createFeedSlice, getFeedResetState } from "./slices/createFeedSlice";
+import { createPostDraftSlice, getPostDraftResetState } from "./slices/createPostDraftSlice";
+import { createProfileSlice, getProfileResetState } from "./slices/createProfileSlice";
+import { createUISlice } from "./slices/createUISlice";
 
-const logger = (config) => (set, get, api) => config(
-  (args, replace, actionName) => {
-    const prevState = get();
-    set(args, replace);
-    const nextState = get();
+const logger = (config) => (set, get, api) =>
+  config(
+    (args, replace, actionName) => {
+      const prevState = get();
+      set(args, replace);
+      const nextState = get();
 
-    const isTestEnvironment = process.env.NODE_ENV === 'test' || typeof jest !== 'undefined';
+      const isTestEnvironment = process.env.NODE_ENV === "test" || typeof jest !== "undefined";
 
-    if (__DEV__ && !isTestEnvironment) {
-      let label = actionName;
+      if (__DEV__ && !isTestEnvironment) {
+        let label = actionName;
 
-      if (!label) {
-        const changedKeys = Object.keys(nextState).filter(
-          (key) => prevState[key] !== nextState[key]
-        );
-        label = changedKeys.length > 0
-          ? `UPDATE: ${changedKeys.join(", ")}`
-          : "STATE_UPDATE";
+        if (!label) {
+          const changedKeys = Object.keys(nextState).filter((key) => prevState[key] !== nextState[key]);
+          label = changedKeys.length > 0 ? `UPDATE: ${changedKeys.join(", ")}` : "STATE_UPDATE";
+        }
+
+        console.groupCollapsed(`🚀 Zustand ➔ [${label}] Changes:`, args);
+        console.log("✅ Aktueller Zustand:", nextState);
+        console.groupEnd();
       }
-
-      console.groupCollapsed(`🚀 Zustand ➔ [${label}] Changes:`, args);
-      console.log('✅ Aktueller Zustand:', nextState);
-      console.groupEnd();
-    }
-  },
-  get,
-  api
-);
+    },
+    get,
+    api
+  );
 
 // Gespeichertes Profilbild beim Laden älterer Stände: nur eine http(s)-URL vom Backend bleibt, sonst null
-export const toBackendAvatar = (avatar) =>
-  typeof avatar === "string" && /^https?:\/\//i.test(avatar) ? avatar : null;
+export const toBackendAvatar = (avatar) => (typeof avatar === "string" && /^https?:\/\//i.test(avatar) ? avatar : null);
 
 // Startzustand aller Kontodaten, damit ein anderes Konto am selben Gerät leer startet.
 // Geräteeinstellungen bleiben erhalten: Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
@@ -63,10 +59,10 @@ const useStore = create(
         // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
         // (eingeloggt ohne Daten) wird gerendert oder gespeichert. Aufruf nur über clearLocalSession().
         logout: () =>
-          set((state) => ({ ...getAccountResetState(state), isAuthenticated: false, needsOnboarding: false })),
+          set((state) => ({ ...getAccountResetState(state), isAuthenticated: false, needsOnboarding: false }))
       }),
       {
-        name: 'lifepoints-storage',
+        name: "lifepoints-storage",
         storage: createJSONStorage(() => AsyncStorage),
         // Version 1: Journal, laufende Tasks, Quests und eigene Posts liegen auf dem Server, nicht mehr im Store.
         // Version 2: Onboarding-Status pro Gerät (hasCompletedOnboarding) ersetzt durch needsOnboarding am Konto.
@@ -101,10 +97,10 @@ const useStore = create(
           needsOnboarding: state.needsOnboarding,
           isAuthenticated: state.isAuthenticated,
           showInstaTrackingModal: state.showInstaTrackingModal
-        }),
+        })
       }
     )
   )
 );
 
-export default useStore
+export default useStore;

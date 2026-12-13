@@ -87,7 +87,9 @@ describe("runsOptions", () => {
   it("stops paging on the last page", () => {
     const options = createJournalQueryOptions();
 
-    expect(options.getNextPageParam({ entries: [], pagination: { nextCursor: null, hasNextPage: false } })).toBeUndefined();
+    expect(
+      options.getNextPageParam({ entries: [], pagination: { nextCursor: null, hasNextPage: false } })
+    ).toBeUndefined();
   });
 
   it("loads the history of one task", async () => {

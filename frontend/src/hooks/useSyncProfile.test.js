@@ -103,7 +103,11 @@ describe("useSyncProfile", () => {
   it("drops the preview after the maximum processing time", async () => {
     jest.useFakeTimers();
     mockProfileData = { name: "Tom", username: "tom_h", avatar: null };
-    queryClient.setQueryData(profileKeys.avatarUpload, { uri: "file://neu.jpg", previousAvatar: null, startedAt: Date.now() });
+    queryClient.setQueryData(profileKeys.avatarUpload, {
+      uri: "file://neu.jpg",
+      previousAvatar: null,
+      startedAt: Date.now()
+    });
 
     await renderSync();
     expect(queryClient.getQueryData(profileKeys.avatarUpload)).not.toBeNull();

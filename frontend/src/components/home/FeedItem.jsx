@@ -48,7 +48,11 @@ const FeedItem = memo(
     const myName = useStore((state) => state.profile?.name);
     const isOwner = useMemo(() => username === myUsername, [username, myUsername]);
     const avatarName = isOwner ? myName || username : username;
-    const { isLiked, likesCount, heartScale, heartOpacity, handleLike, handleShare, handleDoubleTap } = useFeedItem({ initialLikes: initialLikes, username: username, description: description });
+    const { isLiked, likesCount, heartScale, heartOpacity, handleLike, handleShare, handleDoubleTap } = useFeedItem({
+      initialLikes: initialLikes,
+      username: username,
+      description: description
+    });
 
     // Nur fremde Posts verlinken auf das Nutzerprofil; der eigene Name ist nicht anklickbar
     const navigateToProfile = useCallback(() => {

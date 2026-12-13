@@ -2,10 +2,22 @@ import { mapPost, toCreatePostBody } from "./postsMappers";
 
 const postDto = (overrides = {}) => ({
   id: "0190a5c4-0000-7000-8000-000000000001",
-  author: { id: "user-1", name: "Mira", username: "mira.lp", image: "http://localhost:9000/m/avatar.webp", level: 3, isFollowing: false },
+  author: {
+    id: "user-1",
+    name: "Mira",
+    username: "mira.lp",
+    image: "http://localhost:9000/m/avatar.webp",
+    level: 3,
+    isFollowing: false
+  },
   caption: "Bett gemacht",
   status: "published",
-  image: { url: "http://localhost:9000/m/post.webp", thumbUrl: "http://localhost:9000/m/thumb.webp", width: 1080, height: 1350 },
+  image: {
+    url: "http://localhost:9000/m/post.webp",
+    thumbUrl: "http://localhost:9000/m/thumb.webp",
+    width: 1080,
+    height: 1350
+  },
   likeCount: 4,
   likedByMe: false,
   task: {

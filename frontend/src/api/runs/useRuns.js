@@ -12,10 +12,7 @@ export const useActiveRuns = () => useQuery(createActiveRunsQueryOptions());
 export const useJournal = () => {
   const query = useInfiniteQuery(createJournalQueryOptions());
   const entries = useMemo(
-    () =>
-      (query.data?.pages || [])
-        .flatMap((page) => page.entries)
-        .sort((a, b) => new Date(b.time) - new Date(a.time)),
+    () => (query.data?.pages || []).flatMap((page) => page.entries).sort((a, b) => new Date(b.time) - new Date(a.time)),
     [query.data]
   );
   return { ...query, entries };

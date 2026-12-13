@@ -75,11 +75,7 @@ export default memo(function Toolbar({ scrollY }) {
     >
       <View style={styles.sideSection}>
         {/* Nur auf den Haupt-Tabs (eingeloggt): Onboarding und Login dürfen GET /me nicht aufrufen */}
-        {isMainTab ? (
-          <ToolbarLp />
-        ) : showBackButton ? (
-          <BackButton />
-        ) : null}
+        {isMainTab ? <ToolbarLp /> : showBackButton ? <BackButton /> : null}
       </View>
 
       <View style={styles.centerSection}>

@@ -160,17 +160,14 @@ describe("Root-Layout mit Stack.Protected", () => {
   describe("eingeloggt", () => {
     // Deckt ab: Eingeloggte sehen Startseite, Login, Register und Onboarding nie, sondern landen auf Home
     // Ablauf: Status eingeloggt, Start auf der jeweiligen URL, Pfad /home, nur der Home-Screen wurde je gerendert
-    it.each(["/", "/auth/login", "/onboarding", "/auth/register"])(
-      "%s landet auf /home",
-      async (url) => {
-        setStatus(LOGGED_IN);
-        const router = await renderAt(url);
+    it.each(["/", "/auth/login", "/onboarding", "/auth/register"])("%s landet auf /home", async (url) => {
+      setStatus(LOGGED_IN);
+      const router = await renderAt(url);
 
-        expect(router).toHavePathname("/home");
-        expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
-        expect([...new Set(renderedScreens)]).toEqual(["(tabs)/home"]);
-      }
-    );
+      expect(router).toHavePathname("/home");
+      expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual(["(tabs)/home"]);
+    });
 
     // Deckt ab: Jeder Auth-Screen außer dem Reset-Link ist für Eingeloggte gesperrt
     // Ablauf: für jede Datei unter src/app/auth/ (ohne reset-password) deren URL aufrufen, Ergebnis /home, Screen nie gerendert
@@ -260,17 +257,14 @@ describe("Root-Layout mit Stack.Protected", () => {
   describe("neues Konto, Onboarding offen", () => {
     // Deckt ab: Eingeloggt mit offenem Onboarding führt jede URL (App, Auth) ins Onboarding unter /onboarding
     // Ablauf: Status neues Konto, Start auf der URL, Pfad /onboarding, nur das Onboarding wurde je gerendert
-    it.each(["/", "/home", "/setting", "/journal", "/auth/login"])(
-      "%s landet auf /onboarding",
-      async (url) => {
-        setStatus(NEW_ACCOUNT);
-        const router = await renderAt(url);
+    it.each(["/", "/home", "/setting", "/journal", "/auth/login"])("%s landet auf /onboarding", async (url) => {
+      setStatus(NEW_ACCOUNT);
+      const router = await renderAt(url);
 
-        expect(router).toHavePathname("/onboarding");
-        expect(screen.getByText("Screen:onboarding")).toBeTruthy();
-        expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
-      }
-    );
+      expect(router).toHavePathname("/onboarding");
+      expect(screen.getByText("Screen:onboarding")).toBeTruthy();
+      expect([...new Set(renderedScreens)]).toEqual(["onboarding"]);
+    });
   });
 
   // Ticket 263: Link aus der Passwort-Mail funktioniert auch, wenn man noch eingeloggt ist

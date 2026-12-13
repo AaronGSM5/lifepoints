@@ -49,12 +49,7 @@ const Avatar = memo(
             style
           ]}
         >
-          <AppText
-            type={currentDimensions.textType}
-            bold
-            accessibilityRole="text"
-            style={{ color: MyTheme.accent }}
-          >
+          <AppText type={currentDimensions.textType} bold accessibilityRole="text" style={{ color: MyTheme.accent }}>
             {getInitial(name)}
           </AppText>
         </View>

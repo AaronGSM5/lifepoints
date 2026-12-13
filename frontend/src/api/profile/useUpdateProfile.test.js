@@ -35,7 +35,9 @@ describe("useUpdateProfile", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // gcTime Infinity: keine Aufräum-Timer, die Jest nach den Tests offen halten
-    queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } }
+    });
     wrapper = ({ children }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
   });
 

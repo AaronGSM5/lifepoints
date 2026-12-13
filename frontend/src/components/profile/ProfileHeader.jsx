@@ -110,13 +110,7 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
 
           <View style={styles.actionButtons}>
             <AppButton
-              title={
-                isExternUser
-                  ? isFriend
-                    ? t("Following")
-                    : t("Follow")
-                  : t("Edit Profile")
-              }
+              title={isExternUser ? (isFriend ? t("Following") : t("Follow")) : t("Edit Profile")}
               icon={
                 isExternUser ? (
                   isFriend ? (

@@ -157,7 +157,7 @@ export default function ResetPasswordScreen() {
             )}
             {!isDone && !isLinkValid && isAuthenticated && (
               <>
-                <AppText>{t("To request a new link, log out and choose \"Forgot password?\".")}</AppText>
+                <AppText>{t('To request a new link, log out and choose "Forgot password?".')}</AppText>
                 <AppButton
                   title={t("Back to the app")}
                   variant="link"

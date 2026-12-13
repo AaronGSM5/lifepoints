@@ -41,8 +41,22 @@ const questDto = (overrides = {}) => ({
   resetsOn: "2026-12-11",
   ...overrides
 });
-const weeklyDto = questDto({ id: "q_weekly_03", period: "week", target: 3, progress: 1, reward: 300, completed: false });
-const progress = (level) => ({ lifepoints: 150, totalEarnedLifepoints: 150, level, currentXp: 50, nextLevelXp: 200, streak: 1 });
+const weeklyDto = questDto({
+  id: "q_weekly_03",
+  period: "week",
+  target: 3,
+  progress: 1,
+  reward: 300,
+  completed: false
+});
+const progress = (level) => ({
+  lifepoints: 150,
+  totalEarnedLifepoints: 150,
+  level,
+  currentXp: 50,
+  nextLevelXp: 200,
+  streak: 1
+});
 
 describe("useQuests", () => {
   let queryClient;
@@ -78,7 +92,10 @@ describe("useQuests", () => {
 
   describe("useClaimQuest", () => {
     beforeEach(() => {
-      queryClient.setQueryData(questsKeys.all, [questDto(), weeklyDto].map((dto) => ({ id: dto.id, collected: false })));
+      queryClient.setQueryData(
+        questsKeys.all,
+        [questDto(), weeklyDto].map((dto) => ({ id: dto.id, collected: false }))
+      );
       queryClient.setQueryData(profileKeys.me, { name: "Tester", level: 1, profileXp: 0, maxXp: 100, lifepoints: 100 });
       jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
     });

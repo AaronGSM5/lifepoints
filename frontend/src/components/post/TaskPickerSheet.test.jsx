@@ -4,7 +4,14 @@ import TaskPickerSheet from "./TaskPickerSheet";
 
 const recent = [
   { id: "t-1", title: "Joggen", icon: "run", points: 15, completedAt: "2026-12-04T10:00:00.000Z", disabled: false },
-  { id: "t-2", title: "Müll sammeln", icon: "trash", points: 40, completedAt: "2026-12-04T08:00:00.000Z", disabled: false }
+  {
+    id: "t-2",
+    title: "Müll sammeln",
+    icon: "trash",
+    points: 40,
+    completedAt: "2026-12-04T08:00:00.000Z",
+    disabled: false
+  }
 ];
 const all = [
   { id: "t-3", title: "Fahrrad statt Auto", icon: "bike", points: 30, disabled: true },

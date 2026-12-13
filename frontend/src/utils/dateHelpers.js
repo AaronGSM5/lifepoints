@@ -10,7 +10,7 @@ export const formatTimeOrDate = (isoString) => {
   if (!isoString) return "";
   const date = new Date(isoString);
 
-  const isToday = isSameDay(isoString, new Date())
+  const isToday = isSameDay(isoString, new Date());
 
   if (isToday) {
     // Heute -> z.B. "14:30"
@@ -62,11 +62,7 @@ export const isSameDay = (dateString1, dateString2) => {
 
   if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return false;
 
-  return (
-    d1.getFullYear() === d2.getFullYear() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getDate() === d2.getDate()
-  );
+  return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
 };
 
 export const getDateLabel = (dateString, t, locale = "de-DE") => {
@@ -97,7 +93,7 @@ export const getDateLabel = (dateString, t, locale = "de-DE") => {
 export const formatHistoryDate = (isoString, locale) => {
   if (!isoString || typeof isoString !== "string") return "";
   const date = new Date(isoString);
-  if (isNaN(date.getTime())) return ""
+  if (isNaN(date.getTime())) return "";
 
   const dateString = date.toLocaleDateString(locale);
   const timeString = date.toLocaleTimeString(locale, {

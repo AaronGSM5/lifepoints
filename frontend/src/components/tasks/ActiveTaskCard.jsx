@@ -13,16 +13,7 @@ import AppButton from "../ui/AppButton";
 import AppSkeleton from "../ui/AppSkeleton";
 
 const ActiveTaskCard = memo(
-  ({
-    id,
-    title,
-    icon,
-    progress = 0,
-    isLoading,
-    onAction,
-    initialExpanded = false,
-    style
-  }) => {
+  ({ id, title, icon, progress = 0, isLoading, onAction, initialExpanded = false, style }) => {
     const { t } = useTranslation("tasks");
     const [isExpanded, setIsExpanded] = useState(initialExpanded);
 

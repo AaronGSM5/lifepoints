@@ -107,8 +107,7 @@ export default function RootLayout() {
   // Meldet der Check ab, wird isAuthenticated false und die App startet direkt auf dem Login.
   // Ausgeloggte starten sofort; eine noch gültige Session führt sie danach nach Home.
   // Nach dem Start bleibt die App bereit: ein Login vor Ende des Checks würde sonst alles abbauen (weißer Bildschirm).
-  const isReady =
-    started || ((loaded || !!error) && hasHydrated && (sessionChecked || !isAuthenticated));
+  const isReady = started || ((loaded || !!error) && hasHydrated && (sessionChecked || !isAuthenticated));
 
   useEffect(() => {
     if (isReady) {
