@@ -21,7 +21,8 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 ## Git
 - Branches, commit messages, PR targets: `.claude/rules/git-workflow.md`.
 - NEVER install new npm dependencies (frontend or backend) without asking first; packages already in `package.json` may be used freely.
-- Backend CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build. Frontend has no CI; check it locally.
+- Backend CI (`.github/workflows/backend.yml`) only covers `backend/`: lint → typecheck → test → Docker image build.
+- Frontend CI (`.github/workflows/frontend.yml`) only covers `frontend/`: lint → Prettier check → test, in parallel web + Android bundle (`expo export`).
 - `.github/workflows/tdd-guard.yml` runs on every PR and only checks `/tdd` runs (details in `.claude/rules/tdd-workflow.md`).
 
 ## Architecture

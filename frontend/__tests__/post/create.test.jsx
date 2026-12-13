@@ -62,8 +62,26 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
     MediaLibrary.getAssetsAsync.mockResolvedValueOnce(PAGE_1).mockResolvedValueOnce(PAGE_2);
     useStore.setState({ postDraft: EMPTY_DRAFT });
     mockJournal = [
-      { id: "r1", runId: "r1", taskId: "t-1", title: "Joggen", points: 15, type: "earn", icon: "run", time: hoursAgo(1) },
-      { id: "r2", runId: "r2", taskId: "t-2", title: "Müll sammeln", points: 40, type: "earn", icon: "trash", time: hoursAgo(30) }
+      {
+        id: "r1",
+        runId: "r1",
+        taskId: "t-1",
+        title: "Joggen",
+        points: 15,
+        type: "earn",
+        icon: "run",
+        time: hoursAgo(1)
+      },
+      {
+        id: "r2",
+        runId: "r2",
+        taskId: "t-2",
+        title: "Müll sammeln",
+        points: 40,
+        type: "earn",
+        icon: "trash",
+        time: hoursAgo(30)
+      }
     ];
   });
 

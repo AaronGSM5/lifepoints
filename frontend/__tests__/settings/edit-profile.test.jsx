@@ -188,7 +188,10 @@ describe("EditProfileScreen", () => {
     ["media_not_uploaded", "The profile picture could not be uploaded. Please try again."]
   ])("shows the upload error %s above the save button and keeps the screen open", async (code, message) => {
     ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
-    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file://bild.heic" }] });
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file://bild.heic" }]
+    });
     mockUpdateProfile.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
     await render(<EditProfileScreen />);
 

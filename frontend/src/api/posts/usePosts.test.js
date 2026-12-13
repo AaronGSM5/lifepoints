@@ -25,7 +25,12 @@ const postDto = (id, overrides = {}) => ({
   author: { id: "user-1", name: "Mira", username: "mira.lp", image: null, level: 3, isFollowing: false },
   caption: "Bett gemacht",
   status: "published",
-  image: { url: `http://localhost:9000/m/${id}.webp`, thumbUrl: "http://localhost:9000/m/t.webp", width: null, height: null },
+  image: {
+    url: `http://localhost:9000/m/${id}.webp`,
+    thumbUrl: "http://localhost:9000/m/t.webp",
+    width: null,
+    height: null
+  },
   likeCount: 0,
   likedByMe: false,
   task: { id: "task-1", runId: "run-1", title: "Bed Boost", icon: "bed", lifepoints: 50, completedAt: null },

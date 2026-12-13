@@ -1,0 +1,2 @@
+# Markdown bleibt handformatiert: Prettier richtet Tabellen bündig aus, dann ändert ein neuer Token die ganze Tabelle
+*.md

@@ -9,7 +9,10 @@ jest.mock("@/api/client/api", () => ({
 
 const uploadResponse = {
   mediaId: "media-1",
-  upload: { url: "http://localhost:9000/lifepoints-media", fields: { key: "uploads/media-1", "Content-Type": "image/jpeg", Policy: "abc" } },
+  upload: {
+    url: "http://localhost:9000/lifepoints-media",
+    fields: { key: "uploads/media-1", "Content-Type": "image/jpeg", Policy: "abc" }
+  },
   maxBytes: 10 * 1024 * 1024,
   expiresAt: "2026-12-10T10:00:00.000Z"
 };
@@ -59,7 +62,10 @@ describe("uploadImage", () => {
     });
     expect(appended.map(([key]) => key)).toEqual(["key", "Content-Type", "Policy", "file"]);
     expect(appended[3][1]).toEqual({ uri: "file:///photo.jpg", name: "upload.jpeg", type: "image/jpeg" });
-    expect(global.fetch).toHaveBeenCalledWith(uploadResponse.upload.url, { method: "POST", body: expect.any(FormData) });
+    expect(global.fetch).toHaveBeenCalledWith(uploadResponse.upload.url, {
+      method: "POST",
+      body: expect.any(FormData)
+    });
   });
 
   // Web: Speicher ohne CORS-Header → no-cors, die Antwort ist unlesbar (opaque, status 0); geprüft wird beim POST /posts

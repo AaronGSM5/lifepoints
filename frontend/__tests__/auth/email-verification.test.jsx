@@ -46,9 +46,7 @@ describe("EmailVerification", () => {
     await fireEvent.press(resendButton);
 
     expect(await findByText("We've sent you a new verification email.")).toBeTruthy();
-    expect(authClient.sendVerificationEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "test@test.test" })
-    );
+    expect(authClient.sendVerificationEmail).toHaveBeenCalledWith(expect.objectContaining({ email: "test@test.test" }));
     // Timer läuft wieder, erneutes Senden erst später
     expect(resendButton).toBeDisabled();
   });

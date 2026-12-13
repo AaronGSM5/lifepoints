@@ -23,16 +23,9 @@ export const useHome = () => {
     }, [])
   );
 
-  const {
-    data,
-    posts,
-    isLoading,
-    isError,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage
-  } = useFeed({ poll: isFocused });
+  const { data, posts, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed({
+    poll: isFocused
+  });
 
   const feedItems = useStore((state) => state.feedItems);
   const setFeedItems = useStore((state) => state.setFeedItems);

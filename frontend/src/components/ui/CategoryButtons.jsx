@@ -17,10 +17,7 @@ const CategoryButtons = memo(({ categories = [], activeCat, setActiveCat, isLoad
   );
 
   const renderSkeletons = useMemo(
-    () =>
-      Array.from({ length: 4 }).map((_, i) => (
-        <AppSkeleton key={i} width={80} height={45} radius={Radius.full} />
-      )),
+    () => Array.from({ length: 4 }).map((_, i) => <AppSkeleton key={i} width={80} height={45} radius={Radius.full} />),
     []
   );
 

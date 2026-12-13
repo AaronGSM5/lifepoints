@@ -3,9 +3,7 @@ import { createStore } from "zustand/vanilla";
 import { createProfileSlice, getProfileResetState } from "./createProfileSlice";
 
 jest.mock("@/constants/TrophiesCatalog", () => ({
-  trophiesCatalog: [
-    { id: "trophy_first_login", triggerEvent: "LOGIN", goal: 1 }
-  ]
+  trophiesCatalog: [{ id: "trophy_first_login", triggerEvent: "LOGIN", goal: 1 }]
 }));
 
 describe("createProfileSlice", () => {

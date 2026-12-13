@@ -81,9 +81,7 @@ export default function TaskCompletedScreen() {
               <AppSkeleton width={96} height={35} />
             </View>
           )}
-          {reward?.status === "success" && reward.lifepoints != null && (
-            <AnimatedLpReward points={reward.lifepoints} />
-          )}
+          {reward?.status === "success" && reward.lifepoints != null && <AnimatedLpReward points={reward.lifepoints} />}
           {isRejected && (
             <View style={styles.errorMessage}>
               <FormError message={t(COMPLETION_ERRORS[reward.errorCode] || FALLBACK_COMPLETION_ERROR)} />

@@ -1,0 +1,5 @@
+# Reine Formatierungs-Commits, von git blame übersprungen (GitHub liest die Datei automatisch).
+# Lokal: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format frontend with prettier
+e47dd0b74e061893839b2877ec04929fb40414b8

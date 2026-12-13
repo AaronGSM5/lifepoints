@@ -170,7 +170,14 @@ describe("QuestModal", () => {
 
   // Deckt ab: kein zweites POST /quests/:id/claim, solange ein Einlösen läuft (Doppeltipp, zweite Quest)
   it("does not send another claim while one is pending", async () => {
-    const secondDaily = quest({ id: "q_daily_02", title: "Log 3 tasks", currentProgress: 3, target: 3, points: 80, completed: true });
+    const secondDaily = quest({
+      id: "q_daily_02",
+      title: "Log 3 tasks",
+      currentProgress: 3,
+      target: 3,
+      points: 80,
+      completed: true
+    });
     setQuests({ data: [quest({ currentProgress: 2, completed: true }), secondDaily] });
     mockClaim = { mutate: mockClaimQuest, isPending: true, variables: "q_daily_01" };
     const onClose = jest.fn();

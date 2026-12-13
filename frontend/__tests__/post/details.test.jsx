@@ -34,7 +34,16 @@ const DRAFT = {
 };
 const JOURNAL = [
   { id: "r1", runId: "r1", taskId: "t-1", title: "Joggen", points: 15, type: "earn", icon: "run", time: hoursAgo(1) },
-  { id: "r2", runId: "r2", taskId: "t-2", title: "Müll sammeln", points: 40, type: "earn", icon: "trash", time: hoursAgo(3) }
+  {
+    id: "r2",
+    runId: "r2",
+    taskId: "t-2",
+    title: "Müll sammeln",
+    points: 40,
+    type: "earn",
+    icon: "trash",
+    time: hoursAgo(3)
+  }
 ];
 
 // Ticket Screen 2 „Beschreiben und teilen“ (src/app/post/details.jsx). Jeder Post ist öffentlich und geht an POST /posts.

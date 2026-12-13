@@ -16,5 +16,5 @@ export const APP_EVENTS = {
   UNLOCK_ITEM: "UNLOCK_ITEM",
 
   // App Engagement
-  APP_OPEN: "APP_OPEN",
+  APP_OPEN: "APP_OPEN"
 };

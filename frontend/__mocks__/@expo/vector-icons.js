@@ -1,5 +1,5 @@
-const React = require('react');
-const { Text } = require('react-native');
+const React = require("react");
+const { Text } = require("react-native");
 
 const MockIcon = (props) => React.createElement(Text, props, props.name);
 
@@ -15,5 +15,5 @@ module.exports = {
   MaterialCommunityIcons: MockIcon,
   Octicons: MockIcon,
   SimpleLineIcons: MockIcon,
-  Zocial: MockIcon,
+  Zocial: MockIcon
 };

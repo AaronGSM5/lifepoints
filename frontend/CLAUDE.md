@@ -4,12 +4,14 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 
 ## Commands (all from `frontend/`)
 - Dev server: `npm start` (or `npm run web` / `npm run android` / `npm run ios`); in Docker via the root dev stack.
-- Lint: `npx eslint .` (no npm script)
+- Lint: `npm run lint` (ESLint, no warnings allowed)
+- Format: `npm run format`; check: `npm run format:check` (Prettier, `.prettierrc.js`; Markdown excluded via `.prettierignore`)
 - Typecheck: none (JavaScript project)
-- Build: none locally (no EAS/store build configured)
+- Build: none (no EAS/store build); bundle check as in CI: `npx expo export --platform web` (or `android`)
 - Tests: `npm test`; coverage: `npm run test:coverage`
 - Single test: `npx jest src/store/slices/createFeedSlice.test.js` or `npx jest -t "test name"`
-- Minimal check after every code change: `npx eslint .` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
+- Minimal check after every code change: `npm run lint`, `npx prettier --check <touched files>` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
+- CI: `.github/workflows/frontend.yml` (lint, `format:check`, `npm test -- --ci`, web + Android `expo export`).
 
 ## Architecture & reference patterns
 - Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `index.jsx` and `+not-found.jsx` redirect to `/home`; both sit in the logged-in guard, so logged-out users and new accounts land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and four guards with `Stack.Protected`: app (`isAuthenticated && !needsOnboarding`), onboarding (`isAuthenticated && needsOnboarding`), auth (`!isAuthenticated`, `auth/login` first), reset (`true`, only `auth/reset-password`, last so it is never a redirect target).

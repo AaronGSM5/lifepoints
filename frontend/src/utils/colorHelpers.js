@@ -1,8 +1,8 @@
 export const addOpacity = (color, opacity) => {
   if (!color) return "transparent";
-  if (typeof color !== "string") return color
+  if (typeof color !== "string") return color;
 
-  const processedColor = color.trim().toLowerCase()
+  const processedColor = color.trim().toLowerCase();
 
   if (processedColor.startsWith("rgba")) {
     return processedColor.replace(/,\s*[\d.]+\s*\)/, `, ${opacity})`);
@@ -13,7 +13,7 @@ export const addOpacity = (color, opacity) => {
   }
 
   if (processedColor.startsWith("#")) {
-    let hex = processedColor
+    let hex = processedColor;
 
     // short HEX to long HEX (#RGB to #RRGGBB)
     if (hex.length === 4) {
@@ -22,7 +22,7 @@ export const addOpacity = (color, opacity) => {
 
     // HEX including transparency
     if (hex.length === 9) {
-      hex = hex.substring(0, 7)
+      hex = hex.substring(0, 7);
     }
 
     const alpha = Math.round(opacity * 255)
@@ -45,7 +45,11 @@ export const parseColor = (color) => {
 
   if (c.startsWith("#")) {
     let hex = c.slice(1);
-    if (hex.length === 3) hex = hex.split("").map((ch) => ch + ch).join("");
+    if (hex.length === 3)
+      hex = hex
+        .split("")
+        .map((ch) => ch + ch)
+        .join("");
     if (hex.length !== 6 && hex.length !== 8) return null;
     const a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
     return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16), a];

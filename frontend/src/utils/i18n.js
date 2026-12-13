@@ -1,33 +1,33 @@
-import { initReactI18next } from 'react-i18next';
+import { initReactI18next } from "react-i18next";
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Localization from 'expo-localization';
-import i18n from 'i18next';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Localization from "expo-localization";
+import i18n from "i18next";
 
 // Imports für die deutsche Sprache
-import deAuth from '@/../public/locales/de/auth.json';
-import deCommon from '@/../public/locales/de/common.json';
-import deHome from '@/../public/locales/de/home.json';
-import dePost from '@/../public/locales/de/post.json';
-import deProfile from '@/../public/locales/de/profile.json';
-import deSettings from '@/../public/locales/de/settings.json';
-import deTasks from '@/../public/locales/de/tasks.json';
+import deAuth from "@/../public/locales/de/auth.json";
+import deCommon from "@/../public/locales/de/common.json";
+import deHome from "@/../public/locales/de/home.json";
+import dePost from "@/../public/locales/de/post.json";
+import deProfile from "@/../public/locales/de/profile.json";
+import deSettings from "@/../public/locales/de/settings.json";
+import deTasks from "@/../public/locales/de/tasks.json";
 // Imports für die englische Sprache
-import enAuth from '@/../public/locales/en/auth.json';
-import enCommon from '@/../public/locales/en/common.json';
-import enHome from '@/../public/locales/en/home.json';
-import enPost from '@/../public/locales/en/post.json';
-import enProfile from '@/../public/locales/en/profile.json';
-import enSettings from '@/../public/locales/en/settings.json';
-import enTasks from '@/../public/locales/en/tasks.json';
+import enAuth from "@/../public/locales/en/auth.json";
+import enCommon from "@/../public/locales/en/common.json";
+import enHome from "@/../public/locales/en/home.json";
+import enPost from "@/../public/locales/en/post.json";
+import enProfile from "@/../public/locales/en/profile.json";
+import enSettings from "@/../public/locales/en/settings.json";
+import enTasks from "@/../public/locales/en/tasks.json";
 
 // Erkennt die Nutzersprache: Entweder aus dem Speicher oder vom Betriebssystem
 const languageDetector = {
-  type: 'languageDetector',
+  type: "languageDetector",
   async: true,
   detect: async (callback) => {
     try {
-      const savedLanguage = await AsyncStorage.getItem('@user_language');
+      const savedLanguage = await AsyncStorage.getItem("@user_language");
       if (savedLanguage) {
         return callback(savedLanguage);
       }
@@ -36,21 +36,21 @@ const languageDetector = {
       const systemLang = Localization.getLocales()[0].languageCode;
       return callback(systemLang);
     } catch (error) {
-      console.log('Error reading language', error);
-      callback('en'); // Sicherer Fallback bei Speicherfehlern
+      console.log("Error reading language", error);
+      callback("en"); // Sicherer Fallback bei Speicherfehlern
     }
   },
-  init: () => { },
+  init: () => {},
   cacheUserLanguage: (language) => {
-    AsyncStorage.setItem('@user_language', language);
-  },
+    AsyncStorage.setItem("@user_language", language);
+  }
 };
 
 i18n
   .use(languageDetector)
   .use(initReactI18next)
   .init({
-    compatibilityJSON: 'v3',
+    compatibilityJSON: "v3",
 
     // Hier werden jetzt ALLE deine Feature-Dateien sauber gemappt
     resources: {
@@ -71,19 +71,19 @@ i18n
         settings: enSettings,
         tasks: enTasks,
         post: enPost
-      },
+      }
     },
 
     // Deklaration aller Namespaces, damit i18next weiß, welche Keys existieren
-    ns: ['auth', 'common', 'home', 'profile', 'settings', 'tasks', 'post'],
+    ns: ["auth", "common", "home", "profile", "settings", "tasks", "post"],
 
     // Wenn kein Namespace angegeben wird (z.B. i18n.t('save')), greift 'common'
-    defaultNS: 'common',
+    defaultNS: "common",
 
-    fallbackLng: 'en',
+    fallbackLng: "en",
     interpolation: {
-      escapeValue: false, // React schützt uns bereits nativ vor XSS
-    },
+      escapeValue: false // React schützt uns bereits nativ vor XSS
+    }
   });
 
 export default i18n;

@@ -55,7 +55,13 @@ describe("useRunMutations", () => {
       defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } }
     });
     // Profil aus GET /me im Cache (Stand vor dem Abschluss); kein Refetch im Test
-    queryClient.setQueryData(profileKeys.me, { name: "Tester", level: 1, profileXp: 900, maxXp: 1000, lifepoints: 100 });
+    queryClient.setQueryData(profileKeys.me, {
+      name: "Tester",
+      level: 1,
+      profileXp: 900,
+      maxXp: 1000,
+      lifepoints: 100
+    });
     jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
     wrapper = ({ children }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
   });

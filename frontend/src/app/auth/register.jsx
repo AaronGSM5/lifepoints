@@ -154,7 +154,9 @@ export default function RegisterScreen() {
               isValid={!usernameServerError && isNameValidFlag && nameInput.length > 0}
               error={
                 usernameServerError ??
-                (!isNameValidFlag && nameInput.length > 0 ? t("3–30 characters: letters, numbers, dot and underscore") : null)
+                (!isNameValidFlag && nameInput.length > 0
+                  ? t("3–30 characters: letters, numbers, dot and underscore")
+                  : null)
               }
             />
             <AppInput

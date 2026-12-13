@@ -50,9 +50,7 @@ export const ErrorFallback = memo(({ error, resetError }) => {
         </AppText>
 
         <AppText type="bodySmall" style={styles.description}>
-          {t(
-            "An unexpected error occurred. Don't worry, your progress in LifePoints is safely stored."
-          )}
+          {t("An unexpected error occurred. Don't worry, your progress in LifePoints is safely stored.")}
         </AppText>
 
         {__DEV__ && error && (

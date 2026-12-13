@@ -13,18 +13,18 @@ module.exports = {
     push: mockPush,
     back: mockBack,
     canGoBack: mockCanGoBack,
-    dismissAll: mockDismissAll,
+    dismissAll: mockDismissAll
   }),
   router: {
     replace: mockReplace,
     push: mockPush,
     back: mockBack,
     canGoBack: mockCanGoBack,
-    dismissAll: mockDismissAll,
+    dismissAll: mockDismissAll
   },
   usePathname: mockUsePathname,
   useLocalSearchParams: mockUseLocalSearchParams,
   Stack: {
-    Screen: () => null,
-  },
+    Screen: () => null
+  }
 };
