@@ -1,5 +1,7 @@
 # Dependabot: monatliche Versions-Updates (SCA, Trello 217).
 # Sicherheitsupdates und Warnungen werden in den GitHub-Settings eingeschaltet, nicht hier.
+# Achtung: Die ignore-Regeln unten gelten auch für Sicherheits-PRs. Für ignorierte Pakete
+# (better-auth, React/RN, Expo-Minors) kommt nur eine Warnung im Security-Tab, keine PR.
 version: 2
 
 updates:
@@ -123,3 +125,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]
