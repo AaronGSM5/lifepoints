@@ -1,7 +1,9 @@
 name: Frontend
 
 on:
+  # Feature-Branches laufen über pull_request; push nur auf develop, damit PR-Branches nicht doppelt laufen
   push:
+    branches: [develop]
     paths: ["frontend/**", ".github/workflows/frontend.yml"]
   pull_request:
     paths: ["frontend/**", ".github/workflows/frontend.yml"]
@@ -24,6 +26,7 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,6 +43,7 @@ jobs:
   # die Jest wegen der Mocks nicht sieht. Kein EAS, keine Secrets.
   bundle:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
