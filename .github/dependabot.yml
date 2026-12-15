@@ -55,6 +55,10 @@ updates:
       # Expo SDK 54 erwartet TypeScript 5.9
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # ESLint 10 bricht `npm ci` (ERESOLVE): eslint-plugin-import und eslint-plugin-react (über eslint-config-expo)
+      # unterstützen nur bis ESLint 9. Beim nächsten Expo-SDK-Upgrade prüfen und die Regel dann entfernen.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
       # Expo SDK 54 legt diese Versionen exakt fest: gar nicht anheben, nur per `npx expo install --fix`
       - dependency-name: react
       - dependency-name: react-dom
