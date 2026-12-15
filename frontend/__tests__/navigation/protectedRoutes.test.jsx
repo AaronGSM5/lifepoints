@@ -17,9 +17,9 @@ import useStore from "@/store/useStore";
 jest.unmock("expo-router");
 jest.unmock("react-native-safe-area-context");
 
-// Der erste Test lädt und übersetzt alle Routen unter src/app/: ohne Jest-Cache dauert das gut 40 s,
-// das Standardlimit von 5 s würde in jedem frischen Checkout greifen
-jest.setTimeout(60_000);
+// Der erste Test lädt und übersetzt alle Routen unter src/app/: ohne Jest-Cache lokal knapp 60 s, in der CI
+// (frischer Checkout, 3 Test-Dateien parallel) auch über 60 s; das Standardlimit von 5 s würde immer greifen
+jest.setTimeout(180_000);
 
 jest.mock("expo-splash-screen", () => ({
   preventAutoHideAsync: jest.fn(),
