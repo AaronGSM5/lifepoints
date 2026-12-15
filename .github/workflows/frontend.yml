@@ -35,11 +35,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      # Versionen der an das Expo SDK gebundenen Pakete; Abweichungen sieht weder Jest (Mocks) noch expo export (nur JS)
-      - run: npx expo install --check
       - run: npm run lint
       - run: npm run format:check
       - run: npm test -- --ci
+      # Versionen der an das Expo SDK gebundenen Pakete; Abweichungen sieht weder Jest (Mocks) noch expo export (nur JS).
+      # Offline: geprüft wird gegen expo/bundledNativeModules.json des installierten expo (per Lockfile fest),
+      # nicht gegen Expos Online-Liste, die sich ohne Code-Änderung ändern und PRs rot machen kann.
+      - run: npx expo install --check
+        env:
+          EXPO_OFFLINE: 1
 
   # Bündelt die App wie Metro beim Start: findet kaputte Imports und plattformspezifische Fehler,
   # die Jest wegen der Mocks nicht sieht. Kein EAS, keine Secrets.

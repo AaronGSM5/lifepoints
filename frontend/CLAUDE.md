@@ -11,7 +11,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Tests: `npm test`; coverage: `npm run test:coverage`
 - Single test: `npx jest src/store/slices/createFeedSlice.test.js` or `npx jest -t "test name"`
 - Minimal check after every code change: `npm run lint`, `npx prettier --check <touched files>` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
-- CI: `.github/workflows/frontend.yml` (lint, `format:check`, `npm test -- --ci`, web + Android `expo export`).
+- CI: `.github/workflows/frontend.yml` (lint, `format:check`, `npm test -- --ci`, Expo SDK version check `EXPO_OFFLINE=1 npx expo install --check` against the installed `expo`, web + Android `expo export`).
 
 ## Architecture & reference patterns
 - Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `index.jsx` and `+not-found.jsx` redirect to `/home`; both sit in the logged-in guard, so logged-out users and new accounts land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and four guards with `Stack.Protected`: app (`isAuthenticated && !needsOnboarding`), onboarding (`isAuthenticated && needsOnboarding`), auth (`!isAuthenticated`, `auth/login` first), reset (`true`, only `auth/reset-password`, last so it is never a redirect target).
