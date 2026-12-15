@@ -27,6 +27,10 @@ updates:
       # Typen passend zur Node-Major-Version (Node 22)
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # TypeScript 7 bricht `npm ci` (ERESOLVE): typescript-eslint unterstützt nur TypeScript <6.1 (PR #41).
+      # Regel entfernen, sobald typescript-eslint TypeScript 7 unterstützt; dann Build (`tsc`) und `tsx` mitprüfen.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /frontend
