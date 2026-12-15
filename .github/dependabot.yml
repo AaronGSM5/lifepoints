@@ -7,7 +7,6 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /backend
-    target-branch: develop
     schedule:
       interval: monthly
       timezone: Europe/Berlin
@@ -31,7 +30,6 @@ updates:
 
   - package-ecosystem: npm
     directory: /frontend
-    target-branch: develop
     schedule:
       interval: monthly
       timezone: Europe/Berlin
@@ -95,7 +93,6 @@ updates:
 
   - package-ecosystem: docker
     directories: [/backend, /frontend]
-    target-branch: develop
     schedule:
       interval: monthly
       timezone: Europe/Berlin
@@ -112,7 +109,6 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: develop
     schedule:
       interval: monthly
       timezone: Europe/Berlin
