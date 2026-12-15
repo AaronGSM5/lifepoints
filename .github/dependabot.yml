@@ -1,0 +1,124 @@
+# Dependabot: monatliche Versions-Updates (SCA, Trello 217).
+# Sicherheitsupdates und Warnungen werden in den GitHub-Settings eingeschaltet, nicht hier.
+# Achtung: Die ignore-Regeln unten gelten auch für Sicherheits-PRs. Für ignorierte Pakete
+# (better-auth, React/RN, Expo-Minors) kommt nur eine Warnung im Security-Tab, keine PR.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      backend-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Gemeinsam mit dem Frontend von Hand anheben (Client und Server gleiche Version)
+      - dependency-name: better-auth
+      - dependency-name: "@better-auth/*"
+      # Typen passend zur Node-Major-Version (Node 22)
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Gemeinsam mit dem Backend von Hand anheben (Client und Server gleiche Version)
+      - dependency-name: better-auth
+      - dependency-name: "@better-auth/*"
+      # jest-expo 54 braucht Jest 29
+      - dependency-name: jest
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/jest"
+        update-types: [version-update:semver-major]
+      # Expo SDK 54 erwartet TypeScript 5.9
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # Expo SDK 54 legt diese Versionen exakt fest: gar nicht anheben, nur per `npx expo install --fix`
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: react-native-svg
+      - dependency-name: react-native-worklets
+      - dependency-name: "@react-native-async-storage/async-storage"
+      # An das Expo SDK gebunden (~-Bereich): nur Patches, Sprünge per `npx expo install --fix` beim SDK-Upgrade.
+      # Liste nach `expo/bundledNativeModules.json`; bei neuen Expo-/RN-Paketen ergänzen.
+      - dependency-name: expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: "expo-*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: "@expo/*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: jest-expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: babel-preset-expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: eslint-config-expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: "@types/react"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-gesture-handler
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-reanimated
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-safe-area-context
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-screens
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-web
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: lottie-react-native
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # Node-Major nur bewusst wechseln (engines, CI und Dockerfiles gemeinsam)
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    # Neue Versionen erst nach 5 Tagen (Schutz vor kompromittierten Releases, gilt nicht für Sicherheitsupdates)
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
