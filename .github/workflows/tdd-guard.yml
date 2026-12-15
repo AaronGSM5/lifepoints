@@ -19,7 +19,7 @@ jobs:
           # PR-Head statt des künstlichen Merge-Commits: Dessen erster Parent ist die Basis, der Wächter
           # sähe sonst keinen einzigen Commit des Branches.
           ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node .claude/hooks/tdd-guard.mjs report --require-done --base "origin/${{ github.base_ref }}"
