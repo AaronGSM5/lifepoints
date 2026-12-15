@@ -1,6 +1,7 @@
 import useStore from "@/store/useStore";
 
 import { apiRequest } from "./api";
+import { authHeaders } from "./authClient";
 import { clearLocalSession } from "./session";
 
 jest.mock("./session", () => ({ clearLocalSession: jest.fn() }));
@@ -39,5 +40,21 @@ describe("apiRequest", () => {
     global.fetch = jest.fn(() => respond(409, { error: "task_already_active" }));
     await expect(apiRequest("/runs")).rejects.toMatchObject({ status: 409, code: "task_already_active" });
     expect(clearLocalSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("apiRequest Auth-Header", () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    global.fetch = originalFetch;
+  });
+
+  it("sends the awaited session cookie, not a promise", async () => {
+    authHeaders.mockResolvedValueOnce({ Cookie: "lifepoints.session_token=abc" });
+    global.fetch = jest.fn(() => respond(200, { ok: true }));
+    await apiRequest("/me");
+    expect(global.fetch.mock.calls[0][1].headers.Cookie).toBe("lifepoints.session_token=abc");
   });
 });
