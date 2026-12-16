@@ -1,11 +1,7 @@
 <!--
-Vorlage wählen: einen der Links unten anklicken (lädt die Seite mit der passenden Vorlage neu)
-oder an die URL der PR-Seite `&template=feature.md` (bzw. `fix.md`, `chore.md`) anhängen.
+Standard-Vorlage: Zuerst die passende Vorlage laden, indem du an die URL dieser Seite
+`&template=feature.md` (`mvp/…`), `&template=fix.md` (`fix/…`) oder `&template=chore.md`
+(`chore/…`, Tooling, CI, Doku, Abhängigkeiten) anhängst und neu lädst.
 Dependabot-PRs brauchen keine Vorlage.
+Dieser Kommentar ist im Text der fertigen PR unsichtbar; Links gehen im Textfeld nicht.
 -->
-
-**Vorlage wählen** (nach Branch-Präfix):
-
-- [Feature](?expand=1&template=feature.md): `mvp/…`
-- [Fix](?expand=1&template=fix.md): `fix/…`
-- [Chore](?expand=1&template=chore.md): `chore/…` (Tooling, CI, Doku, Abhängigkeiten)
