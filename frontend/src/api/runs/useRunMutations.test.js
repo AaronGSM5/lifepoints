@@ -113,7 +113,7 @@ describe("useRunMutations", () => {
     mockApiRequest.mockResolvedValue(runResult(false));
     const { result } = await renderHook(useHook, { wrapper });
 
-    await act(() => result.current.mutateAsync(variables));
+    await mutateAndSettle(result, variables);
 
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: questsKeys.all });
   });

@@ -3,7 +3,14 @@ import { fireEvent, render, within } from "@testing-library/react-native";
 import TaskPickerSheet from "./TaskPickerSheet";
 
 const recent = [
-  { id: "t-1", title: "Joggen", icon: "run", points: 15, completedAt: "2026-12-04T10:00:00.000Z", disabled: false },
+  {
+    id: "t-1",
+    title: "Joggen",
+    icon: "fitnessCat",
+    points: 15,
+    completedAt: "2026-12-04T10:00:00.000Z",
+    disabled: false
+  },
   {
     id: "t-2",
     title: "Müll sammeln",
@@ -14,7 +21,7 @@ const recent = [
   }
 ];
 const all = [
-  { id: "t-3", title: "Fahrrad statt Auto", icon: "bike", points: 30, disabled: true },
+  { id: "t-3", title: "Fahrrad statt Auto", icon: "bicycle", points: 30, disabled: true },
   { id: "t-4", title: "Joga am Morgen", icon: "leaf", points: 10, disabled: true }
 ];
 

@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { Radius } from "@/constants/Radius";
@@ -14,11 +15,13 @@ const WEEK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const LpChart = memo(({ lp = 0, data = [] }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
+  const { t } = useTranslation();
   return (
     <View>
       <SectionHeader
         title={`You earned ${lp} LP this week!`}
         rightIcon={<Icon name={"share"} />}
+        rightAccessibilityLabel={t("Share")}
         onRightPress={() => console.log("shared")}
       />
       <View style={styles.chartCard}>

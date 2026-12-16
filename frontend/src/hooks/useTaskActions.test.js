@@ -51,6 +51,17 @@ const deferred = () => {
 describe("useTaskActions", () => {
   let queryClient;
   let wrapper;
+  let warnSpy;
+
+  // Fehlerpfade warnen gewollt: Warnung abfangen und prüfen, statt sie in die Testausgabe zu schreiben
+  const expectSyncWarning = () => {
+    warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    return (action, code) =>
+      expect(warnSpy).toHaveBeenCalledWith(
+        `Task konnte nicht mit dem Backend synchronisiert werden (${action}):`,
+        code
+      );
+  };
 
   const activeRuns = () => queryClient.getQueryData(runsKeys.active);
   const renderActions = () => renderHook(() => useTaskActions(), { wrapper });
@@ -70,6 +81,8 @@ describe("useTaskActions", () => {
 
   afterEach(() => {
     queryClient.clear();
+    warnSpy?.mockRestore();
+    warnSpy = undefined;
   });
 
   // Deckt ab: Tracken zeigt den Task sofort im Today-Tab und startet den Durchlauf im Backend
@@ -93,12 +106,14 @@ describe("useTaskActions", () => {
   });
 
   it("removes the task again when starting fails", async () => {
+    const expectWarned = expectSyncWarning();
     mockStartRun.mockRejectedValue({ status: 500, code: "internal_error" });
     const { result } = await renderActions();
 
     await act(async () => result.current.trackTask(serverTask));
 
     expect(activeRuns()).toEqual([]);
+    expectWarned("starten", "internal_error");
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: runsKeys.active });
     // Hinweis im Tasks-Screen, statt dass der Task kommentarlos verschwindet
     expect(useStore.getState().trackError).toEqual({ title: "Bed Boost" });
@@ -106,12 +121,14 @@ describe("useTaskActions", () => {
 
   // Deckt ab: abgelaufene Session (401) zeigt dem nächsten Konto keinen Hinweis zum Task des alten Kontos
   it("shows no notice when the start fails because the session expired", async () => {
+    const expectWarned = expectSyncWarning();
     mockStartRun.mockRejectedValue({ status: 401, code: "unauthorized" });
     const { result } = await renderActions();
 
     await act(async () => result.current.trackTask(serverTask));
 
     expect(useStore.getState().trackError).toBeNull();
+    expectWarned("starten", "unauthorized");
   });
 
   // Deckt ab: ein neuer Versuch blendet den alten Hinweis aus
@@ -126,6 +143,7 @@ describe("useTaskActions", () => {
 
   // Deckt ab: Logout während der Start unterwegs ist, ein später Fehler legt den geleerten Cache nicht neu an
   it("does not refill the cleared cache when the start fails after a logout", async () => {
+    const expectWarned = expectSyncWarning();
     const start = deferred();
     mockStartRun.mockReturnValue(start.promise);
     const { result } = await renderActions();
@@ -135,6 +153,7 @@ describe("useTaskActions", () => {
     await act(async () => start.reject({ status: 401, code: "unauthorized" }));
 
     expect(activeRuns()).toBeUndefined();
+    expectWarned("starten", "unauthorized");
   });
 
   // Läuft schon im Backend (z. B. von einem anderen Gerät): Eintrag bleibt, Nachladen holt die Run-ID
@@ -301,6 +320,7 @@ describe("useTaskActions", () => {
 
   // Fehlgeschlagener Abschluss: der Task wird freigegeben, bevor nachgeladen wird, damit er wieder in Today steht
   it("releases the task before reloading when the completion fails", async () => {
+    const expectWarned = expectSyncWarning();
     queryClient.setQueryData(runsKeys.active, [activeRun]);
     mockCompleteRun.mockRejectedValue({ status: 500, code: "internal_error" });
     const releasedOnReload = [];
@@ -315,6 +335,7 @@ describe("useTaskActions", () => {
     });
 
     expect(releasedOnReload).toEqual([true]);
+    expectWarned("abschließen", "internal_error");
   });
 
   it("returns null for unknown ids and ids that are no UUID", async () => {

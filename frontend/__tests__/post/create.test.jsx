@@ -23,9 +23,9 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 const mockCatalog = [
-  { id: "t-1", title: "Joggen", icon: "run", lp: 15 },
+  { id: "t-1", title: "Joggen", icon: "fitnessCat", lp: 15 },
   { id: "t-2", title: "Müll sammeln", icon: "trash", lp: 40 },
-  { id: "t-3", title: "Fahrrad statt Auto", icon: "bike", lp: 30 }
+  { id: "t-3", title: "Fahrrad statt Auto", icon: "bicycle", lp: 30 }
 ];
 jest.mock("@/api/tasks/useTasks", () => ({
   useTasks: () => ({ data: mockCatalog, isLoading: false, isError: false })
@@ -69,7 +69,7 @@ describe("CreatePostScreen (Bild und Task wählen)", () => {
         title: "Joggen",
         points: 15,
         type: "earn",
-        icon: "run",
+        icon: "fitnessCat",
         time: hoursAgo(1)
       },
       {

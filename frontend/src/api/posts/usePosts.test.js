@@ -120,6 +120,8 @@ describe("usePosts", () => {
       const { result } = await renderHook(() => useCreatePost(), { wrapper });
 
       await act(() => result.current.mutateAsync({ image, taskRunId: "run-1", caption: " Bett gemacht " }));
+      // Auf den gemeldeten Status warten: TanStack benachrichtigt den Hook verzögert, sonst kommt das Update nach dem Test
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
       expect(uploadImage).toHaveBeenCalledWith(image, "post");
       expect(mockApiRequest).toHaveBeenCalledWith("/posts", {
@@ -141,6 +143,7 @@ describe("usePosts", () => {
       await act(async () => {
         await expect(result.current.mutateAsync({ image, taskRunId: "run-1", caption: "x" })).rejects.toBe(error);
       });
+      await waitFor(() => expect(result.current.isError).toBe(true));
 
       expect(mockApiRequest).not.toHaveBeenCalled();
       expect(queryClient.getQueryData(postsKeys.feed).pages[0].posts).toEqual([{ id: "p1" }]);
