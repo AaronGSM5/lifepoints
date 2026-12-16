@@ -29,7 +29,9 @@ Trello: <!-- Link zur Karte; ohne Ticket diese Zeile löschen -->
 
 <!-- Ergebnis ehrlich angeben. Ändert sich kein Code, das sagen statt Checks zu erfinden. -->
 
--
+- Backend: `npm run lint`, `npm run typecheck`, `npm test` (mit Integrationstests):
+- Frontend: `npm run lint`, `npm run format:check`, `npm test`, `EXPO_OFFLINE=1 npx expo install --check`:
+- `npx expo export --platform web` (bei Imports, Routen, Plattform-Code):
 - Nicht geprüft:
 
 ## Risiko & Rollback
