@@ -21,14 +21,6 @@ jest.mock("@/mocks/FeedData", () => ({
   ]
 }));
 
-jest.mock("@/store/useStore", () => {
-  const { create } = require("zustand");
-  return {
-    __esModule: true,
-    default: create((set) => ({ feedItems: [], setFeedItems: (items) => set({ feedItems: items }) }))
-  };
-});
-
 const setFeed = (changes = {}) => {
   mockFeed = {
     data: { pages: [{ posts: [{ id: "p1", type: "image" }] }] },

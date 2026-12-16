@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import FeedItem from "@/components/home/FeedItem";
 
 jest.mock("@/store/useStore", () => {
-  const state = { profile: { username: "mira.lp", name: "Mira" }, trackEvent: jest.fn() };
+  const state = { profile: { username: "mira.lp", name: "Mira" } };
   return { __esModule: true, default: (selector) => selector(state) };
 });
 

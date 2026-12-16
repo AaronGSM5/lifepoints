@@ -58,7 +58,7 @@ Derived tints use `addOpacity(token, alpha)`, for example the selected card (`ac
 ### 3.2 Rules
 
 - No color literals outside `Colors.js` (`noHardcodedColors.test.js`).
-- Data palettes are not theme colors and are exempt: level tiers (`src/constants/Progression.js`), avatar frames (`src/hooks/useAvatarFrames.js`), mock data (`src/mocks/`).
+- Data palettes are not theme colors and are exempt: level tiers (`src/constants/Progression.js`), mock data (`src/mocks/`).
 - Text on an accent surface is always `textOnAccent`, never white (white on mint is 2.1:1).
 - Contrast (WCAG AA, 4.5:1) is tested in `Colors.test.js`: `text`, `textMuted`, `accent`, `success`, `error` and `gold` on both `background` and `surface`, plus `textOnAccent` on `accent`. A new text color role needs a contrast test.
 
@@ -141,7 +141,6 @@ Layers from back to front: screen gradient → card (`surface` 60 %, border `sur
 | `raised` | `0px 2px 5px` black 30 % | Toolbar, sticky headers, rows above content |
 | `floating` | `0px 8px 20px` black 40 % | Navbar, popup menu |
 | `sheet` | `0px -6px 10px` black 60 % | Bottom sheet (casts upward) |
-| `glow(color)` | `0px 0px 10px <color>` | Avatar frames |
 
 - Scrims: `scrim` (modal), `scrimSheet` (bottom sheet), `scrimStrong` (level-up), `overlay` (controls on photos).
 - Real blur (`expo-blur`) is used only in the navbar and in `AppInput` with the `blur` prop. Modals, sheets, the popup menu and the toolbar are opaque `background`.
@@ -279,7 +278,7 @@ All in `src/constants/`:
 | Test | Prevents |
 |---|---|
 | `Colors.test.js` | Text colors below 4.5:1 |
-| `Shadows.test.js` | Changes to the card offset and `glow` |
+| `Shadows.test.js` | Changes to the card offset |
 | `noHardcodedColors.test.js` | Color literals outside `Colors.js` and data palettes |
 | `noInlineTypography.test.js` | Inline `fontSize`, `lineHeight`, `fontWeight`, `fontFamily` |
 | `noRawDesignValues.test.js` | Raw radii, shadows, durations, springs, easing curves |
