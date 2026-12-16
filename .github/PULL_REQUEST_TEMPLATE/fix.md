@@ -3,7 +3,7 @@ Fix-PR (`fix/…`). Titel auf Englisch als Conventional Commit, z. B. „fix: �
 Text auf Deutsch. Nicht zutreffende Abschnitte und Checklistenpunkte löschen, diese Kommentare auch.
 -->
 
-Trello: <!-- Link zur Karte; ohne Ticket „—“ -->
+Trello: <!-- Link zur Karte; ohne Ticket diese Zeile löschen -->
 
 ## Problem
 

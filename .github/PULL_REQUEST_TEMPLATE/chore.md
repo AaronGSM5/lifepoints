@@ -4,7 +4,7 @@ Titel auf Englisch als Conventional Commit, z. B. „chore: …“ oder „docs:
 Text auf Deutsch. Nicht zutreffende Abschnitte und Checklistenpunkte löschen, diese Kommentare auch.
 -->
 
-Trello: <!-- Link zur Karte; ohne Ticket „—“ -->
+Trello: <!-- Link zur Karte; ohne Ticket diese Zeile löschen -->
 
 ## Warum
 

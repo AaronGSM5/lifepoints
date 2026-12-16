@@ -3,7 +3,7 @@ Feature-PR (`mvp/…`). Titel auf Englisch als Conventional Commit, z. B. „fea
 Text auf Deutsch. Nicht zutreffende Abschnitte und Checklistenpunkte löschen, diese Kommentare auch.
 -->
 
-Trello: <!-- Link zur Karte; ohne Ticket „—“ -->
+Trello: <!-- Link zur Karte; ohne Ticket diese Zeile löschen -->
 
 ## Warum
 
