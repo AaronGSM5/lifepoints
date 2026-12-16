@@ -93,8 +93,8 @@ describe("getRecentlyCompletedTasks", () => {
 // Ticket „Task-Menü“ + Entscheidung: „Alle Tasks“ zeigt den Katalog, nicht erledigte Tasks ausgegraut.
 describe("buildTaskMenuSections", () => {
   const catalog = [
-    { id: "t-1", title: "Joggen", icon: "run", lp: 15 },
-    { id: "t-3", title: "Fahrrad statt Auto", icon: "bike", lp: 30 },
+    { id: "t-1", title: "Joggen", icon: "fitnessCat", lp: 15 },
+    { id: "t-3", title: "Fahrrad statt Auto", icon: "bicycle", lp: 30 },
     { id: "t-4", title: "Pflanze gießen", icon: "leaf", lp: 5 }
   ];
 
@@ -110,7 +110,7 @@ describe("buildTaskMenuSections", () => {
     expect(recent.map((task) => task.id)).toEqual(["t-1"]);
     expect(recent[0].disabled).toBe(false);
     expect(all).toEqual([
-      { id: "t-3", title: "Fahrrad statt Auto", icon: "bike", points: 30, disabled: true },
+      { id: "t-3", title: "Fahrrad statt Auto", icon: "bicycle", points: 30, disabled: true },
       { id: "t-4", title: "Pflanze gießen", icon: "leaf", points: 5, disabled: true }
     ]);
   });

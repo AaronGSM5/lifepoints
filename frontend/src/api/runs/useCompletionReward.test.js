@@ -42,8 +42,12 @@ describe("useCompletionReward", () => {
     wrapper = ({ children }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
   });
 
-  afterEach(() => {
-    queryClient.clear();
+  // Leeren in act: clear() und ausstehende Meldungen des notifyManager (setTimeout) rendern die Hooks noch einmal
+  afterEach(async () => {
+    await act(async () => {
+      queryClient.clear();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 
   it("returns null without a completion ref", async () => {
@@ -80,6 +84,8 @@ describe("useCompletionReward", () => {
     await act(async () => {
       await result.current.start.mutateAsync({ taskId: "task-1", completionRef: "ref-1" });
       await result.current.complete.mutateAsync({ runId: "run-2", completionRef: "ref-other" });
+      // notifyManager meldet den Mutationsstatus per setTimeout: abwarten, sonst rendert der Hook nach dem Test
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
     expect(result.current.reward).toEqual({ status: "pending", lifepoints: null });
