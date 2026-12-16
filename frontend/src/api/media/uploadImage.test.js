@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { getImageContentType, uploadImage } from "./uploadImage";
+import { getImageContentType, MAX_UPLOAD_BYTES, uploadImage } from "./uploadImage";
 
 const mockApiRequest = jest.fn();
 jest.mock("@/api/client/api", () => ({
@@ -96,9 +96,33 @@ describe("uploadImage", () => {
     expect(mockApiRequest).not.toHaveBeenCalled();
   });
 
-  it("rejects images above the size limit of the server", async () => {
+  // Kein Upload-Eintrag im Backend für ein Bild, das ohnehin abgelehnt würde
+  it("rejects images above 10 MB before asking the server", async () => {
     await expect(
-      uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: 11 * 1024 * 1024 }, "post")
+      uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: MAX_UPLOAD_BYTES + 1 }, "post")
+    ).rejects.toMatchObject({ code: "image_too_large" });
+    expect(mockApiRequest).not.toHaveBeenCalled();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("uploads an image of exactly 10 MB", async () => {
+    Platform.OS = "ios";
+
+    const mediaId = await uploadImage(
+      { uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: MAX_UPLOAD_BYTES },
+      "post"
+    );
+
+    expect(mediaId).toBe("media-1");
+    expect(mockApiRequest).toHaveBeenCalledTimes(1);
+  });
+
+  // Zweite Sicherung: meldet das Backend ein kleineres Limit, gilt dieses
+  it("rejects images above a lower limit reported by the server", async () => {
+    mockApiRequest.mockResolvedValue({ ...uploadResponse, maxBytes: 5 * 1024 * 1024 });
+
+    await expect(
+      uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: 6 * 1024 * 1024 }, "post")
     ).rejects.toMatchObject({ code: "image_too_large" });
     expect(global.fetch).not.toHaveBeenCalled();
   });
