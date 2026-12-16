@@ -1,10 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { Animated, Platform, Share } from "react-native";
 
-import { APP_EVENTS } from "@/constants/Events";
 import { Duration, Spring } from "@/constants/Motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import useStore from "@/store/useStore";
 
 const DOUBLE_PRESS_DELAY = 300;
 
@@ -12,7 +10,6 @@ export const useFeedItem = ({ initialLikes, username, description }) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(initialLikes);
   const lastTap = useRef(0);
-  const trackEvent = useStore((state) => state.trackEvent);
   const reduceMotion = useReducedMotion();
 
   const [heartScale] = useState(() => new Animated.Value(0));
@@ -22,13 +19,9 @@ export const useFeedItem = ({ initialLikes, username, description }) => {
     setIsLiked((prevLiked) => {
       const nextLiked = !prevLiked;
       setLikesCount((count) => (nextLiked ? count + 1 : count - 1));
-
-      if (nextLiked) {
-        trackEvent(APP_EVENTS.LIKE_POST);
-      }
       return nextLiked;
     });
-  }, [trackEvent]);
+  }, []);
 
   const handleShare = useCallback(async () => {
     try {
@@ -57,10 +50,7 @@ export const useFeedItem = ({ initialLikes, username, description }) => {
     if (now - lastTap.current < DOUBLE_PRESS_DELAY) {
       isDoubleTap = true;
       setIsLiked((prevLiked) => {
-        if (!prevLiked) {
-          setLikesCount((count) => count + 1);
-          trackEvent(APP_EVENTS.LIKE_POST);
-        }
+        if (!prevLiked) setLikesCount((count) => count + 1);
         return true;
       });
 
@@ -86,7 +76,7 @@ export const useFeedItem = ({ initialLikes, username, description }) => {
     }
     lastTap.current = now;
     return isDoubleTap;
-  }, [trackEvent, heartOpacity, heartScale, reduceMotion]);
+  }, [heartOpacity, heartScale, reduceMotion]);
 
   return {
     isLiked,

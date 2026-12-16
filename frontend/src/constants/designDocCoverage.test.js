@@ -98,7 +98,7 @@ const SPECS = [
   { name: "Press", tokens: Press, section: "Motion and haptics", column: "Value", expected: String }
 ];
 
-// Werte, die Funktionen sind (Shadows.glow, Easing-Kurven), lassen sich nicht vergleichen;
+// Werte, die Funktionen sind (z. B. Easing-Kurven), lassen sich nicht vergleichen;
 // für sie wird nur geprüft, dass der Name dokumentiert ist.
 const valueEntries = (tokens) => Object.entries(tokens).filter(([, value]) => typeof value !== "function");
 

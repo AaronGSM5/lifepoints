@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { createFeedSlice, getFeedResetState } from "./slices/createFeedSlice";
 import { createPostDraftSlice, getPostDraftResetState } from "./slices/createPostDraftSlice";
 import { createProfileSlice, getProfileResetState } from "./slices/createProfileSlice";
 import { createUISlice } from "./slices/createUISlice";
@@ -37,12 +36,11 @@ const logger = (config) => (set, get, api) =>
 export const toBackendAvatar = (avatar) => (typeof avatar === "string" && /^https?:\/\//i.test(avatar) ? avatar : null);
 
 // Startzustand aller Kontodaten, damit ein anderes Konto am selben Gerät leer startet.
-// Geräteeinstellungen bleiben erhalten: Insta-Track-Modal, Benachrichtigungs-Abfrage und Push-Token.
+// Geräteeinstellung bleibt erhalten: Insta-Track-Modal.
 // Ohne Login-Status, damit der Reset auch ohne Abmelden nutzbar ist (z. B. beim Login eines anderen Kontos).
-export const getAccountResetState = (state) => ({
+export const getAccountResetState = () => ({
   trackError: null,
-  ...getProfileResetState(state),
-  ...getFeedResetState(),
+  ...getProfileResetState(),
   ...getPostDraftResetState()
 });
 
@@ -52,14 +50,12 @@ const useStore = create(
       (set, get, api) => ({
         ...createUISlice(set, get, api),
         ...createProfileSlice(set, get, api),
-        ...createFeedSlice(set, get, api),
         // Entwurf „Post erstellen“: absichtlich nicht in partialize (nicht gespeichert)
         ...createPostDraftSlice(set, get, api),
 
         // Abmelden und alle Kontodaten verwerfen in einem einzigen set: kein Zwischenstand
         // (eingeloggt ohne Daten) wird gerendert oder gespeichert. Aufruf nur über clearLocalSession().
-        logout: () =>
-          set((state) => ({ ...getAccountResetState(state), isAuthenticated: false, needsOnboarding: false }))
+        logout: () => set({ ...getAccountResetState(), isAuthenticated: false, needsOnboarding: false })
       }),
       {
         name: "lifepoints-storage",
@@ -67,8 +63,9 @@ const useStore = create(
         // Version 1: Journal, laufende Tasks, Quests und eigene Posts liegen auf dem Server, nicht mehr im Store.
         // Version 2: Onboarding-Status pro Gerät (hasCompletedOnboarding) ersetzt durch needsOnboarding am Konto.
         // Version 3: Profilbild nur noch als URL vom Backend; lokal gewählte Bilder (file://, blob:, data:) fallen weg.
+        // Version 4: Profil ohne Trophäen, Customizables (Rahmen), Push-Felder und ungenutzte Onboarding-/Liga-Felder.
         // Gespeicherte Stände älterer App-Versionen verlieren diese Felder beim Laden.
-        version: 3,
+        version: 4,
         migrate: (persistedState) => {
           const {
             hasCompletedOnboarding,
@@ -82,7 +79,22 @@ const useStore = create(
             ...rest
           } = persistedState || {};
           if (!rest.profile) return rest;
-          return { ...rest, profile: { ...rest.profile, avatar: toBackendAvatar(rest.profile.avatar) } };
+          const {
+            eventStats,
+            unlockedTrophies,
+            justUnlockedTrophies,
+            popupQueue,
+            activeFrame,
+            unlockedCustomizables,
+            justUnlockedCustomizables,
+            surveyAnswers,
+            leagueIndex,
+            rankIndex,
+            hasSeenNotificationPrompt,
+            pushToken,
+            ...profile
+          } = rest.profile;
+          return { ...rest, profile: { ...profile, avatar: toBackendAvatar(profile.avatar) } };
         },
         // Bei einem Fehler meldet zustand die Hydration nie als fertig; ohne dieses Flag bliebe die App
         // auf dem Splash-Screen hängen. Die App startet dann mit den Standardwerten.

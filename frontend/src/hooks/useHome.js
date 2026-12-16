@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useFocusEffect } from "expo-router";
 
 import { useFeed } from "@/api/posts/usePosts";
 import { mockFeedItems } from "@/mocks/FeedData";
-import useStore from "@/store/useStore";
 
 // Home-Feed: echte Posts aus GET /feed oben (eigene und gefolgte), die Mock-Posts darunter,
 // bis Folgen und Feed vollständig angebunden sind.
@@ -27,23 +26,15 @@ export const useHome = () => {
     poll: isFocused
   });
 
-  const feedItems = useStore((state) => state.feedItems);
-  const setFeedItems = useStore((state) => state.setFeedItems);
-
-  useEffect(() => {
-    if (!feedItems?.length) setFeedItems(mockFeedItems);
-  }, [feedItems, setFeedItems]);
-
   const refreshHomeData = useCallback(async () => {
     setIsRefreshing(true);
     try {
       await refetch();
     } finally {
-      setFeedItems(mockFeedItems);
       setNow(Date.now());
       setIsRefreshing(false);
     }
-  }, [refetch, setFeedItems]);
+  }, [refetch]);
 
   // Weitere Seiten von GET /feed beim Scrollen ans Listenende
   const loadMore = useCallback(() => {
@@ -52,9 +43,8 @@ export const useHome = () => {
 
   // Server-Posts zuerst, nur Bild-Posts
   const visibleFeedItems = useMemo(() => {
-    const mockItems = feedItems.length > 0 ? feedItems : mockFeedItems;
-    return [...posts, ...mockItems].filter((item) => item.type !== "video");
-  }, [posts, feedItems]);
+    return [...posts, ...mockFeedItems].filter((item) => item.type !== "video");
+  }, [posts]);
 
   return {
     feedItems: visibleFeedItems,

@@ -2,10 +2,6 @@ import { createStore } from "zustand/vanilla";
 
 import { createProfileSlice, getProfileResetState } from "./createProfileSlice";
 
-jest.mock("@/constants/TrophiesCatalog", () => ({
-  trophiesCatalog: [{ id: "trophy_first_login", triggerEvent: "LOGIN", goal: 1 }]
-}));
-
 describe("createProfileSlice", () => {
   let store;
 
@@ -28,14 +24,17 @@ describe("createProfileSlice", () => {
       expect(state.addExperience).toBeUndefined();
     });
 
+    // Deckt ab: das Profil hält nur Stammdaten und friends, keine V1.1-Felder (Trophäen, Rahmen, Push)
     it("should initialise store with initial profile data", () => {
       const state = store.getState();
 
-      expect(state.profile.name).toBe("New User");
-      expect(state.profile.activeFrame).toBe("frame_default");
-      expect(state.profile.unlockedCustomizables).toEqual(["frame_default"]);
-      expect(state.profile.friends).toEqual([]);
-      expect(state.profile.surveyAnswers).toEqual({ goals: [], interests: [] });
+      expect(state.profile).toEqual({
+        name: "New User",
+        username: "newuser",
+        description: "",
+        avatar: null,
+        friends: []
+      });
       expect(state.showInstaTrackingModal).toBe(true);
     });
 
@@ -48,29 +47,16 @@ describe("createProfileSlice", () => {
     });
 
     // Deckt ab: der Logout-Reset ersetzt das Profil komplett, auch Felder außerhalb des Startzustands
-    // Ablauf: Profil mit Fortschritt und Zusatzfeld, Level-Up-Modal offen, getProfileResetState, Startzustand
+    // Ablauf: Profil mit Zusatzfeld, Level-Up-Modal offen, getProfileResetState, Startzustand
     it("replaces the whole profile on reset and closes the level-up modal", () => {
       const initialProfile = store.getState().profile;
       store.getState().updateProfile({ name: "ChangedName", friends: ["user-2"], extraField: "x" });
       store.getState().setShowLevelUpModal(true);
 
-      const reset = getProfileResetState(store.getState());
+      const reset = getProfileResetState();
 
       expect(reset.profile).toEqual(initialProfile);
       expect(reset.showLevelUpModal).toBe(false);
-    });
-
-    // Deckt ab: Benachrichtigungs-Abfrage und Push-Token gehören zum Gerät und überstehen den Reset
-    // Ablauf: Abfrage gesehen, Token gesetzt, Fortschritt, getProfileResetState, Gerätefelder unverändert, Rest zurückgesetzt
-    it("keeps the device notification settings on reset", () => {
-      store.getState().setNotificationPermissionSettings(true, "ExponentPushToken[abc]");
-      store.getState().updateProfile({ name: "ChangedName" });
-
-      const { profile } = getProfileResetState(store.getState());
-
-      expect(profile.hasSeenNotificationPrompt).toBe(true);
-      expect(profile.pushToken).toBe("ExponentPushToken[abc]");
-      expect(profile.name).toBe("New User");
     });
   });
 
@@ -84,42 +70,7 @@ describe("createProfileSlice", () => {
     });
   });
 
-  describe("Events & Trophies", () => {
-    it("should track an event, increment statistics, and unlock matching trophies", () => {
-      store.getState().trackEvent("LOGIN", 1);
-      const state = store.getState();
-
-      expect(state.profile.eventStats["LOGIN"]).toBe(1);
-      expect(state.profile.unlockedTrophies).toContain("trophy_first_login");
-      expect(state.profile.justUnlockedTrophies).toContain("trophy_first_login");
-      expect(state.profile.popupQueue).toContain("trophy_first_login");
-    });
-
-    it("should clear a specific trophy from justUnlockedTrophies", () => {
-      store.setState({
-        profile: { ...store.getState().profile, justUnlockedTrophies: ["trophy_1"] }
-      });
-
-      store.getState().clearJustUnlockedTrophy("trophy_1");
-      expect(store.getState().profile.justUnlockedTrophies).toEqual([]);
-    });
-
-    it("should shift the popup queue when shiftPopupQueue is called", () => {
-      store.setState({
-        profile: { ...store.getState().profile, popupQueue: ["item_1", "item_2"] }
-      });
-
-      store.getState().shiftPopupQueue();
-      expect(store.getState().profile.popupQueue).toEqual(["item_2"]);
-    });
-  });
-
-  describe("Customizables & Social", () => {
-    it("should set the active frame", () => {
-      store.getState().setActiveFrame("frame_fire");
-      expect(store.getState().profile.activeFrame).toBe("frame_fire");
-    });
-
+  describe("Social", () => {
     it("should add a friend to the friends list and prevent duplicate entries", () => {
       store.getState().addFriend("user_123");
       expect(store.getState().profile.friends).toEqual(["user_123"]);
@@ -128,25 +79,16 @@ describe("createProfileSlice", () => {
       expect(store.getState().profile.friends).toEqual(["user_123"]);
     });
 
-    it("should remove a specific customizable from justUnlockedCustomizables", () => {
-      store.setState({
-        profile: { ...store.getState().profile, justUnlockedCustomizables: ["item_1", "item_2"] }
-      });
+    it("should remove a friend from the friends list", () => {
+      store.getState().addFriend("user_1");
+      store.getState().addFriend("user_2");
 
-      store.getState().clearJustUnlockedCustomizable("item_1");
-      expect(store.getState().profile.justUnlockedCustomizables).toEqual(["item_2"]);
+      store.getState().removeFriend("user_1");
+      expect(store.getState().profile.friends).toEqual(["user_2"]);
     });
   });
 
-  describe("Settings & Onboarding", () => {
-    it("should set notification permission settings and push token", () => {
-      store.getState().setNotificationPermissionSettings(true, "ExponentPushToken[xxx]");
-      const state = store.getState();
-
-      expect(state.profile.hasSeenNotificationPrompt).toBe(true);
-      expect(state.profile.pushToken).toBe("ExponentPushToken[xxx]");
-    });
-
+  describe("Settings", () => {
     it("should disable the insta tracking modal via disableInstaTrackingModal", () => {
       store.getState().disableInstaTrackingModal();
       expect(store.getState().showInstaTrackingModal).toBe(false);

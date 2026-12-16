@@ -38,6 +38,50 @@ describe("useStore persist", () => {
     expect(migrated("https://cdn.example/avatar.webp").avatar).toBe("https://cdn.example/avatar.webp");
   });
 
+  // Deckt ab: Version 4 verwirft die Profilfelder von Trophäen, Rahmen und Push; Stammdaten und friends bleiben
+  // Ablauf: gespeicherter Stand der Version 3 mit allen alten Feldern, migrate, nur noch Stammdaten und friends
+  it("verwirft beim Laden eines Stands der Version 3 die entfernten Profilfelder", () => {
+    const { migrate, version } = useStore.persist.getOptions();
+    const stored = {
+      isAuthenticated: true,
+      needsOnboarding: false,
+      showInstaTrackingModal: false,
+      profile: {
+        name: "Anna",
+        username: "anna",
+        description: "Hallo",
+        avatar: "https://cdn.example/avatar.webp",
+        friends: ["user-2"],
+        leagueIndex: 0,
+        rankIndex: 0,
+        activeFrame: "frame_default",
+        unlockedCustomizables: ["frame_default"],
+        justUnlockedCustomizables: [],
+        unlockedTrophies: ["gym_rat"],
+        justUnlockedTrophies: [],
+        popupQueue: [],
+        surveyAnswers: { goals: [], interests: [] },
+        eventStats: { LIKE_POST: 3 },
+        hasSeenNotificationPrompt: true,
+        pushToken: "ExponentPushToken[abc]"
+      }
+    };
+
+    expect(version).toBe(4);
+    expect(migrate(stored, 3)).toEqual({
+      isAuthenticated: true,
+      needsOnboarding: false,
+      showInstaTrackingModal: false,
+      profile: {
+        name: "Anna",
+        username: "anna",
+        description: "Hallo",
+        avatar: "https://cdn.example/avatar.webp",
+        friends: ["user-2"]
+      }
+    });
+  });
+
   it("kommt beim Migrieren auch ohne gespeichertes Profil aus", () => {
     const { migrate } = useStore.persist.getOptions();
     expect(migrate({ needsOnboarding: false }, 2)).toEqual({ needsOnboarding: false });

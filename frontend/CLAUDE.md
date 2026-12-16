@@ -9,7 +9,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Typecheck: none (JavaScript project)
 - Build: none (no EAS/store build); bundle check as in CI: `npx expo export --platform web` (or `android`)
 - Tests: `npm test`; coverage: `npm run test:coverage`
-- Single test: `npx jest src/store/slices/createFeedSlice.test.js` or `npx jest -t "test name"`
+- Single test: `npx jest src/store/slices/createProfileSlice.test.js` or `npx jest -t "test name"`
 - Minimal check after every code change: `npm run lint`, `npx prettier --check <touched files>` plus `npx jest <touched or related test files>`; run `npm test` before finishing larger changes.
 - CI: `.github/workflows/frontend.yml` (lint, `format:check`, `npm test -- --ci`, Expo SDK version check `EXPO_OFFLINE=1 npx expo install --check` against the installed `expo`, web + Android `expo export`).
 
@@ -26,7 +26,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
   - DTO → app shape: `src/api/tasks/tasksMappers.js` (+ `tasksMappers.test.js`)
 - Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
 - Login/session start: always `startLocalSession(user)` with the better-auth user (`src/api/client/session.js`), never `login()` directly.
-- Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; device settings stay), never only `useStore.getState().logout()`.
+- Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; only `showInstaTrackingModal` stays), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
 - Task track/complete: `src/hooks/useTaskActions.js` (updates the `runsKeys.active` cache right away, then `POST /runs`; only UUID tasks, `isServerId`). `useStartRun` writes the run id into that cache entry instead of refetching; a completion while the start is pending waits for it (`src/api/runs/runsSync.js`, reset in `clearLocalSession`). A failed start sets the store's `trackError` (`TrackErrorNotice` in the tasks screen). Active tasks, journal and task history are server state (`src/api/runs/useRuns.js`), not store state.
 - Profile picture: only from `GET /me` (URL or `null`), never a local file path in the store. `useUpdateProfile` uploads a picked image (`uploadImage(image, "avatar")`) and sends `avatarMediaId` in the same `PATCH /me`; until the worker has processed it, `profileKeys.avatarUpload` (query cache only) holds the preview shown by `useProfileView`, and `useSyncProfile` refetches `GET /me` every 3 s for at most 2 min.
