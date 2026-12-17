@@ -71,7 +71,12 @@ export default [
           ]
         }
       ],
-      "simple-import-sort/exports": "error"
+      "simple-import-sort/exports": "error",
+      // Neu mit eslint-plugin-react-hooks 7 (eslint-config-expo 56): vorübergehend aus, damit das SDK-Upgrade
+      // das Verhalten nicht ändert. Umbau und Wiedereinschalten: Trello 281 (https://trello.com/c/ovfgrqaC)
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/preserve-manual-memoization": "off"
     }
   },
   {
