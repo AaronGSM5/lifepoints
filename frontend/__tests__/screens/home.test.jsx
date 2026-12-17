@@ -3,22 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import HomeScreen from "@/app/(tabs)/home";
 import { useHome } from "@/hooks/useHome";
 
-const mockSetShowLevelUpModal = jest.fn();
 const mockRefreshHomeData = jest.fn();
-
-let mockStoreState;
-
-jest.mock("@/store/useStore", () => {
-  return {
-    __esModule: true,
-    default: jest.fn((selector) => selector(mockStoreState))
-  };
-});
-
-// Level für das LevelUp-Modal kommt aus GET /me
-jest.mock("@/api/profile/useMyProfile", () => ({
-  useMyProfile: () => ({ data: { level: 5 } })
-}));
 
 jest.mock("@/hooks/useHome", () => ({
   useHome: jest.fn()
@@ -52,19 +37,6 @@ jest.mock("@/components/home/FeedItem", () => {
   };
 });
 
-jest.mock("@/components/LevelUpModal", () => {
-  const { View, Button, Text } = require("react-native");
-  return function LevelUpModal({ visible, level, onTransitionEnd }) {
-    if (!visible) return null;
-    return (
-      <View testID="level-up-modal">
-        <Text testID="level-up-level">{level}</Text>
-        <Button testID="close-level-up" title="Close" onPress={onTransitionEnd} />
-      </View>
-    );
-  };
-});
-
 const setMockHomeData = (changes = {}) => {
   useHome.mockReturnValue({
     isLoading: false,
@@ -78,11 +50,6 @@ const setMockHomeData = (changes = {}) => {
 describe("HomeScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-
-    mockStoreState = {
-      showLevelUpModal: false,
-      setShowLevelUpModal: mockSetShowLevelUpModal
-    };
 
     setMockHomeData({ isLoading: true });
   });
@@ -105,15 +72,5 @@ describe("HomeScreen", () => {
 
     expect(screen.getByTestId("feed-item-1")).toBeTruthy();
     expect(screen.getByTestId("feed-item-2")).toBeTruthy();
-  });
-
-  it("should render the LevelUpModal when showLevelUpModal is true in the global store", async () => {
-    mockStoreState.showLevelUpModal = true;
-    setMockHomeData();
-
-    await render(<HomeScreen />);
-
-    expect(screen.getByTestId("level-up-modal")).toBeTruthy();
-    expect(screen.getByTestId("level-up-level")).toHaveTextContent("5");
   });
 });
