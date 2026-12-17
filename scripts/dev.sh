@@ -10,14 +10,34 @@
 #   scripts/dev.sh up -d           # eigene Argumente für docker compose
 #   LAN_IP=192.168.0.10 scripts/dev.sh   # IP selbst vorgeben
 #
-# Linux und macOS. Unter Windows (auch mit WSL, das sonst die interne WSL-IP liefert): scripts/dev.ps1.
+# Linux, macOS und WSL (fragt dort die Windows-LAN-IP ab). Unter Windows ohne WSL: scripts/dev.ps1.
 # Gesetzte Werte überschreiben die aus .env und backend/.env.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+is_wsl() {
+  [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null
+}
+
+# Unter WSL hat Linux eine interne VM-Adresse (z. B. 172.x), das Handy erreicht nur die Windows-LAN-IP.
+# Docker Desktop veröffentlicht die Ports unter Windows, also die IP von Windows abfragen.
+detect_windows_ip() {
+  command -v powershell.exe >/dev/null 2>&1 || return 0
+  powershell.exe -NoProfile -NonInteractive -Command \
+    '$c = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq "Up" } | Select-Object -First 1; if ($c) { $c.IPv4Address[0].IPAddress }' \
+    2>/dev/null | tr -d '\r' | head -n 1 || true
+}
+
 detect_ip() {
   local ip=""
+  if is_wsl; then
+    ip="$(detect_windows_ip)"
+    if [ -n "$ip" ]; then
+      printf '%s' "$ip"
+      return
+    fi
+  fi
   case "$(uname -s)" in
     Darwin)
       local iface
