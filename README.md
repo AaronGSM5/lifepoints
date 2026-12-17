@@ -6,8 +6,8 @@
 > (unsichere Standard-Secrets, Testdaten, Mailpit statt echtem Mailversand). Nicht in Produktion verwenden.
 
 ```bash
-cp .env.example .env                   # optional: LAN-IP für ein echtes Gerät
-docker compose -f docker-compose.dev.yml up --build
+scripts/dev.sh                         # startet den Stack mit der LAN-IP (Handy + PC-Browser), Windows: siehe unten
+# oder ohne Handy: docker compose -f docker-compose.dev.yml up --build
 docker compose -f docker-compose.dev.yml run --rm api npm run seed   # Task-Katalog einspielen
 ```
 
@@ -20,7 +20,7 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 | Mailpit (Bestätigungs- und Passwort-Mails) | http://localhost:8025                    |
 | Speicher-Konsole (RustFS)                  | http://localhost:9001                    |
 
-- **Echtes Handy (Expo Go):** Einmalig in `.env` die LAN-IP des Rechners für `REACT_NATIVE_PACKAGER_HOSTNAME` eintragen, in `backend/.env` für `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT` und `MEDIA_PUBLIC_URL`. Dann den QR-Code scannen oder `exp://<LAN-IP>:8081` in Expo Go öffnen. Die API-Adresse ermittelt die App selbst, Browser (http://localhost:8081) und Handy laufen gleichzeitig. Tipp: Im Router eine feste IP für den Rechner reservieren, dann bleibt die `.env` gültig.
+- **Echtes Handy (Expo Go) und Browser gleichzeitig:** Stack mit `scripts/dev.sh` starten (Linux/macOS) bzw. unter Windows mit `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1`. Das Skript ermittelt die LAN-IP und setzt `REACT_NATIVE_PACKAGER_HOSTNAME`, `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT`, `MEDIA_PUBLIC_URL` und `TRUSTED_ORIGINS` (überschreibt dafür `.env` und `backend/.env`); Argumente gehen an `docker compose` (Standard `up --build`), eine IP lässt sich mit `LAN_IP=…` vorgeben. Dann den QR-Code mit Expo Go scannen, am PC http://localhost:8081 öffnen. Die API-Adresse ermittelt die App selbst. Handy und PC müssen im selben WLAN sein; die Firewall des PCs muss die Ports 8081, 6767 und 9000 im privaten Netz zulassen.
 - **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter), siehe [Benutzer registrieren](#benutzer-registrieren-development).
 - **Expo-Tasten** (z. B. `r` für Reload): `docker attach lifepoints-dev-app-1`, verlassen mit `Ctrl+P Ctrl+Q`.
 - **Nach Änderungen an `frontend/package.json`:** `docker compose -f docker-compose.dev.yml up --build -V app`.

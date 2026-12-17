@@ -10,7 +10,7 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 - Design system (tokens, components, motion, a11y, product rules): `frontend/DESIGN.md`.
 
 ## Docker / Compose (development only)
-- Full stack from repo root: `docker compose -f docker-compose.dev.yml up --build` (includes `backend/docker-compose.yml`; network `lifepoints-dev`).
+- Full stack from repo root: `docker compose -f docker-compose.dev.yml up --build` (includes `backend/docker-compose.yml`; network `lifepoints-dev`). With a real phone: `scripts/dev.sh` / `scripts/dev.ps1` (detects the LAN IP and sets the device-facing URLs).
 - Ports: app 8081, API 6767 (`/docs` = OpenAPI), Mailpit 8025, RustFS 9000/9001, Postgres 5432.
 - After changing `frontend/package.json`: `docker compose -f docker-compose.dev.yml up --build -V app`.
 - Env: app values in root `.env` (see `.env.example`), backend values in `backend/.env` (see `backend/.env.example`).
