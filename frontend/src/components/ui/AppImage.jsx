@@ -38,7 +38,7 @@ const AppImage = memo(
     const theme = useAppTheme();
     const [isLoading, setIsLoading] = useState(true);
     // Die Quelle, die nicht geladen werden konnte: ein Fehler gilt nur für sie, nicht für eine spätere neue Quelle
-  const [failedSource, setFailedSource] = useState(null);
+    const [failedSource, setFailedSource] = useState(null);
     const reduceMotion = useReducedMotion();
 
     const formattedSource = typeof source === "string" ? { uri: source } : source;
