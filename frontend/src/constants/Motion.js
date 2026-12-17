@@ -12,7 +12,7 @@ export const Duration = {
   rewardDelay: 800, // Pause vor dem LP-Reward-Flug
   pulse: 1500, // Skeleton-Puls
   progress: 1800, // Füllung des Level-Balkens
-  draw: 1400 // Ladeanimation: LP-Band zeichnen
+  draw: 1800 // Ladeanimation: LP-Band zeichnen
 };
 
 // Easing-Kurven für Animated.timing.
