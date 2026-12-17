@@ -1,7 +1,8 @@
 # Dependabot: monatliche Versions-Updates (SCA, Trello 217).
 # Sicherheitsupdates und Warnungen werden in den GitHub-Settings eingeschaltet, nicht hier.
 # Achtung: Die ignore-Regeln unten gelten auch für Sicherheits-PRs. Für ignorierte Pakete
-# (better-auth, React/RN, Expo-Minors, dotlottie-react-Minors) kommt nur eine Warnung im Security-Tab, keine PR.
+# (better-auth, React/RN samt @react-native/jest-preset, Expo-Minors, dotlottie-react-Minors) kommt nur eine Warnung
+# im Security-Tab, keine PR.
 version: 2
 
 updates:
@@ -51,26 +52,34 @@ updates:
       # Gemeinsam mit dem Backend von Hand anheben (Client und Server gleiche Version)
       - dependency-name: better-auth
       - dependency-name: "@better-auth/*"
-      # jest-expo 54 braucht Jest 29
+      # Jest 29 bleibt bewusst (Entscheidung Trello 280). jest-expo 58 erlaubt Jest ^29 || ^30 (nutzt intern schon
+      # Jest-30-Pakete); Wechsel auf Jest 30 samt @types/jest als eigenes Upgrade.
       - dependency-name: jest
         update-types: [version-update:semver-major]
       - dependency-name: "@types/jest"
         update-types: [version-update:semver-major]
-      # Expo SDK 54 erwartet TypeScript 5.9
+      # Bleibt bei 5.9 (JS-Projekt, TypeScript nur für typescript-eslint über eslint-config-expo). Die Vorlage von
+      # Expo SDK 58 nutzt TypeScript ~6.0; Wechsel auf 6.0 bewusst von Hand. TypeScript 7 bricht `npm ci` (ERESOLVE):
+      # typescript-eslint unterstützt nur TypeScript <6.1.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       # ESLint 10 bricht `npm ci` (ERESOLVE): eslint-plugin-import (direkt und über eslint-config-expo) und
-      # eslint-plugin-react (über eslint-config-expo) unterstützen nur bis ESLint 9. Regel entfernen, sobald
-      # beide ESLint 10 unterstützen; spätestens beim nächsten Expo-SDK-Upgrade prüfen.
+      # eslint-plugin-react (über eslint-config-expo) unterstützen nur bis ESLint 9 (beim Upgrade auf SDK 58 geprüft:
+      # eslint-plugin-import 2.32, eslint-plugin-react 7.37). Regel entfernen, sobald beide ESLint 10 unterstützen;
+      # spätestens beim nächsten Expo-SDK-Upgrade wieder prüfen.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
-      # Expo SDK 54 legt diese Versionen exakt fest: gar nicht anheben, nur per `npx expo install --fix`
+      # Expo SDK 58 legt diese Versionen exakt fest: gar nicht anheben, nur per `npx expo install --fix`
       - dependency-name: react
       - dependency-name: react-dom
       - dependency-name: react-native
+      - dependency-name: react-native-reanimated
       - dependency-name: react-native-svg
       - dependency-name: react-native-worklets
       - dependency-name: "@react-native-async-storage/async-storage"
+      # Peer von jest-expo (^0.88), exakt auf die Version von react-native gepinnt. Steht nicht in
+      # expo/bundledNativeModules.json, `npx expo install --fix` hebt es nicht an: beim SDK-Upgrade von Hand mitziehen.
+      - dependency-name: "@react-native/jest-preset"
       # An das Expo SDK gebunden (~-Bereich): nur Patches, Sprünge per `npx expo install --fix` beim SDK-Upgrade.
       # Liste nach `expo/bundledNativeModules.json`; bei neuen Expo-/RN-Paketen ergänzen.
       - dependency-name: expo
@@ -88,8 +97,6 @@ updates:
       - dependency-name: "@types/react"
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: react-native-gesture-handler
-        update-types: [version-update:semver-major, version-update:semver-minor]
-      - dependency-name: react-native-reanimated
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: react-native-safe-area-context
         update-types: [version-update:semver-major, version-update:semver-minor]

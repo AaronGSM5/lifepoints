@@ -1,6 +1,6 @@
 # frontend/CLAUDE.md
 
-Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · TanStack Query · better-auth client · i18next · Jest (`jest-expo`).
+Expo 58 · React Native 0.88 · expo-router 58 · JavaScript (JSX) · Zustand · TanStack Query · better-auth client · i18next · Jest (`jest-expo`).
 
 ## Commands (all from `frontend/`)
 - Dev server: `npm start` (or `npm run web` / `npm run android` / `npm run ios`); in Docker via the root dev stack.
@@ -14,11 +14,12 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - CI: `.github/workflows/frontend.yml` (lint, `format:check`, `npm test -- --ci`, Expo SDK version check `EXPO_OFFLINE=1 npx expo install --check` against the installed `expo`, web + Android `expo export`).
 
 ## Architecture & reference patterns
-- Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `index.jsx` and `+not-found.jsx` redirect to `/home`; both sit in the logged-in guard, so logged-out users and new accounts land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and four guards with `Stack.Protected`: app (`isAuthenticated && !needsOnboarding`), onboarding (`isAuthenticated && needsOnboarding`), auth (`!isAuthenticated`, `auth/login` first), reset (`true`, only `auth/reset-password`, last so it is never a redirect target).
+- Routing: file-based in `src/app/` (group `(tabs)`, folders `auth/` (no `_layout`), `setting/`; `index.jsx` redirects to `/home` with `router.replace` on mount (no `<Redirect>`: since expo-router 58 it waits for a focus event that never comes when a guard falls back to `/`, leaving a blank page), `+not-found.jsx` with `<Redirect>`; both sit in the logged-in guard, so logged-out users and new accounts land on their guard's target instead); root `src/app/_layout.jsx` sets up QueryClient, fonts, theme and four guards with `Stack.Protected`: app (`isAuthenticated && !needsOnboarding`), onboarding (`isAuthenticated && needsOnboarding`), auth (`!isAuthenticated`, `auth/login` first), reset (`true`, only `auth/reset-password`, last so it is never a redirect target).
+  - Since expo-router 58 a navigator renders only the screens it declares: every route file in a folder with its own `_layout.jsx` (`(tabs)/`, `setting/`) needs a `Screen` entry there, otherwise it stays blank (checked in the guard tests' "Aufbau" block).
   - Every route file must sit in exactly one `Stack.Protected` guard; the first screen of a guard is the redirect target and must not have its own navigator (wrong web URL otherwise). Screens set status only (`startLocalSession(user)`, `clearLocalSession()`, `setNeedsOnboarding`), they never navigate after it.
   - Onboarding belongs to the account, not the device: shown once after the first login of a new account (`user.onboardingCompletedAt === null` from better-auth, mapped in `startLocalSession`, `src/api/client/session.js`; also on the start-up session check). The onboarding screen saves via `useCompleteOnboarding` (`POST /me/onboarding`) and sets `needsOnboarding` false without waiting. Auth screens never depend on onboarding, so email links (reset, verification) work on any device.
   - The reset link from the password email works logged in too: after a successful reset the screen calls `authClient.signOut()` then `clearLocalSession()` (the session may belong to another account) and stays on the success state; logged in, it hides "Request a new link" (`auth/forgot-password` is logged-out only).
-  - Guard tests: `__tests__/navigation/protectedRoutes.test.jsx` (`renderRouter` on the real layout; needs `jest.unmock("expo-router")` and an awaited render with RNTL 14).
+  - Guard tests: `__tests__/navigation/protectedRoutes.test.jsx` (`renderRouter` on the real layout; needs `jest.unmock("expo-router")` and `await renderRouter(...)`, async since expo-router 58; stub layouts must declare their child screens).
 - HTTP: `apiRequest(endpoint, options)` in `src/api/client/api.js`; base URL in `src/api/client/config.js`.
 - Server state per domain in `src/api/<domain>/`:
   - query keys + `queryOptions` factories: `src/api/tasks/tasksOptions.js`
@@ -43,7 +44,8 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Slice tests: isolated store via `createStore` from `zustand/vanilla` (`src/store/slices/createProfileSlice.test.js`); stub cross-slice functions with `jest.fn()`.
 - Component/hook/util tests sit next to the source file.
 - Tests with their own `QueryClient` (mutations, `useMutationState`): set `gcTime: Infinity` for queries and mutations and call `queryClient.clear()` in `afterEach`, otherwise GC timers keep Jest from exiting (`src/api/runs/useCompletionReward.test.js`).
-- Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, `src/api/client/__mocks__/authClient.js`).
+- Global mocks in `jest.setup.js` + `__mocks__/` (AsyncStorage, safe-area-context, react-i18next, expo-router, react-native-worklets, `src/api/client/__mocks__/authClient.js`). The safe-area mock must also export `SafeAreaInsetsContext` and `SafeAreaFrameContext` (expo-router 58 reads them).
+- Jest config: `jest.resolver.js` chains Reanimated's resolver (required since Reanimated 4.7) with the React Native preset's resolver; a plain `resolver` entry would replace the preset's. `jest.config.js` resolves packages npm nests under `node_modules/expo/node_modules` (`EXPO_STICKY_DEPENDENCIES`) and keeps the preset's `moduleNameMapper`.
 
 ## Hard constraints
 - NEVER put test files in `src/app/`: expo-router loads every `.js`/`.jsx` there as a route.
