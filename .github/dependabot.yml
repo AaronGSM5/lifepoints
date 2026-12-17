@@ -52,15 +52,15 @@ updates:
       # Gemeinsam mit dem Backend von Hand anheben (Client und Server gleiche Version)
       - dependency-name: better-auth
       - dependency-name: "@better-auth/*"
-      # Jest 29 bleibt bewusst (Entscheidung Trello 280). jest-expo 58 erlaubt Jest ^29 || ^30 (nutzt intern schon
-      # Jest-30-Pakete); Wechsel auf Jest 30 samt @types/jest als eigenes Upgrade.
+      # Jest 29 bleibt vorerst (Entscheidung Trello 280). Expo SDK 58 erwartet Jest 30, jest-expo 58 erlaubt ^29 || ^30;
+      # deshalb stehen jest und @types/jest auch in `expo.install.exclude` (frontend/package.json).
+      # Wechsel auf Jest 30 samt @types/jest: Trello 283. Dann diese Regeln und den Ausschluss entfernen.
       - dependency-name: jest
         update-types: [version-update:semver-major]
       - dependency-name: "@types/jest"
         update-types: [version-update:semver-major]
-      # Bleibt bei 5.9 (JS-Projekt, TypeScript nur für typescript-eslint über eslint-config-expo). Die Vorlage von
-      # Expo SDK 58 nutzt TypeScript ~6.0; Wechsel auf 6.0 bewusst von Hand. TypeScript 7 bricht `npm ci` (ERESOLVE):
-      # typescript-eslint unterstützt nur TypeScript <6.1.
+      # TypeScript ~6.0 wie von Expo SDK 58 erwartet (JS-Projekt, TypeScript nur für typescript-eslint über
+      # eslint-config-expo). TypeScript 7 bricht `npm ci` (ERESOLVE): typescript-eslint unterstützt nur TypeScript <6.1.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       # ESLint 10 bricht `npm ci` (ERESOLVE): eslint-plugin-import (direkt und über eslint-config-expo) und
