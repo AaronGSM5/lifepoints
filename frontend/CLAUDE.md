@@ -64,4 +64,4 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
 - Tasks come only from `GET /tasks` (UUID ids; the local mock catalog is gone); keep the `isServerId` check (`src/api/tasks/tasksMappers.js`) before backend calls; build the Today entry of a tracked task via `normalizeTask` (`src/utils/taskHelpers.js`).
 - Components that call `GET /me` must not render on logged-out screens (auth): the request can only fail there (401, error logs). Example: `ToolbarLp` only on the main tabs.
 - Follow-up steps after a mutation that must survive navigation (e.g. task detail → `router.replace`) go on the `mutateAsync` promise or into the `useMutation` options, never into `mutate(vars, { onSuccess, onError })`: TanStack skips those callbacks once the screen has unmounted.
-- Only `EXPO_PUBLIC_*` env vars reach the app; on a real device the API URL needs the LAN IP, not `localhost`.
+- Only `EXPO_PUBLIC_*` env vars reach the app. In dev the API URL is derived from the dev-server host (`resolveApiUrl`), so leave `EXPO_PUBLIC_API_URL` unset; a real device only needs `REACT_NATIVE_PACKAGER_HOSTNAME` (Docker) and the backend URLs set to the LAN IP.
