@@ -33,7 +33,7 @@ Stack rules live in `backend/CLAUDE.md` and `frontend/CLAUDE.md`; read both befo
 ## Auth
 - better-auth runs inside the backend under `/api/auth/*` (Expo plugin, email verification required). No external auth provider.
 - App routes live under `/api/v1` and require a verified session.
-- Frontend derives both base URLs from `EXPO_PUBLIC_API_URL` (`frontend/src/api/client/config.js`); auth base = API URL without `/api/v1`.
+- Frontend derives both base URLs in `frontend/src/api/client/config.js`: `EXPO_PUBLIC_API_URL` if set, otherwise in dev the dev-server host (web: page host, Expo Go: `hostUri`) on port 6767; auth base = API URL without `/api/v1`.
 - Native: session cookie in `expo-secure-store`; web: browser cookie.
 
 ## API & error contract

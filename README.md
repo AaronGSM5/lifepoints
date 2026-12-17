@@ -20,7 +20,7 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 | Mailpit (Bestätigungs- und Passwort-Mails) | http://localhost:8025                    |
 | Speicher-Konsole (RustFS)                  | http://localhost:9001                    |
 
-- **Echtes Handy (Expo Go):** In `.env` die LAN-IP des Rechners für `EXPO_PUBLIC_API_URL` und `REACT_NATIVE_PACKAGER_HOSTNAME` eintragen, in `backend/.env` für `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT` und `MEDIA_PUBLIC_URL`. Dann `exp://<LAN-IP>:8081` in Expo Go öffnen.
+- **Echtes Handy (Expo Go):** Einmalig in `.env` die LAN-IP des Rechners für `REACT_NATIVE_PACKAGER_HOSTNAME` eintragen, in `backend/.env` für `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT` und `MEDIA_PUBLIC_URL`. Dann den QR-Code scannen oder `exp://<LAN-IP>:8081` in Expo Go öffnen. Die API-Adresse ermittelt die App selbst, Browser (http://localhost:8081) und Handy laufen gleichzeitig. Tipp: Im Router eine feste IP für den Rechner reservieren, dann bleibt die `.env` gültig.
 - **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter), siehe [Benutzer registrieren](#benutzer-registrieren-development).
 - **Expo-Tasten** (z. B. `r` für Reload): `docker attach lifepoints-dev-app-1`, verlassen mit `Ctrl+P Ctrl+Q`.
 - **Nach Änderungen an `frontend/package.json`:** `docker compose -f docker-compose.dev.yml up --build -V app`.
