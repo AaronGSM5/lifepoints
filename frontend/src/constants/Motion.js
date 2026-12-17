@@ -1,4 +1,5 @@
 import { Easing } from "react-native";
+import { Easing as ReanimatedEasing } from "react-native-reanimated";
 
 // Animationsdauern in ms.
 export const Duration = {
@@ -11,13 +12,17 @@ export const Duration = {
   hold: 400, // Haltezeit des Doppeltipp-Herzens
   rewardDelay: 800, // Pause vor dem LP-Reward-Flug
   pulse: 1500, // Skeleton-Puls
-  progress: 1800 // Füllung des Level-Balkens
+  progress: 1800, // Füllung des Level-Balkens
+  draw: 1800, // Ladeanimation: LP-Band zeichnen
+  loaderDelay: 300 // Start-Loader: Einblenden erst nach dieser Zeit (schnelle Starts zeigen keinen Loader)
 };
 
 // Easing-Kurven für Animated.timing.
 export const Curve = {
   standard: Easing.bezier(0.4, 0, 0.2, 1), // Level-Balken
-  anticipate: Easing.in(Easing.back(1)) // LP-Reward-Flug
+  anticipate: Easing.in(Easing.back(1)), // LP-Reward-Flug
+  // Gleiche Kurve wie `standard`, aber für Reanimated (withTiming): dort ist nur dessen eigenes Easing erlaubt
+  standardWorklet: ReanimatedEasing.bezier(0.4, 0, 0.2, 1) // LP-Ladeanimation, Start-Loader
 };
 
 // Federwerte für Animated.spring.

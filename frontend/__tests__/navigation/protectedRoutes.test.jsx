@@ -448,6 +448,7 @@ describe("Root-Layout mit Stack.Protected", () => {
     // blendet die gestartete App nicht wieder aus.
     describe("Warten auf den Check", () => {
       const SESSION_CHECK_TIMEOUT_MS = 3000;
+      const LOADER_DELAY_MS = 300; // Duration.loaderDelay
 
       // getSession, das erst auf Zuruf antwortet
       const deferSession = () => {
@@ -464,24 +465,29 @@ describe("Root-Layout mit Stack.Protected", () => {
         return { getPathname: result.getPathname };
       };
 
-      // Deckt ab: Solange der Check läuft, bleibt der Splash und kein Screen wird gerendert
-      // Ablauf: Status eingeloggt, getSession offen, Start auf /home, kein Screen, hideAsync nicht aufgerufen
-      it("rendert während des Checks keinen Screen", async () => {
+      // Deckt ab: Solange der Check läuft, wird kein Screen gerendert; der Splash bleibt, bis der Start-Loader erscheint
+      // Ablauf: Status eingeloggt, getSession offen, Start auf /home; vor der Loader-Verzögerung Splash noch da,
+      // danach löst der Start-Loader ihn ab; in beiden Fällen kein Screen
+      it("rendert während des Checks keinen Screen, der Start-Loader löst den Splash ab", async () => {
         deferSession();
         setStatus(LOGGED_IN);
-        await renderWithoutTimeout("/home");
-
+        const result = renderRouter(buildRoutes(), { initialUrl: "/home" });
+        await result;
+        await act(async () => jest.advanceTimersByTime(LOADER_DELAY_MS - 1));
         expect(renderedScreens).toEqual([]);
         expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+
+        await act(async () => jest.advanceTimersByTime(1));
+        expect(renderedScreens).toEqual([]);
+        expect(SplashScreen.hideAsync).toHaveBeenCalled();
       });
 
-      // Deckt ab: Gültige Session: Home erscheint erst nach der Antwort, danach wird der Splash ausgeblendet
+      // Deckt ab: Gültige Session: Home erscheint erst nach der Antwort (Splash ist dann bereits ab)
       // Ablauf: Status eingeloggt, getSession offen, Start auf /home, Antwort mit bestätigtem Nutzer, Home und hideAsync
       it("gültige Session: Home nach der Antwort, dann Splash aus", async () => {
         const respond = deferSession();
         setStatus(LOGGED_IN);
         const router = await renderWithoutTimeout("/home");
-        expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
 
         await act(async () =>
           respond({
@@ -494,6 +500,41 @@ describe("Root-Layout mit Stack.Protected", () => {
         expect(router).toHavePathname("/home");
         expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
         expect(SplashScreen.hideAsync).toHaveBeenCalled();
+      });
+
+      // Deckt ab: Antwortet der Check, während der Start-Loader zeichnet, bleibt er sichtbar, zeichnet zu Ende und blendet
+      // dann aus (er darf beim Wechsel auf "bereit" nicht neu aufgebaut werden und schlagartig verschwinden)
+      // Ablauf: Status eingeloggt, getSession offen, Loader sichtbar, Antwort nach 500 ms Zeichnen, Loader bleibt bis
+      // mindestens zum Ende des Zeichnens, danach weg und Home sichtbar
+      it("Antwort mitten im Zeichnen: der Start-Loader zeichnet zu Ende und verschwindet dann", async () => {
+        const DRAW_MS = 1800; // Duration.draw
+        const FADE_MS = 300; // Duration.normal
+        const ALREADY_DRAWN_MS = 500;
+        const respond = deferSession();
+        setStatus(LOGGED_IN);
+        const result = renderRouter(buildRoutes(), { initialUrl: "/home" });
+        await result;
+        await act(async () => jest.advanceTimersByTime(LOADER_DELAY_MS));
+        await act(async () => jest.advanceTimersByTime(ALREADY_DRAWN_MS));
+        expect(screen.getByRole("progressbar")).toBeTruthy();
+
+        await act(async () =>
+          respond({
+            data: { user: { emailVerified: true, onboardingCompletedAt: ME.onboardingCompletedAt } },
+            error: null
+          })
+        );
+        expect(screen.getByRole("progressbar")).toBeTruthy();
+
+        await act(async () => jest.advanceTimersByTime(DRAW_MS - ALREADY_DRAWN_MS - 1));
+        expect(screen.getByRole("progressbar")).toBeTruthy();
+
+        // Obergrenze: volle Zeichendauer ab der Antwort, dann Ausblenden. Der Reanimated-Mock liefert bei jedem Render
+        // neue Shared Values, dadurch startet das Zeichnen im Test bei der Antwort neu (in der App nicht).
+        await act(async () => jest.advanceTimersByTime(ALREADY_DRAWN_MS + 1));
+        await act(async () => jest.advanceTimersByTime(FADE_MS));
+        expect(screen.queryByRole("progressbar")).toBeNull();
+        expect(screen.getByText("Screen:(tabs)/home")).toBeTruthy();
       });
 
       // Deckt ab: Antwortet getSession nicht, startet die App nach dem Timeout mit dem gespeicherten Status

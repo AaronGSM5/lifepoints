@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { Platform, UIManager, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,6 +13,7 @@ import { authClient } from "@/api/client/authClient";
 import { queryClient } from "@/api/client/queryClient";
 import { clearLocalSession, startLocalSession } from "@/api/client/session";
 import { ErrorFallback } from "@/components/ErrorFallback";
+import StartupLoader from "@/components/layout/StartupLoader";
 import LevelUpHost from "@/components/LevelUpHost";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useStoreHydrated } from "@/hooks/useStoreHydrated";
@@ -110,6 +111,11 @@ export default function RootLayout() {
   // Nach dem Start bleibt die App bereit: ein Login vor Ende des Checks würde sonst alles abbauen (weißer Bildschirm).
   const isReady = started || ((loaded || !!error) && hasHydrated && (sessionChecked || !isAuthenticated));
 
+  // Der Start-Loader (nach kurzer Verzögerung) löst den nativen Splash ab, ohne Lücke dazwischen
+  const hideSplash = useCallback(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
   useEffect(() => {
     if (isReady) {
       SplashScreen.hideAsync();
@@ -163,8 +169,14 @@ export default function RootLayout() {
     return () => clearTimeout(timeout);
   }, [hasHydrated]);
 
+  // Fonts und gespeicherter Status sind da, nur der Session-Check läuft noch: Start-Loader zeigen
+  // Fester key und in beiden Zweigen Kind eines View: sonst baut React den Loader beim Wechsel auf "bereit" neu auf
+  // und er verschwindet mitten im Zeichnen
+  const startupLoader = <StartupLoader key="startup-loader" ready={isReady} onShown={hideSplash} />;
+  const shellReady = started || ((loaded || !!error) && hasHydrated);
+
   if (!isReady) {
-    return null;
+    return shellReady ? <View style={{ flex: 1 }}>{startupLoader}</View> : null;
   }
 
   return (
@@ -235,6 +247,9 @@ export default function RootLayout() {
           {isAuthenticated && !needsOnboarding && <LevelUpHost />}
         </QueryClientProvider>
       </SafeAreaProvider>
+
+      {/* Blendet nach dem Zeichnen des LP aus; war der Start schnell, wird er nie sichtbar */}
+      {startupLoader}
     </View>
   );
 }
