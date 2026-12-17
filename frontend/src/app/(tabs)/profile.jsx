@@ -21,7 +21,7 @@ export default function ProfileScreen() {
   return (
     <ScreenWrapper variant="tab" style={styles.sections}>
       <ProfileHeader isLoading={isLoading} isExternUser={false} profileData={profileData} />
-      <AvatarRejectedNotice />
+      <AvatarRejectedNotice dismissible />
 
       <JournalPreview
         activities={journalEntries}

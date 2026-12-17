@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 
 import AvatarRejectedNotice from "@/components/profile/AvatarRejectedNotice";
 
@@ -30,7 +30,7 @@ describe("AvatarRejectedNotice", () => {
       const { queryByText, unmount } = await render(<AvatarRejectedNotice />);
 
       expect(queryByText(MESSAGE)).toBeNull();
-      unmount();
+      await unmount();
     }
   });
 
@@ -38,6 +38,15 @@ describe("AvatarRejectedNotice", () => {
     mockProfile = { avatarStatus: "rejected" };
 
     const { queryByText } = await render(<AvatarRejectedNotice hidden />);
+
+    expect(queryByText(MESSAGE)).toBeNull();
+  });
+
+  it("can be dismissed by tapping when dismissible", async () => {
+    mockProfile = { avatarStatus: "rejected" };
+
+    const { getByText, queryByText } = await render(<AvatarRejectedNotice dismissible />);
+    await fireEvent.press(getByText(MESSAGE));
 
     expect(queryByText(MESSAGE)).toBeNull();
   });

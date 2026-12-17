@@ -111,6 +111,18 @@ describe("useUpdateProfile", () => {
     expect(queryClient.getQueryData(profileKeys.avatarUpload).previousAvatar).toBe("https://cdn/alt.webp");
   });
 
+  it("replaces a cached rejected status with the processing status of the new upload", async () => {
+    queryClient.setQueryData(profileKeys.me, { avatar: "https://cdn/alt.webp", avatarStatus: "rejected" });
+    uploadImage.mockResolvedValueOnce("media-2");
+    mockApiRequest.mockResolvedValueOnce({ ...meDto("https://cdn/alt.webp"), avatarStatus: "processing" });
+    const { result } = await renderHook(() => useUpdateProfile(), { wrapper });
+
+    await act(() => result.current.mutateAsync({ ...form, avatarImage: image }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryData(profileKeys.me).avatarStatus).toBe("processing");
+  });
+
   it("does not save the profile when the upload fails", async () => {
     uploadImage.mockRejectedValueOnce(Object.assign(new Error("upload_failed"), { code: "upload_failed" }));
     const { result } = await renderHook(() => useUpdateProfile(), { wrapper });
