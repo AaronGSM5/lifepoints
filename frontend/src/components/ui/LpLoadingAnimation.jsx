@@ -71,13 +71,13 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
     progress.value = 0;
     pulse.value = 0;
     // Einmal zeichnen, danach pulsiert das fertige Logo leicht, bis der Loader verschwindet
-    progress.value = withTiming(1, { duration: Duration.draw, easing: Curve.standard });
+    progress.value = withTiming(1, { duration: Duration.draw, easing: Curve.standardWorklet });
     pulse.value = withDelay(
       Duration.draw,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: Duration.pulse / 2, easing: Curve.standard }),
-          withTiming(0, { duration: Duration.pulse / 2, easing: Curve.standard })
+          withTiming(1, { duration: Duration.pulse / 2, easing: Curve.standardWorklet }),
+          withTiming(0, { duration: Duration.pulse / 2, easing: Curve.standardWorklet })
         ),
         -1
       )
@@ -100,8 +100,8 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
 
     cancelAnimation(progress);
     cancelAnimation(pulse);
-    progress.value = withTiming(1, { duration: Duration.normal, easing: Curve.standard });
-    pulse.value = withTiming(0, { duration: Duration.normal, easing: Curve.standard });
+    progress.value = withTiming(1, { duration: Duration.normal, easing: Curve.standardWorklet });
+    pulse.value = withTiming(0, { duration: Duration.normal, easing: Curve.standardWorklet });
     const timer = setTimeout(() => onFinished?.(), Duration.normal);
     return () => clearTimeout(timer);
   }, [loading, reduceMotion, onFinished, progress, pulse]);

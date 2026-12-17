@@ -233,7 +233,7 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `draw` | 1800 | Loading animation: the LP ribbon is drawn |
 | `loaderDelay` | 300 | Start loader: appears only after this delay, so fast starts show no loader |
 
-`Curve`: `standard` (`bezier(0.4, 0, 0.2, 1)`, level bar), `anticipate` (`in(back(1))`, LP reward flight).
+`Curve`: `standard` (`bezier(0.4, 0, 0.2, 1)`, level bar), `anticipate` (`in(back(1))`, LP reward flight), `standardWorklet` (same curve as `standard` from Reanimated's own `Easing`, for `withTiming`: the loaders). Reanimated animations (`withTiming`) must never get `standard` or `anticipate`, they are not worklets and crash at render (`reanimatedEasing.test.js`).
 
 `Spring`:
 

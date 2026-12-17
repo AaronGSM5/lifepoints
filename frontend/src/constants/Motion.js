@@ -1,4 +1,5 @@
 import { Easing } from "react-native";
+import { Easing as ReanimatedEasing } from "react-native-reanimated";
 
 // Animationsdauern in ms.
 export const Duration = {
@@ -19,7 +20,9 @@ export const Duration = {
 // Easing-Kurven für Animated.timing.
 export const Curve = {
   standard: Easing.bezier(0.4, 0, 0.2, 1), // Level-Balken
-  anticipate: Easing.in(Easing.back(1)) // LP-Reward-Flug
+  anticipate: Easing.in(Easing.back(1)), // LP-Reward-Flug
+  // Gleiche Kurve wie `standard`, aber für Reanimated (withTiming): dort ist nur dessen eigenes Easing erlaubt
+  standardWorklet: ReanimatedEasing.bezier(0.4, 0, 0.2, 1) // LP-Ladeanimation, Start-Loader
 };
 
 // Federwerte für Animated.spring.

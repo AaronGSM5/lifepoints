@@ -35,7 +35,7 @@ const StartupLoader = memo(({ ready, onShown }) => {
       setDone(true);
       return;
     }
-    opacity.value = withTiming(0, { duration: Duration.normal, easing: Curve.standard });
+    opacity.value = withTiming(0, { duration: Duration.normal, easing: Curve.standardWorklet });
     setTimeout(() => setDone(true), Duration.normal);
   }, [reduceMotion, opacity]);
 
