@@ -18,13 +18,25 @@ import { Curve, Duration } from "@/constants/Motion";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-// Mittellinie des LP-Logobands (viewBox 1024): erst das L, ohne Absetzen weiter ins P.
-const RIBBON_PATH =
-  "M 382 238 L 395 262 C 380 360 330 470 296 560 C 282 610 290 652 335 655 C 400 652 470 600 540 575 C 600 555 650 558 700 546 C 745 534 748 470 740 420 C 735 335 690 295 640 295 C 570 295 527 340 527 420 L 522 600 C 520 680 508 730 495 772 L 493 800";
-// Länge des Pfads (berechnet, leicht aufgerundet), Basis für die Strich-Animation.
-const RIBBON_LENGTH = 1745;
-// Maskenbreite: deckt das Band des Logos (ca. 100 breit) vollständig ab
-const MASK_WIDTH = 120;
+// Mittellinie des LP-Logobands (viewBox 1024), in zwei Abschnitten: erst das L bis in den unteren Bogen
+// des P, dann der Rest des P. Beide Abschnitte überlappen leicht, damit am Übergang keine Naht entsteht.
+const RIBBON_PART_1 =
+  "M 382 238 L 395 262 C 380 360 330 470 296 560 C 282 610 290 652 335 655 C 400 652 470 600 540 575 C 600 555 650 558 700 546 L 725 540";
+const RIBBON_PART_2 =
+  "M 620 558 L 700 546 C 745 534 748 470 740 420 C 735 335 690 295 640 295 C 570 295 527 340 527 420 L 522 600 C 520 680 508 730 495 772 L 493 800";
+// Pfadlängen (berechnet, aufgerundet), Basis für die Strich-Animation.
+const LENGTH_1 = 873;
+const LENGTH_2 = 977;
+const LENGTH_TOTAL = LENGTH_1 + LENGTH_2;
+// Maskenbreiten: decken das Band des Logos (ca. 100 breit) samt Falten vollständig ab
+const MASK_WIDTH_1 = 140;
+const MASK_WIDTH_2 = 170;
+// Der senkrechte Strich des P kreuzt das waagrechte Band. Ober- und unterhalb des Bands wird er im
+// ersten Abschnitt ausgespart (Kanten aus dem Logo gemessen), damit er erst erscheint, wenn er gezeichnet wird.
+const STEM_ABOVE_BAND =
+  "M 462 430 L 582 430 L 582 513 L 574 513 L 566 515 L 558 515 L 550 517 L 542 518 L 534 520 L 526 522 L 518 525 L 510 527 L 502 530 L 494 533 L 486 536 L 478 539 L 470 543 L 462 546 Z";
+const STEM_BELOW_BAND =
+  "M 462 654 L 470 650 L 478 646 L 486 641 L 494 637 L 502 633 L 510 629 L 518 626 L 526 623 L 534 621 L 542 619 L 550 616 L 558 614 L 566 613 L 574 612 L 582 611 L 582 720 L 462 720 Z";
 const VIEW_BOX = "0 0 1024 1024";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -71,9 +83,15 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
     };
   }, [reduceMotion, progress, opacity]);
 
-  const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: RIBBON_LENGTH * (1 - progress.value)
-  }));
+  // Gesamtfortschritt auf die beiden Abschnitte verteilt (konstante Zeichengeschwindigkeit)
+  const animatedProps1 = useAnimatedProps(() => {
+    const part = Math.min(1, Math.max(0, (progress.value * LENGTH_TOTAL) / LENGTH_1));
+    return { strokeDashoffset: LENGTH_1 * (1 - part) };
+  });
+  const animatedProps2 = useAnimatedProps(() => {
+    const part = Math.min(1, Math.max(0, (progress.value * LENGTH_TOTAL - LENGTH_1) / LENGTH_2));
+    return { strokeDashoffset: LENGTH_2 * (1 - part) };
+  });
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
@@ -81,19 +99,33 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
       <Animated.View style={fadeStyle}>
         <Svg width={size} height={size} viewBox={VIEW_BOX}>
           <Defs>
-            {/* Das Band zeichnet die Maske (helle Textfarbe = sichtbar): so erscheint das echte Logo samt Schatten und Tiefe */}
-            <Mask id="lpRibbonMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+            {/* Die Masken zeichnen das Band: so erscheint das echte Logo samt Schatten und Tiefe.
+                Helle Textfarbe = sichtbar, Schattenfarbe (schwarz) = ausgespart. */}
+            <Mask id="lpRibbonMask1" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
               <AnimatedPath
-                d={RIBBON_PATH}
+                d={RIBBON_PART_1}
                 fill="none"
                 stroke={MyTheme.text}
-                strokeWidth={MASK_WIDTH}
-                strokeDasharray={[RIBBON_LENGTH, RIBBON_LENGTH]}
-                animatedProps={animatedProps}
+                strokeWidth={MASK_WIDTH_1}
+                strokeDasharray={[LENGTH_1, LENGTH_1]}
+                animatedProps={animatedProps1}
+              />
+              <Path d={STEM_ABOVE_BAND} fill={MyTheme.shadow} />
+              <Path d={STEM_BELOW_BAND} fill={MyTheme.shadow} />
+            </Mask>
+            <Mask id="lpRibbonMask2" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+              <AnimatedPath
+                d={RIBBON_PART_2}
+                fill="none"
+                stroke={MyTheme.text}
+                strokeWidth={MASK_WIDTH_2}
+                strokeDasharray={[LENGTH_2, LENGTH_2]}
+                animatedProps={animatedProps2}
               />
             </Mask>
           </Defs>
-          <Image href={{ uri: LP_LOGO_URI }} width="1024" height="1024" mask="url(#lpRibbonMask)" />
+          <Image href={{ uri: LP_LOGO_URI }} width="1024" height="1024" mask="url(#lpRibbonMask1)" />
+          <Image href={{ uri: LP_LOGO_URI }} width="1024" height="1024" mask="url(#lpRibbonMask2)" />
         </Svg>
       </Animated.View>
     </View>
