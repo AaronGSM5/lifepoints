@@ -1,0 +1,65 @@
+import React, { memo, useCallback, useEffect, useState } from "react";
+import { StyleSheet } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+
+import LpLoadingAnimation from "@/components/ui/LpLoadingAnimation";
+import { Curve, Duration } from "@/constants/Motion";
+import { useAppTheme } from "@/hooks/useAppTheme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+
+/**
+ * Vollbild-Loader für den App-Start (Root-Layout), solange Session-Check und Co. noch laufen.
+ * - Erscheint erst nach Duration.loaderDelay: ist der Start schneller, sieht der Nutzer ihn gar nicht.
+ * - `onShown` meldet, dass er sichtbar wird (dann darf der native Splash weg).
+ * - Ist der Start fertig (`ready`), wird das LP zu Ende gezeichnet und der Loader blendet aus.
+ */
+const StartupLoader = memo(({ ready, onShown }) => {
+  const MyTheme = useAppTheme();
+  const reduceMotion = useReducedMotion();
+  const [visible, setVisible] = useState(false);
+  const [done, setDone] = useState(false);
+  const opacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (ready || visible) return undefined;
+    const timer = setTimeout(() => {
+      setVisible(true);
+      onShown?.();
+    }, Duration.loaderDelay);
+    return () => clearTimeout(timer);
+  }, [ready, visible, onShown]);
+
+  // LP ist fertig gezeichnet: ausblenden (mit Bewegung reduzieren sofort weg)
+  const handleFinished = useCallback(() => {
+    if (reduceMotion) {
+      setDone(true);
+      return;
+    }
+    opacity.value = withTiming(0, { duration: Duration.normal, easing: Curve.standard });
+    setTimeout(() => setDone(true), Duration.normal);
+  }, [reduceMotion, opacity]);
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  // Ready, bevor er sichtbar wurde: nie zeigen
+  if (done || (ready && !visible)) return null;
+
+  return (
+    <Animated.View
+      style={[styles.overlay, { backgroundColor: MyTheme.background }, fadeStyle]}
+      pointerEvents={ready ? "none" : "auto"}
+    >
+      {visible && <LpLoadingAnimation loading={!ready} onFinished={handleFinished} />}
+    </Animated.View>
+  );
+});
+StartupLoader.displayName = "StartupLoader";
+
+const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 10000
+  }
+});
+
+export default StartupLoader;

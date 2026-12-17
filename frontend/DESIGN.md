@@ -187,7 +187,7 @@ Disabled: `border` fill, `textMuted` text, 70 % opacity. Icon-only buttons need 
 | `AppPopupMenu` | `background`, `border`, `Radius.md`, `Shadows.floating`, items in `bodySmall` |
 | `Avatar` | Circle on `surface`, sizes `small` 36, `medium` 40, `big` 120; initials in `accent` |
 | `AppSkeleton` | Pulsing placeholder (`Duration.pulse`), static with Reduce Motion |
-| `LpLoadingAnimation` | Full-screen or section loader: the real LP logo (with shading and depth) is revealed along its ribbon like a streamer (L, then P), then pulses gently (`Duration.pulse`, opacity only, −15 %; no scaling, it makes the masked SVG jitter) until the loading ends; static finished logo with Reduce Motion. Prop `size` (default 96) |
+| `LpLoadingAnimation` | Start loader (`StartupLoader` in the root layout, only on app start, appears after `Duration.loaderDelay`; when loading ends it finishes the drawing in `Duration.normal`, then fades out). Full-screen or section loader: the real LP logo (with shading and depth) is revealed along its ribbon like a streamer (L, then P), then pulses gently (`Duration.pulse`, opacity only, −15 %; no scaling, it makes the masked SVG jitter) until the loading ends; static finished logo with Reduce Motion. Prop `size` (default 96) |
 
 Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `LpLoadingAnimation`, `AnimatedLpReward`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
 
@@ -231,6 +231,7 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `pulse` | 1500 | Skeleton pulse, LP loader pulse |
 | `progress` | 1800 | Level bar fill |
 | `draw` | 1800 | Loading animation: the LP ribbon is drawn |
+| `loaderDelay` | 300 | Start loader: appears only after this delay, so fast starts show no loader |
 
 `Curve`: `standard` (`bezier(0.4, 0, 0.2, 1)`, level bar), `anticipate` (`in(back(1))`, LP reward flight).
 

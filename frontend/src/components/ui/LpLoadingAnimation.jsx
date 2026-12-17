@@ -44,7 +44,12 @@ const PULSE_OPACITY_DROP = 0.15;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-const LpLoadingAnimation = memo(({ size = 96 }) => {
+/**
+ * LP-Logo, das wie eine Luftschlange gezeichnet wird und danach leicht pulsiert.
+ * `loading={false}` zeichnet ein noch unfertiges Logo schnell zu Ende (Duration.normal), beendet den Puls und
+ * ruft danach `onFinished` auf: so steht am Ende immer ein vollständiges LP, nie nur ein halber Strich.
+ */
+const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
   const MyTheme = useAppTheme();
   const { t } = useTranslation("common");
   const reduceMotion = useReducedMotion();
@@ -83,6 +88,23 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
       cancelAnimation(pulse);
     };
   }, [reduceMotion, progress, pulse]);
+
+  // Ladevorgang vorbei: fertig zeichnen, Puls beenden, dann Bescheid geben
+  useEffect(() => {
+    if (loading) return undefined;
+
+    if (reduceMotion) {
+      onFinished?.();
+      return undefined;
+    }
+
+    cancelAnimation(progress);
+    cancelAnimation(pulse);
+    progress.value = withTiming(1, { duration: Duration.normal, easing: Curve.standard });
+    pulse.value = withTiming(0, { duration: Duration.normal, easing: Curve.standard });
+    const timer = setTimeout(() => onFinished?.(), Duration.normal);
+    return () => clearTimeout(timer);
+  }, [loading, reduceMotion, onFinished, progress, pulse]);
 
   // Gesamtfortschritt auf die beiden Abschnitte verteilt (konstante Zeichengeschwindigkeit)
   const animatedProps1 = useAnimatedProps(() => {
