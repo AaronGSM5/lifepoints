@@ -1,6 +1,7 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import LpLoadingAnimation from "@/components/ui/LpLoadingAnimation";
 import { Curve, Duration } from "@/constants/Motion";
@@ -24,11 +25,6 @@ const StartupLoader = memo(({ ready, onShown }) => {
   const [visible, setVisible] = useState(false);
   const [done, setDone] = useState(false);
   const opacity = useSharedValue(1);
-  // Timer für das Ende des Ausblendens: beim Unmount aufräumen
-  const fadeTimer = useRef(null);
-
-  useEffect(() => () => clearTimeout(fadeTimer.current), []);
-
   useEffect(() => {
     if (ready || visible) return undefined;
     const timer = setTimeout(() => {
@@ -44,9 +40,10 @@ const StartupLoader = memo(({ ready, onShown }) => {
       setDone(true);
       return;
     }
-    opacity.value = withTiming(0, { duration: Duration.normal, easing: Curve.standardWorklet });
-    clearTimeout(fadeTimer.current);
-    fadeTimer.current = setTimeout(() => setDone(true), Duration.normal);
+    // Erst entfernen, wenn das Ausblenden selbst fertig ist (kein eigener Timer, der den Fade abschneiden könnte)
+    opacity.value = withTiming(0, { duration: Duration.normal, easing: Curve.standardWorklet }, (finished) => {
+      if (finished) scheduleOnRN(setDone, true);
+    });
   }, [reduceMotion, opacity]);
 
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));

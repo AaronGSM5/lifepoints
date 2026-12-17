@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -6,12 +6,12 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withTiming
 } from "react-native-reanimated";
 import Svg, { Defs, Image, Mask, Path } from "react-native-svg";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { LP_LOGO_URI } from "@/components/ui/LpLogo";
 import { Curve, Duration } from "@/constants/Motion";
@@ -58,60 +58,81 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
   const progress = useSharedValue(reduceMotion ? 1 : 0);
   // 0 = Ruhe, 1 = Höhepunkt des Pulses (beginnt erst nach dem Zeichnen)
   const pulse = useSharedValue(0);
-  // Startzeit des Zeichnens: daraus ergibt sich, wie lange das Zeichnen nach Ladeende noch läuft
-  const startedAt = useRef(Date.now());
+  // true, sobald die Zeichen-Animation selbst ihr Ende gemeldet hat (nicht geschätzt: der UI-Thread kann beim
+  // App-Start später loslegen als JS)
+  const [drawn, setDrawn] = useState(false);
+  // Nummer des laufenden Zeichnens: Meldungen eines abgebrochenen oder neu gestarteten Durchgangs zählen nicht
+  const drawRun = useRef(0);
+  const onFinishedRef = useRef(onFinished);
 
   useEffect(() => {
+    onFinishedRef.current = onFinished;
+  }, [onFinished]);
+
+  const markDrawn = useCallback((run) => {
+    if (run === drawRun.current) setDrawn(true);
+  }, []);
+
+  // Einmal zeichnen (mit Bewegung reduzieren steht das Logo sofort fertig da)
+  useEffect(() => {
+    drawRun.current += 1;
+    const run = drawRun.current;
+    cancelAnimation(progress);
+    cancelAnimation(pulse);
+    pulse.value = 0;
+
     if (reduceMotion) {
-      cancelAnimation(progress);
-      cancelAnimation(pulse);
       progress.value = 1;
-      pulse.value = 0;
+      markDrawn(run);
       return undefined;
     }
 
+    setDrawn(false);
     progress.value = 0;
-    pulse.value = 0;
-    startedAt.current = Date.now();
-    // Einmal zeichnen, danach pulsiert das fertige Logo leicht, bis der Loader verschwindet
-    progress.value = withTiming(1, { duration: Duration.draw, easing: Curve.standardWorklet });
-    pulse.value = withDelay(
-      Duration.draw,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: Duration.pulse / 2, easing: Curve.standardWorklet }),
-          withTiming(0, { duration: Duration.pulse / 2, easing: Curve.standardWorklet })
-        ),
-        -1
-      )
-    );
+    progress.value = withTiming(1, { duration: Duration.draw, easing: Curve.standardWorklet }, (finished) => {
+      if (finished) scheduleOnRN(markDrawn, run);
+    });
 
     return () => {
       cancelAnimation(progress);
       cancelAnimation(pulse);
     };
-  }, [reduceMotion, progress, pulse]);
+  }, [reduceMotion, progress, pulse, markDrawn]);
 
-  // Ladevorgang vorbei: das Zeichnen läuft in normaler Geschwindigkeit zu Ende, dann Bescheid geben
+  // Fertig gezeichnet, Laden läuft noch: das Logo pulsiert leicht
   useEffect(() => {
-    if (loading) return undefined;
+    if (!drawn || !loading || reduceMotion) return undefined;
 
-    if (reduceMotion) {
-      onFinished?.();
-      return undefined;
-    }
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: Duration.pulse / 2, easing: Curve.standardWorklet }),
+        withTiming(0, { duration: Duration.pulse / 2, easing: Curve.standardWorklet })
+      ),
+      -1
+    );
+    return () => cancelAnimation(pulse);
+  }, [drawn, loading, reduceMotion, pulse]);
 
-    const remainingDraw = Math.max(0, Duration.draw - (Date.now() - startedAt.current));
-    // Puls beenden: noch nicht begonnen (Zeichnen läuft) bleibt er aus, ein laufender klingt aus
-    cancelAnimation(pulse);
-    if (remainingDraw > 0) {
-      pulse.value = 0;
+  // Laden vorbei und LP fertig gezeichnet: ein laufender Puls klingt aus, dann Bescheid geben
+  useEffect(() => {
+    if (loading || !drawn) return undefined;
+
+    let active = true;
+    const finish = () => {
+      if (active) onFinishedRef.current?.();
+    };
+
+    if (reduceMotion || pulse.value === 0) {
+      finish();
     } else {
-      pulse.value = withTiming(0, { duration: Duration.short, easing: Curve.standardWorklet });
+      pulse.value = withTiming(0, { duration: Duration.short, easing: Curve.standardWorklet }, (finished) => {
+        if (finished) scheduleOnRN(finish);
+      });
     }
-    const timer = setTimeout(() => onFinished?.(), remainingDraw > 0 ? remainingDraw : Duration.short);
-    return () => clearTimeout(timer);
-  }, [loading, reduceMotion, onFinished, pulse]);
+    return () => {
+      active = false;
+    };
+  }, [loading, drawn, reduceMotion, pulse]);
 
   // Gesamtfortschritt auf die beiden Abschnitte verteilt (konstante Zeichengeschwindigkeit)
   const animatedProps1 = useAnimatedProps(() => {

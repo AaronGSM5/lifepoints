@@ -6,6 +6,9 @@ import { Duration } from "@/constants/Motion";
 
 import StartupLoader from "./StartupLoader";
 
+// Zeichnen und Ausblenden melden ihr Ende aus der Animation selbst, also erst im nächsten Frame danach
+const FRAME_SLACK_MS = 50;
+
 describe("StartupLoader", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -57,9 +60,14 @@ describe("StartupLoader", () => {
     });
     expect(queryByRole("progressbar")).toBeTruthy();
 
-    // Danach Ende des Zeichnens plus Ausblenden: weg
+    // Danach Ende des Zeichnens, dann Ausblenden (je ein Frame Meldeweg, getrennte Schritte, damit React
+    // dazwischen rendert): weg
     await act(async () => {
-      jest.advanceTimersByTime(1 + Duration.normal);
+      jest.advanceTimersByTime(1 + FRAME_SLACK_MS);
+    });
+    expect(queryByRole("progressbar")).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(Duration.normal + FRAME_SLACK_MS);
     });
     expect(queryByRole("progressbar")).toBeNull();
   });
