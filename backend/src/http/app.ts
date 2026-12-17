@@ -17,6 +17,7 @@ import Auth from "../modules/auth/index.js";
 import { mediaRoutes } from "../modules/media/routes.js";
 import { questRoutes } from "../modules/quests/routes.js";
 import { runRoutes } from "../modules/runs/routes.js";
+import Social from "../modules/social/index.js";
 import { socialRoutes } from "../modules/social/routes.js";
 import { syncRoutes } from "../modules/sync/routes.js";
 import { taskRoutes } from "../modules/tasks/routes.js";
@@ -93,7 +94,9 @@ export const buildApp = async (deps: Deps): Promise<App> => {
     async (api) => {
       const scoped = api.withTypeProvider<ZodTypeProvider>();
       scoped.addHook("preHandler", requireUser);
-      for (const routes of [taskRoutes, runRoutes, questRoutes, userRoutes, socialRoutes, mediaRoutes, syncRoutes]) {
+      // users bekommt die Beitragszahl von social hier übergeben (kein Importzyklus users ↔ social)
+      const users = (app: App, d: Deps) => userRoutes(app, d, { countPosts: Social.countPosts });
+      for (const routes of [taskRoutes, runRoutes, questRoutes, users, socialRoutes, mediaRoutes, syncRoutes]) {
         routes(scoped, deps);
       }
     },

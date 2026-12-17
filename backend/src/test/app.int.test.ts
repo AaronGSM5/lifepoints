@@ -471,6 +471,9 @@ describe("posts, feed und likes", () => {
     // Vor der Verarbeitung sieht nur der Autor den Post
     expect((await api(t, fan).get("/feed")).body.data).toHaveLength(0);
     expect((await api(t, author).get("/feed")).body.data).toHaveLength(1);
+    // Beitragszahl im Profil: eigener, noch nicht veröffentlichter Post zählt nur für den Autor
+    expect((await api(t, author).get("/me")).body.counts.posts).toBe(1);
+    expect((await api(t, fan).get(`/users/${author.id}`)).body.counts.posts).toBe(0);
 
     await t.handlers["media.process"]({ mediaId });
     const [row] = await t.deps.database.db.select().from(media).where(eq(media.id, mediaId));
@@ -485,6 +488,7 @@ describe("posts, feed und likes", () => {
       image: { url: expect.stringContaining("display.webp") }
     });
     expect((await api(t, stranger).get("/feed")).body.data).toHaveLength(0);
+    expect((await api(t, stranger).get(`/users/${author.id}`)).body.counts.posts).toBe(1);
 
     const postId = feed.body.data[0].id;
     expect((await api(t, fan).post(`/posts/${postId}/like`)).body).toEqual({ likeCount: 1, likedByMe: true });
