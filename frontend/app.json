@@ -7,11 +7,6 @@
     "orientation": "portrait",
     "icon": "./public/assets/appIcons/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./public/assets/appIcons/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0F1729"
-    },
     "ios": {
       "bundleIdentifier": "com.lifepoints.app",
       "supportsTablet": true,
