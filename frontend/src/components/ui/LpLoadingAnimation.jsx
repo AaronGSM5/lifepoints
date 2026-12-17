@@ -38,6 +38,9 @@ const STEM_ABOVE_BAND =
 const STEM_BELOW_BAND =
   "M 462 654 L 470 650 L 478 646 L 486 641 L 494 637 L 502 633 L 510 629 L 518 626 L 526 623 L 534 621 L 542 619 L 550 616 L 558 614 L 566 613 L 574 612 L 582 611 L 582 720 L 462 720 Z";
 const VIEW_BOX = "0 0 1024 1024";
+// Stärke des Pulses nach dem Zeichnen: Größe +5 %, Deckkraft −15 %
+const PULSE_SCALE_GAIN = 0.05;
+const PULSE_OPACITY_DROP = 0.15;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -48,40 +51,38 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
 
   // 0 = nur Hintergrund, 1 = Logo komplett gezeichnet
   const progress = useSharedValue(reduceMotion ? 1 : 0);
-  const opacity = useSharedValue(1);
+  // 0 = Ruhe, 1 = Höhepunkt des Pulses (beginnt erst nach dem Zeichnen)
+  const pulse = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion) {
       cancelAnimation(progress);
-      cancelAnimation(opacity);
+      cancelAnimation(pulse);
       progress.value = 1;
-      opacity.value = 1;
+      pulse.value = 0;
       return undefined;
     }
 
     progress.value = 0;
-    opacity.value = 1;
-    // Zeichnen, Logo stehen lassen, ausblenden, von vorn
-    progress.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: Duration.draw, easing: Curve.standard }),
-        withDelay(Duration.drawHold + Duration.normal, withTiming(0, { duration: 0 }))
-      ),
-      -1
-    );
-    opacity.value = withRepeat(
-      withSequence(
-        withDelay(Duration.draw + Duration.drawHold, withTiming(0, { duration: Duration.normal })),
-        withTiming(1, { duration: 0 })
-      ),
-      -1
+    pulse.value = 0;
+    // Einmal zeichnen, danach pulsiert das fertige Logo leicht, bis der Loader verschwindet
+    progress.value = withTiming(1, { duration: Duration.draw, easing: Curve.standard });
+    pulse.value = withDelay(
+      Duration.draw,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: Duration.pulse / 2, easing: Curve.standard }),
+          withTiming(0, { duration: Duration.pulse / 2, easing: Curve.standard })
+        ),
+        -1
+      )
     );
 
     return () => {
       cancelAnimation(progress);
-      cancelAnimation(opacity);
+      cancelAnimation(pulse);
     };
-  }, [reduceMotion, progress, opacity]);
+  }, [reduceMotion, progress, pulse]);
 
   // Gesamtfortschritt auf die beiden Abschnitte verteilt (konstante Zeichengeschwindigkeit)
   const animatedProps1 = useAnimatedProps(() => {
@@ -92,11 +93,14 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
     const part = Math.min(1, Math.max(0, (progress.value * LENGTH_TOTAL - LENGTH_1) / LENGTH_2));
     return { strokeDashoffset: LENGTH_2 * (1 - part) };
   });
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const pulseStyle = useAnimatedStyle(() => ({
+    opacity: 1 - PULSE_OPACITY_DROP * pulse.value,
+    transform: [{ scale: 1 + PULSE_SCALE_GAIN * pulse.value }]
+  }));
 
   return (
     <View style={styles.container} accessible accessibilityRole="progressbar" accessibilityLabel={t("Loading")}>
-      <Animated.View style={fadeStyle}>
+      <Animated.View style={pulseStyle}>
         <Svg width={size} height={size} viewBox={VIEW_BOX}>
           <Defs>
             {/* Die Masken zeichnen das Band: so erscheint das echte Logo samt Schatten und Tiefe.
