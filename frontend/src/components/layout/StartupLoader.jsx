@@ -4,8 +4,12 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 
 import LpLoadingAnimation from "@/components/ui/LpLoadingAnimation";
 import { Curve, Duration } from "@/constants/Motion";
+import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+
+// Das LP füllt nur etwa die Hälfte der Fläche: bei 256 px ist das Logo rund 135 px hoch
+const LOGO_SIZE = Spacing.xl * 8;
 
 /**
  * Vollbild-Loader für den App-Start (Root-Layout), solange Session-Check und Co. noch laufen.
@@ -49,7 +53,7 @@ const StartupLoader = memo(({ ready, onShown }) => {
       style={[styles.overlay, { backgroundColor: MyTheme.background }, fadeStyle]}
       pointerEvents={ready ? "none" : "auto"}
     >
-      {visible && <LpLoadingAnimation loading={!ready} onFinished={handleFinished} />}
+      {visible && <LpLoadingAnimation size={LOGO_SIZE} loading={!ready} onFinished={handleFinished} />}
     </Animated.View>
   );
 });
