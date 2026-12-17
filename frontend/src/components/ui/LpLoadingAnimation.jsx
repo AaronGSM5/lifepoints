@@ -4,24 +4,27 @@ import { StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   useAnimatedProps,
+  useAnimatedStyle,
   useSharedValue,
   withDelay,
   withRepeat,
   withSequence,
   withTiming
 } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import Svg, { Defs, Image, Mask, Path } from "react-native-svg";
 
+import { LP_LOGO_URI } from "@/components/ui/LpLogo";
 import { Curve, Duration } from "@/constants/Motion";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 // Mittellinie des LP-Logobands (viewBox 1024): erst das L, ohne Absetzen weiter ins P.
 const RIBBON_PATH =
-  "M 405 262 C 370 380 300 500 275 575 C 255 650 330 690 400 660 C 470 630 530 570 620 555 C 700 545 760 500 750 400 C 745 320 690 285 640 290 C 560 300 525 360 525 450 L 520 600 C 520 680 505 730 490 775";
+  "M 382 238 L 395 262 C 380 360 330 470 296 560 C 282 610 290 652 335 655 C 400 652 470 600 540 575 C 600 555 650 558 700 546 C 745 534 748 470 740 420 C 735 335 690 295 640 295 C 570 295 527 340 527 420 L 522 600 C 520 680 508 730 495 772 L 493 800";
 // Länge des Pfads (berechnet, leicht aufgerundet), Basis für die Strich-Animation.
-const RIBBON_LENGTH = 1735;
-const STROKE_WIDTH = 90;
+const RIBBON_LENGTH = 1745;
+// Maskenbreite: deckt das Band des Logos (ca. 100 breit) vollständig ab
+const MASK_WIDTH = 120;
 const VIEW_BOX = "0 0 1024 1024";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -69,30 +72,30 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
   }, [reduceMotion, progress, opacity]);
 
   const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: RIBBON_LENGTH * (1 - progress.value),
-    strokeOpacity: opacity.value
+    strokeDashoffset: RIBBON_LENGTH * (1 - progress.value)
   }));
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
     <View style={styles.container} accessible accessibilityRole="progressbar" accessibilityLabel={t("Loading")}>
-      <Svg width={size} height={size} viewBox={VIEW_BOX}>
-        <Defs>
-          <LinearGradient id="lpRibbon" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={MyTheme.success} />
-            <Stop offset="1" stopColor={MyTheme.accent} />
-          </LinearGradient>
-        </Defs>
-        <AnimatedPath
-          d={RIBBON_PATH}
-          fill="none"
-          stroke="url(#lpRibbon)"
-          strokeWidth={STROKE_WIDTH}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={[RIBBON_LENGTH, RIBBON_LENGTH]}
-          animatedProps={animatedProps}
-        />
-      </Svg>
+      <Animated.View style={fadeStyle}>
+        <Svg width={size} height={size} viewBox={VIEW_BOX}>
+          <Defs>
+            {/* Das Band zeichnet die Maske (helle Textfarbe = sichtbar): so erscheint das echte Logo samt Schatten und Tiefe */}
+            <Mask id="lpRibbonMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+              <AnimatedPath
+                d={RIBBON_PATH}
+                fill="none"
+                stroke={MyTheme.text}
+                strokeWidth={MASK_WIDTH}
+                strokeDasharray={[RIBBON_LENGTH, RIBBON_LENGTH]}
+                animatedProps={animatedProps}
+              />
+            </Mask>
+          </Defs>
+          <Image href={{ uri: LP_LOGO_URI }} width="1024" height="1024" mask="url(#lpRibbonMask)" />
+        </Svg>
+      </Animated.View>
     </View>
   );
 });
