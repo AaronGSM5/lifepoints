@@ -142,10 +142,27 @@ setup_wsl_forwarding() {
       echo "  WSL: Weiterleitung nicht aktiv (abgebrochen oder fehlgeschlagen)." >&2
       ;;
   esac
-  echo "  Sonst funktioniert nur der Browser am PC. Von Hand in einer PowerShell als Administrator:" >&2
+  echo "  Ohne Weiterleitung startet der Stack nur für den Browser am PC (localhost)." >&2
+  echo "  Weiterleitung von Hand in einer PowerShell als Administrator einrichten, dann neu starten:" >&2
   echo "" >&2
   echo "  $cmd" >&2
   echo "" >&2
+  return 1
+}
+
+# Adressen für Gerät und Browser setzen (überschreibt .env und backend/.env)
+use_host() {
+  local host="$1" packager="$2"
+  export REACT_NATIVE_PACKAGER_HOSTNAME="$packager"
+  export BETTER_AUTH_URL="http://$host:6767"
+  export S3_PUBLIC_ENDPOINT="http://$host:9000"
+  export MEDIA_PUBLIC_URL="http://$host:9000/lifepoints-media"
+  if [ "$host" = "localhost" ]; then
+    export TRUSTED_ORIGINS="http://localhost:8081"
+  else
+    # Browser am PC über localhost und über die LAN-IP
+    export TRUSTED_ORIGINS="http://localhost:8081,http://$host:8081"
+  fi
 }
 
 IP="${LAN_IP:-$(detect_ip)}"
@@ -153,21 +170,20 @@ IP="${LAN_IP:-$(detect_ip)}"
 if [ -z "$IP" ]; then
   echo "LAN-IP nicht gefunden: Ist der Rechner im WLAN/LAN? Sonst mit LAN_IP=<ip> scripts/dev.sh vorgeben." >&2
   echo "Starte trotzdem, nur Browser am PC (localhost)." >&2
+elif ! setup_wsl_forwarding "$IP"; then
+  # Unter WSL lauscht ohne Weiterleitung nichts auf der LAN-IP: Links, Bilder und Uploads müssen über localhost laufen,
+  # sonst wäre auch der Browser am PC nur halb nutzbar
+  use_host localhost 127.0.0.1
+  echo ""
+  echo "  PC:     http://localhost:8081 (Handy nicht verfügbar)"
+  echo ""
 else
-  export REACT_NATIVE_PACKAGER_HOSTNAME="$IP"
-  export BETTER_AUTH_URL="http://$IP:6767"
-  export S3_PUBLIC_ENDPOINT="http://$IP:9000"
-  export MEDIA_PUBLIC_URL="http://$IP:9000/lifepoints-media"
-  # Browser am PC über localhost und über die LAN-IP
-  export TRUSTED_ORIGINS="http://localhost:8081,http://$IP:8081"
-
+  use_host "$IP" "$IP"
   echo ""
   echo "  LAN-IP: $IP"
   echo "  Handy:  QR-Code scannen oder exp://$IP:8081 in Expo Go öffnen"
   echo "  PC:     http://localhost:8081"
   echo ""
-
-  setup_wsl_forwarding "$IP"
 fi
 
 if [ "$#" -eq 0 ]; then
