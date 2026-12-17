@@ -13,9 +13,9 @@ import { authClient } from "@/api/client/authClient";
 import { clearLocalSession } from "@/api/client/session";
 import useStore from "@/store/useStore";
 
-// Echter Router und echter Safe-Area-Context: der globale Mock (jest.setup.js) reicht für Stack-Navigatoren nicht
+// Echter Router; Safe-Area über den globalen Mock (__mocks__/react-native-safe-area-context.js, enthält die
+// Kontexte, die die Navigatoren von expo-router brauchen)
 jest.unmock("expo-router");
-jest.unmock("react-native-safe-area-context");
 
 // Der erste Test lädt und übersetzt alle Routen unter src/app/: ohne Jest-Cache lokal knapp 60 s, in der CI
 // (frischer Checkout, 3 Test-Dateien parallel) auch über 60 s; das Standardlimit von 5 s würde immer greifen
@@ -96,6 +96,14 @@ const placeholder = (file) => {
   return Placeholder;
 };
 
+// Screens direkt im Ordner eines verschachtelten Layouts (Name relativ zum Ordner, z. B. "home" für "(tabs)/home")
+const childScreens = (layoutFile) => {
+  const dir = layoutFile.slice(0, -"/_layout".length);
+  return SCREEN_FILES.filter((f) => f.startsWith(`${dir}/`) && !f.slice(dir.length + 1).includes("/")).map((f) =>
+    f.slice(dir.length + 1)
+  );
+};
+
 // Kontext für renderRouter aus der echten Dateistruktur. "real" nennt Screens, die echt gerendert werden.
 // Layout, index und Sonderrouten (+not-found) sind immer echt: sie leiten nur um.
 const buildRoutes = (real = []) =>
@@ -104,13 +112,26 @@ const buildRoutes = (real = []) =>
       if (file === "_layout" || file === "index" || isSpecialRoute(file) || real.includes(file)) {
         return [file, require(path.join(APP_DIR, file)).default];
       }
-      // Tab-Leiste als echter Tabs-Navigator (ohne Navbar und Profil-Sync), damit URLs darunter wie in der App aufgelöst werden
+      // Tab-Leiste als echter Tabs-Navigator (ohne Navbar und Profil-Sync), damit URLs darunter wie in der App aufgelöst werden.
+      // Ab expo-router 58 rendert ein Navigator nur deklarierte Screens: deshalb jeden Screen des Ordners deklarieren
       if (file === "(tabs)/_layout") {
-        const TabsLayout = () => <Tabs screenOptions={{ headerShown: false }} />;
+        const TabsLayout = () => (
+          <Tabs screenOptions={{ headerShown: false }}>
+            {childScreens(file).map((name) => (
+              <Tabs.Screen key={name} name={name} />
+            ))}
+          </Tabs>
+        );
         return [file, TabsLayout];
       }
       if (file.endsWith("_layout")) {
-        const NestedLayout = () => <Stack screenOptions={{ headerShown: false }} />;
+        const NestedLayout = () => (
+          <Stack screenOptions={{ headerShown: false }}>
+            {childScreens(file).map((name) => (
+              <Stack.Screen key={name} name={name} />
+            ))}
+          </Stack>
+        );
         return [file, NestedLayout];
       }
       return [file, placeholder(file)];
@@ -120,11 +141,9 @@ const buildRoutes = (real = []) =>
 // Ausstehende Navigations-Updates und Promises abarbeiten (renderRouter nutzt Fake-Timer)
 const flush = () => act(async () => jest.runAllTimers());
 
-// RNTL 14: render ist async, renderRouter wartet aber nicht darauf. Rückgabe ohne das Promise selbst,
-// sonst entpackt der async-Return es und getPathname geht verloren.
+// Ab expo-router 58 ist renderRouter selbst async und liefert getPathname erst nach dem await
 const renderAt = async (initialUrl, { real } = {}) => {
-  const result = renderRouter(buildRoutes(real), { initialUrl });
-  await result;
+  const result = await renderRouter(buildRoutes(real), { initialUrl });
   await flush();
   return { getPathname: result.getPathname, getSearchParams: result.getSearchParams };
 };
@@ -459,8 +478,7 @@ describe("Root-Layout mit Stack.Protected", () => {
 
       // Wie renderAt, aber ohne runAllTimers: der Timeout des Session-Checks darf nicht nebenbei ablaufen
       const renderWithoutTimeout = async (initialUrl) => {
-        const result = renderRouter(buildRoutes(), { initialUrl });
-        await result;
+        const result = await renderRouter(buildRoutes(), { initialUrl });
         await act(async () => jest.advanceTimersByTime(SESSION_CHECK_TIMEOUT_MS - 1));
         return { getPathname: result.getPathname };
       };
@@ -471,8 +489,7 @@ describe("Root-Layout mit Stack.Protected", () => {
       it("rendert während des Checks keinen Screen, der Start-Loader löst den Splash ab", async () => {
         deferSession();
         setStatus(LOGGED_IN);
-        const result = renderRouter(buildRoutes(), { initialUrl: "/home" });
-        await result;
+        await renderRouter(buildRoutes(), { initialUrl: "/home" });
         await act(async () => jest.advanceTimersByTime(LOADER_DELAY_MS - 1));
         expect(renderedScreens).toEqual([]);
         expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
@@ -512,8 +529,7 @@ describe("Root-Layout mit Stack.Protected", () => {
         const ALREADY_DRAWN_MS = 500;
         const respond = deferSession();
         setStatus(LOGGED_IN);
-        const result = renderRouter(buildRoutes(), { initialUrl: "/home" });
-        await result;
+        await renderRouter(buildRoutes(), { initialUrl: "/home" });
         await act(async () => jest.advanceTimersByTime(LOADER_DELAY_MS));
         await act(async () => jest.advanceTimersByTime(ALREADY_DRAWN_MS));
         expect(screen.getByRole("progressbar")).toBeTruthy();
@@ -810,4 +826,16 @@ describe("Aufbau", () => {
     expect(source).toMatch(/<Stack\.Protected\b/);
     expect(source).not.toMatch(/useSegments|useRouter|router\.replace|RedirectCover|getAuthRedirect/);
   });
+
+  // Deckt ab: ab expo-router 58 zeigt ein Navigator nur deklarierte Screens; ein vergessener Screen bliebe leer
+  // Ablauf: Quelltext jedes verschachtelten Layouts nach <Stack.Screen name="…"> bzw. <Tabs.Screen name="…"> durchsuchen
+  it.each(ROUTE_FILES.filter((f) => f.endsWith("/_layout")))(
+    "%s deklariert jeden Screen seines Ordners",
+    (layoutFile) => {
+      const source = fs.readFileSync(path.join(APP_DIR, `${layoutFile}.jsx`), "utf8");
+      const declared = [...source.matchAll(/<(?:Stack|Tabs)\.Screen\s+name="([^"]+)"/g)].map((m) => m[1]);
+
+      expect(childScreens(layoutFile).filter((name) => !declared.includes(name))).toEqual([]);
+    }
+  );
 });

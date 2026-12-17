@@ -28,6 +28,13 @@ export default [
       }
     },
     settings: {
+      "import/ignore": [
+        // aus eslint-config-expo übernommen (Arrays werden hier ersetzt, nicht zusammengeführt)
+        "node_modules[\\\\/]+@?react-native",
+        // SDK 58: Build-Ausgabe hat "*/ export …" in einer Zeile, eslint-plugin-import hält die Datei deshalb
+        // für kein ES-Modul und meldet fälschlich fehlende Exporte (import/namespace)
+        "node_modules[\\\\/]+expo-splash-screen[\\\\/]"
+      ],
       "import/resolver": {
         node: {
           extensions: [".js", ".jsx", ".ts", ".tsx", ".json"]

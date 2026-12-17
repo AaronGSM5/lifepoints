@@ -19,6 +19,7 @@ module.exports = {
   setupFilesAfterEnv: ["./jest.setup.js"],
   // Mapper des Presets (u. a. Alias "@/") übernehmen, ein eigener moduleNameMapper ersetzt ihn sonst
   moduleNameMapper: { ...require("jest-expo/jest-preset").moduleNameMapper, ...expoStickyModules },
+  resolver: "./jest.resolver.js",
   // better-auth liefert ESM als .mjs: für den Test des echten Auth-Clients (authClient.test.js) mit Babel übersetzen
   transform: { "^.+\\.mjs$": "babel-jest" },
   transformIgnorePatterns: [
