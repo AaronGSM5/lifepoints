@@ -230,7 +230,7 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `rewardDelay` | 800 | Pause before the LP reward flight |
 | `pulse` | 1500 | Skeleton pulse, LP loader pulse |
 | `progress` | 1800 | Level bar fill |
-| `draw` | 1400 | Loading animation: the LP ribbon is drawn |
+| `draw` | 1800 | Loading animation: the LP ribbon is drawn |
 
 `Curve`: `standard` (`bezier(0.4, 0, 0.2, 1)`, level bar), `anticipate` (`in(back(1))`, LP reward flight).
 
