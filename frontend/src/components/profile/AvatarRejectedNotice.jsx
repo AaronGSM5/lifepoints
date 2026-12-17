@@ -14,8 +14,13 @@ const AvatarRejectedNotice = ({ hidden = false, dismissible = false }) => {
   const { t } = useTranslation("common");
   const { data } = useProfileView();
   const [dismissed, setDismissed] = useState(false);
+  const isRejected = data?.avatarStatus === "rejected";
 
-  if (hidden || dismissed || data?.avatarStatus !== "rejected") return null;
+  // Weggetippt gilt nur für die aktuelle Ablehnung: Der Profil-Tab bleibt gemountet, ein neuer Upload (Status
+  // processing) muss den Hinweis bei einer erneuten Ablehnung wieder zeigen
+  if (dismissed && !isRejected) setDismissed(false);
+
+  if (hidden || dismissed || !isRejected) return null;
 
   const notice = <FormError message={t("Your profile picture could not be used. Please choose a different one.")} />;
   if (!dismissible) return notice;

@@ -50,4 +50,18 @@ describe("AvatarRejectedNotice", () => {
 
     expect(queryByText(MESSAGE)).toBeNull();
   });
+
+  it("shows the hint again when a new upload is rejected after dismissing", async () => {
+    mockProfile = { avatarStatus: "rejected" };
+    const { getByText, queryByText, rerender } = await render(<AvatarRejectedNotice dismissible />);
+    await fireEvent.press(getByText(MESSAGE));
+
+    mockProfile = { avatarStatus: "processing" };
+    await rerender(<AvatarRejectedNotice dismissible />);
+    expect(queryByText(MESSAGE)).toBeNull();
+
+    mockProfile = { avatarStatus: "rejected" };
+    await rerender(<AvatarRejectedNotice dismissible />);
+    expect(getByText(MESSAGE)).toBeTruthy();
+  });
 });
