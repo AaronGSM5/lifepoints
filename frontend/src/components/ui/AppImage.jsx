@@ -32,15 +32,19 @@ const AppImage = memo(
     variant = "custom", // "avatarSmall", "feed", "hero", "custom"
     showSkeleton = true, // if false it shows blurhash
     fallbackSource,
+    onImageError, // wird aufgerufen, wenn die Quelle nicht geladen werden kann
     alt, // Alternativtext für Screenreader; ohne alt gilt das Bild als dekorativ
     ...props
   }) => {
     const theme = useAppTheme();
     const [isLoading, setIsLoading] = useState(true);
-    const [hasError, setHasError] = useState(false);
+    // Die Quelle, die nicht geladen werden konnte: ein Fehler gilt nur für sie, nicht für eine spätere neue Quelle
+    const [failedSource, setFailedSource] = useState(null);
     const reduceMotion = useReducedMotion();
 
     const formattedSource = typeof source === "string" ? { uri: source } : source;
+    const sourceKey = formattedSource?.uri ?? formattedSource ?? null;
+    const hasError = failedSource !== null && failedSource === sourceKey;
     const finalSource = hasError && fallbackSource ? fallbackSource : formattedSource;
 
     const variantStyles = VARIANT_STYLES[variant] || {};
@@ -65,7 +69,8 @@ const AppImage = memo(
           onLoadStart={() => setIsLoading(true)}
           onLoad={() => setIsLoading(false)}
           onError={() => {
-            setHasError(true);
+            setFailedSource(sourceKey);
+            onImageError?.();
             setIsLoading(false);
           }}
           {...props}

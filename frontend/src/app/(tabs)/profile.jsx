@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { useJournal } from "@/api/runs/useRuns";
 import JournalPreview from "@/components/journal/JournalPreview";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
+import AvatarRejectedNotice from "@/components/profile/AvatarRejectedNotice";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useProfileView } from "@/hooks/useProfileView";
@@ -20,6 +21,7 @@ export default function ProfileScreen() {
   return (
     <ScreenWrapper variant="tab" style={styles.sections}>
       <ProfileHeader isLoading={isLoading} isExternUser={false} profileData={profileData} />
+      <AvatarRejectedNotice dismissible />
 
       <JournalPreview
         activities={journalEntries}

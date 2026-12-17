@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 
@@ -21,6 +21,18 @@ jest.mock("expo-image-picker", () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
   MediaTypeOptions: { Images: "Images" }
+}));
+
+// Hat eigene Tests (src/components/profile/AvatarRejectedNotice.test.jsx) und braucht einen QueryClient
+jest.mock("@/components/profile/AvatarRejectedNotice", () => () => null);
+
+// Merkt sich die Props des Bildes, damit ein Test einen Ladefehler der Vorschau auslösen kann
+let mockImageProps;
+jest.mock("expo-image", () => ({
+  Image: (props) => {
+    mockImageProps = props;
+    return null;
+  }
 }));
 
 const apiError = (status, code) => Object.assign(new Error(`API error: ${status}`), { status, code });
@@ -190,7 +202,7 @@ describe("EditProfileScreen", () => {
     ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
     ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
       canceled: false,
-      assets: [{ uri: "file://bild.heic" }]
+      assets: [{ uri: "file://bild.jpg", mimeType: "image/jpeg", fileSize: 1000 }]
     });
     mockUpdateProfile.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
     await render(<EditProfileScreen />);
@@ -201,5 +213,45 @@ describe("EditProfileScreen", () => {
     expect(await screen.findByText(message)).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "an unsupported format",
+      { uri: "file://bild.heic", mimeType: "image/heic", fileSize: 1000 },
+      "This image format is not supported. Please use JPG, PNG or WebP."
+    ],
+    [
+      "a too large file",
+      { uri: "file://bild.jpg", mimeType: "image/jpeg", fileSize: 11 * 1024 * 1024 },
+      "The image is too large (max. 10 MB)."
+    ]
+  ])("rejects %s right when picking and does not take it over", async (_name, asset, message) => {
+    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [asset] });
+    await render(<EditProfileScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "common:Change profile picture" }));
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
+
+  it("discards a picked picture that cannot be displayed and shows a hint", async () => {
+    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ status: "granted" });
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file://kaputt.jpg", mimeType: "image/jpeg", fileSize: 1000 }]
+    });
+    await render(<EditProfileScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "common:Change profile picture" }));
+    expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
+    await act(async () => mockImageProps.onError());
+
+    expect(await screen.findByText("This image could not be read. Please choose a different one.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
   });
 });

@@ -110,6 +110,7 @@
   "Profile could not be saved.": "Profil konnte nicht gespeichert werden.",
   "This image format is not supported. Please use JPG, PNG or WebP.": "Dieses Bildformat wird nicht unterstützt. Bitte nutze JPG, PNG oder WebP.",
   "The image is too large (max. 10 MB).": "Das Bild ist zu groß (max. 10 MB).",
+  "This image could not be read. Please choose a different one.": "Dieses Bild konnte nicht gelesen werden. Bitte wähle ein anderes Bild.",
   "The profile picture could not be uploaded. Please try again.": "Das Profilbild konnte nicht hochgeladen werden. Bitte versuche es erneut.",
   "Your password has been updated.": "Dein Passwort wurde aktualisiert.",
   "Please enter your current password above to delete your account.": "Bitte gib oben dein aktuelles Passwort ein, um dein Konto zu löschen.",

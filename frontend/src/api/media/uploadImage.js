@@ -21,6 +21,14 @@ export const getImageContentType = ({ uri, mimeType } = {}) => {
   return CONTENT_TYPES[extension] ?? null;
 };
 
+// Schnelle Vorab-Prüfung eines gewählten Bildes (Typ, Größe), noch ohne Netzwerk. Gibt den Fehlercode zurück, den
+// uploadImage später auch wirft, oder null. Rein für die Rückmeldung beim Auswählen: das Backend prüft verbindlich.
+export const getImageError = ({ uri, mimeType, fileSize } = {}) => {
+  if (!getImageContentType({ uri, mimeType })) return "unsupported_image_type";
+  if (fileSize && fileSize > MAX_UPLOAD_BYTES) return "image_too_large";
+  return null;
+};
+
 // Dateiteil für das multipart-Formular: im Web als Blob, auf dem Gerät als { uri, name, type }
 const toFilePart = async (uri, contentType) => {
   const name = `upload.${contentType.split("/")[1]}`;

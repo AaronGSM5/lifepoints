@@ -6,11 +6,13 @@ import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 
+import { getImageError } from "@/api/media/uploadImage";
 import { useUpdateProfile } from "@/api/profile/useUpdateProfile";
 import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
+import AvatarRejectedNotice from "@/components/profile/AvatarRejectedNotice";
 import EditProfileSkeleton from "@/components/settings/edit-profile-skeleton";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
@@ -33,6 +35,7 @@ const PROFILE_ERRORS = {
   // Profilbild: POST /media/uploads, Direkt-Upload (uploadImage) und PATCH /me mit avatarMediaId
   unsupported_image_type: "This image format is not supported. Please use JPG, PNG or WebP.",
   image_too_large: "The image is too large (max. 10 MB).",
+  image_unreadable: "This image could not be read. Please choose a different one.",
   upload_failed: "The profile picture could not be uploaded. Please try again.",
   media_not_uploaded: "The profile picture could not be uploaded. Please try again.",
   media_not_found: "The profile picture could not be uploaded. Please try again.",
@@ -116,10 +119,23 @@ export default function EditProfileScreen() {
 
     if (!result.canceled) {
       const { uri, mimeType, fileSize } = result.assets[0];
+      // Typ und Größe gleich prüfen: ein ungeeignetes Bild wird gar nicht erst übernommen (das Backend prüft trotzdem)
+      const imageError = getImageError({ uri, mimeType, fileSize });
+      if (imageError) {
+        setAvatarError(t(PROFILE_ERRORS[imageError]));
+        return;
+      }
       setSaveError(null);
       setAvatarImage({ uri, mimeType, fileSize });
     }
   }, [t]);
+
+  // Das gewählte Bild lässt sich nicht anzeigen (beschädigte Datei): verwerfen, statt es hochzuladen
+  const handleAvatarImageError = useCallback(() => {
+    if (avatarImage === null) return;
+    setAvatarImage(null);
+    setAvatarError(t(PROFILE_ERRORS.image_unreadable));
+  }, [avatarImage, t]);
 
   // Ohne eigenes Bild zeigt Avatar die Initiale des Displaynamens
   const avatarSource = useMemo(() => {
@@ -144,7 +160,13 @@ export default function EditProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("common:Change profile picture")}
             >
-              <Avatar source={avatarSource} name={avatarName} size={"big"} style={styles.avatar} />
+              <Avatar
+                source={avatarSource}
+                name={avatarName}
+                size={"big"}
+                style={styles.avatar}
+                onImageError={handleAvatarImageError}
+              />
               {/* Reine Deko im Stil des primären AppButton: das ganze Avatar-Feld ist der Button.
                   Ein eigener Button hier wäre im Web ein <button> im <button>. */}
               <View style={styles.editBadge}>
@@ -162,6 +184,7 @@ export default function EditProfileScreen() {
               {!isLoading && t("Tap to change")}
             </AppText>
             <FormError message={avatarError} />
+            <AvatarRejectedNotice hidden={avatarImage !== null} />
           </View>
 
           <View style={styles.formSection}>

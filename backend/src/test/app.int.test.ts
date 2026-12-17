@@ -529,6 +529,38 @@ describe("posts, feed und likes", () => {
     await t.handlers["media.process"]({ mediaId });
     expect((await api(t, u).get("/me")).body.image).toContain(`${mediaId}/display.webp`);
   });
+
+  it("meldet den Status des Avatar-Uploads in GET /me (processing, rejected, fertig)", async () => {
+    const u = await signUp(t);
+    expect((await api(t, u).get("/me")).body.avatarStatus).toBeNull();
+
+    // Verarbeitung läuft: die Antwort auf PATCH /me und GET /me melden processing
+    const first = await upload(u, "avatar");
+    expect((await api(t, u).patch("/me", { avatarMediaId: first })).body.avatarStatus).toBe("processing");
+    expect((await api(t, u).get("/me")).body.avatarStatus).toBe("processing");
+    await t.handlers["media.process"]({ mediaId: first });
+    expect((await api(t, u).get("/me")).body.avatarStatus).toBeNull();
+
+    // Kaputte Bilddaten: der worker lehnt ab, das alte Bild bleibt, der Status ist rejected
+    const firstUrl = (await api(t, u).get("/me")).body.image;
+    const broken = await api(t, u).post("/media/uploads", { purpose: "avatar", contentType: "image/jpeg" });
+    t.storage.objects.set(broken.body.upload.fields.key, Buffer.from("kein bild"));
+    await api(t, u).patch("/me", { avatarMediaId: broken.body.mediaId });
+    await t.handlers["media.process"]({ mediaId: broken.body.mediaId });
+    const rejected = (await api(t, u).get("/me")).body;
+    expect(rejected.avatarStatus).toBe("rejected");
+    expect(rejected.image).toBe(firstUrl);
+
+    // Ein neuer Upload setzt den Status zurück
+    const second = await upload(u, "avatar");
+    await api(t, u).patch("/me", { avatarMediaId: second });
+    await t.handlers["media.process"]({ mediaId: second });
+    expect((await api(t, u).get("/me")).body.avatarStatus).toBeNull();
+
+    // Avatar entfernen: kein Status
+    await api(t, u).patch("/me", { avatarMediaId: null });
+    expect((await api(t, u).get("/me")).body.avatarStatus).toBeNull();
+  });
 });
 
 describe("konto löschen", () => {

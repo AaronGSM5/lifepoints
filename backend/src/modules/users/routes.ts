@@ -47,6 +47,14 @@ const progressOf = (u: UserRow, now: Date) => ({
   streak: Progression.currentStreak({ count: u.streakCount, lastDay: u.lastStreakDay }, toLocalDate(now, u.timezone))
 });
 
+// Status des zuletzt gespeicherten Profilbilds; nur ein nicht fertiges Medium hat einen Status
+const avatarStatusOf = async (db: Db, u: UserRow): Promise<z.infer<typeof MeDto>["avatarStatus"]> => {
+  if (!u.avatarMediaId) return null;
+  const row = (await Media.getMediaByIds(db, [u.avatarMediaId])).get(u.avatarMediaId);
+  if (!row || row.status === "ready") return null;
+  return row.status === "rejected" ? "rejected" : "processing";
+};
+
 const toMe = async (ports: UserRoutePorts, db: Db, u: UserRow, now: Date): Promise<z.infer<typeof MeDto>> => ({
   id: u.id,
   email: u.email,
@@ -54,6 +62,7 @@ const toMe = async (ports: UserRoutePorts, db: Db, u: UserRow, now: Date): Promi
   name: u.name,
   username: u.displayUsername ?? u.username,
   image: u.image,
+  avatarStatus: await avatarStatusOf(db, u),
   bio: u.bio,
   timezone: u.timezone,
   language: u.language === "en" ? "en" : "de",

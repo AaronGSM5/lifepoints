@@ -27,6 +27,10 @@ export const PublicProfile = UserSummary.extend({
   createdAt: IsoDateTime
 });
 
+// Status des aktuellen Avatar-Uploads: processing = der worker verarbeitet das Bild noch, rejected = abgelehnt
+// (Moderation oder ungültiges Bild); null = kein offener Upload bzw. fertig verarbeitet
+export const AvatarStatus = z.enum(["processing", "rejected"]);
+
 export const MeDto = z.object({
   id: Uuid,
   email: z.string().email(),
@@ -34,6 +38,7 @@ export const MeDto = z.object({
   name: z.string(),
   username: z.string().nullable(),
   image: z.string().nullable(),
+  avatarStatus: AvatarStatus.nullable(),
   bio: z.string(),
   timezone: z.string(),
   language: Language,
