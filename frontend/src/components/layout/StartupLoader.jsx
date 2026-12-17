@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
@@ -24,6 +24,10 @@ const StartupLoader = memo(({ ready, onShown }) => {
   const [visible, setVisible] = useState(false);
   const [done, setDone] = useState(false);
   const opacity = useSharedValue(1);
+  // Timer für das Ende des Ausblendens: beim Unmount aufräumen
+  const fadeTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(fadeTimer.current), []);
 
   useEffect(() => {
     if (ready || visible) return undefined;
@@ -41,7 +45,8 @@ const StartupLoader = memo(({ ready, onShown }) => {
       return;
     }
     opacity.value = withTiming(0, { duration: Duration.normal, easing: Curve.standardWorklet });
-    setTimeout(() => setDone(true), Duration.normal);
+    clearTimeout(fadeTimer.current);
+    fadeTimer.current = setTimeout(() => setDone(true), Duration.normal);
   }, [reduceMotion, opacity]);
 
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));

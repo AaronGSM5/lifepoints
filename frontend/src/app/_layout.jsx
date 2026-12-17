@@ -170,11 +170,13 @@ export default function RootLayout() {
   }, [hasHydrated]);
 
   // Fonts und gespeicherter Status sind da, nur der Session-Check läuft noch: Start-Loader zeigen
-  const startupLoader = <StartupLoader ready={isReady} onShown={hideSplash} />;
+  // Fester key und in beiden Zweigen Kind eines View: sonst baut React den Loader beim Wechsel auf "bereit" neu auf
+  // und er verschwindet mitten im Zeichnen
+  const startupLoader = <StartupLoader key="startup-loader" ready={isReady} onShown={hideSplash} />;
   const shellReady = started || ((loaded || !!error) && hasHydrated);
 
   if (!isReady) {
-    return shellReady ? startupLoader : null;
+    return shellReady ? <View style={{ flex: 1 }}>{startupLoader}</View> : null;
   }
 
   return (
