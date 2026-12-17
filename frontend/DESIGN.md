@@ -187,8 +187,9 @@ Disabled: `border` fill, `textMuted` text, 70 % opacity. Icon-only buttons need 
 | `AppPopupMenu` | `background`, `border`, `Radius.md`, `Shadows.floating`, items in `bodySmall` |
 | `Avatar` | Circle on `surface`, sizes `small` 36, `medium` 40, `big` 120; initials in `accent` |
 | `AppSkeleton` | Pulsing placeholder (`Duration.pulse`), static with Reduce Motion |
+| `LpLoadingAnimation` | Full-screen or section loader: the LP logo ribbon is drawn like a streamer (L, then P) in `success` → `accent`, holds (`Duration.drawHold`), fades out, repeats; static finished logo with Reduce Motion. Prop `size` (default 96) |
 
-Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `AnimatedLpReward`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
+Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `LpLoadingAnimation`, `AnimatedLpReward`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
 
 ## 9. Global elements
 
@@ -229,6 +230,8 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `rewardDelay` | 800 | Pause before the LP reward flight |
 | `pulse` | 1500 | Skeleton pulse |
 | `progress` | 1800 | Level bar fill |
+| `draw` | 1800 | Loading animation: the LP ribbon is drawn |
+| `drawHold` | 600 | Loading animation: finished logo stays visible |
 
 `Curve`: `standard` (`bezier(0.4, 0, 0.2, 1)`, level bar), `anticipate` (`in(back(1))`, LP reward flight).
 
