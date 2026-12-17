@@ -51,7 +51,16 @@
           "faceIDPermission": false
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./public/assets/appIcons/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0F1729"
+        }
+      ],
+      "expo-status-bar"
     ]
   }
 }

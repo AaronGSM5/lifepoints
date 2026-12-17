@@ -128,7 +128,6 @@ export default function RootLayout() {
       if (Platform.OS === "android") {
         try {
           await NavigationBar.setVisibilityAsync("hidden");
-          await NavigationBar.setBehaviorAsync("overlay-swipe");
         } catch (e) {
           console.warn("Konnte Android NavBar nicht verstecken", e);
         }

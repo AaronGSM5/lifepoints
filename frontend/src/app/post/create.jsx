@@ -4,7 +4,8 @@ import { AppState, Image, Linking, Platform, StyleSheet, useWindowDimensions, Vi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as ImagePicker from "expo-image-picker";
-import * as MediaLibrary from "expo-media-library";
+// Bisherige API, ab SDK 56 unter /legacy (Umstieg auf die neue API: eigenes Ticket)
+import * as MediaLibrary from "expo-media-library/legacy";
 import { useRouter } from "expo-router";
 
 import { useJournal } from "@/api/runs/useRuns";
