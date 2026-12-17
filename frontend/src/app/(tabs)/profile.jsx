@@ -1,10 +1,13 @@
 import { StyleSheet } from "react-native";
 
+import { router } from "expo-router";
+
 import { useJournal } from "@/api/runs/useRuns";
 import JournalPreview from "@/components/journal/JournalPreview";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
 import AvatarRejectedNotice from "@/components/profile/AvatarRejectedNotice";
 import ProfileHeader from "@/components/profile/ProfileHeader";
+import AppButton from "@/components/ui/AppButton";
 import { Spacing } from "@/constants/Spacing";
 import { useProfileView } from "@/hooks/useProfileView";
 
@@ -29,6 +32,8 @@ export default function ProfileScreen() {
         isError={isJournalError}
         onRetry={refetchJournal}
       />
+      {/* Temporär: Vorschau der LP-Ladeanimation, vor dem Release entfernen */}
+      <AppButton title="LP Loading Preview" variant="secondary" onPress={() => router.push("/loading-preview")} />
     </ScreenWrapper>
   );
 }
