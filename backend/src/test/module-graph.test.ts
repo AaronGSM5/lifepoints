@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -8,8 +8,15 @@ import { describe, expect, it } from "vitest";
 // damit die CI einen neuen Zyklus meldet statt erst ein Absturz beim Start.
 const modulesDir = fileURLToPath(new URL("../modules/", import.meta.url));
 
-// Erfasst `from "../x/…"` und `import "../x/…"`, also auch `import type` (strenger als die Laufzeit).
-const crossModuleImport = /(?:from|import)\s+["']\.\.\/([a-z0-9-]+)\//g;
+// Erfasst relative Importe: `from "…"`, `import "…"` und dynamisch `import("…")`, auch `import type`
+// (strenger als die Laufzeit). Das Zielmodul ergibt sich aus dem aufgelösten Pfad, so zählen
+// auch Importe aus Unterordnern eines Moduls (`../../x/…`).
+const relativeImport = /(?:from\s+|import\s*\(?\s*)["'](\.{1,2}\/[^"']*)["']/g;
+
+const targetModule = (file: string, specifier: string): string | undefined => {
+  const [target] = relative(modulesDir, resolve(dirname(file), specifier)).split(sep);
+  return target && target !== ".." ? target : undefined;
+};
 
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -24,8 +31,9 @@ const moduleGraph = (): Map<string, Set<string>> => {
     if (!entry.isDirectory()) continue;
     const targets = new Set<string>();
     for (const file of sourceFiles(join(modulesDir, entry.name))) {
-      for (const match of readFileSync(file, "utf8").matchAll(crossModuleImport)) {
-        if (match[1] !== entry.name) targets.add(match[1]!);
+      for (const match of readFileSync(file, "utf8").matchAll(relativeImport)) {
+        const target = targetModule(file, match[1]!);
+        if (target && target !== entry.name) targets.add(target);
       }
     }
     graph.set(entry.name, targets);

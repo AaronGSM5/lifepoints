@@ -95,8 +95,8 @@ export const buildApp = async (deps: Deps): Promise<App> => {
       const scoped = api.withTypeProvider<ZodTypeProvider>();
       scoped.addHook("preHandler", requireUser);
       // users bekommt die Beitragszahl von social hier übergeben (kein Importzyklus users ↔ social)
-      const users = (app: App, d: Deps) => userRoutes(app, d, { countPosts: Social.countPosts });
-      for (const routes of [taskRoutes, runRoutes, questRoutes, users, socialRoutes, mediaRoutes, syncRoutes]) {
+      const userRoutesWithPorts = (scope: App, d: Deps) => userRoutes(scope, d, { countPosts: Social.countPosts });
+      for (const routes of [taskRoutes, runRoutes, questRoutes, userRoutesWithPorts, socialRoutes, mediaRoutes, syncRoutes]) {
         routes(scoped, deps);
       }
     },
