@@ -24,7 +24,7 @@ Expo 54 · React Native 0.81 · expo-router 6 · JavaScript (JSX) · Zustand · 
   - query keys + `queryOptions` factories: `src/api/tasks/tasksOptions.js`
   - query hook: `src/api/tasks/useTasks.js`; mutation hook: `src/api/profile/useUpdateProfile.js`
   - DTO → app shape: `src/api/tasks/tasksMappers.js` (+ `tasksMappers.test.js`)
-- Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`).
+- Auth: better-auth client `src/api/client/authClient.js` (`authErrorKey` maps error codes to i18n keys, `appLink(path)` builds email deep links); screens call `authClient.*` directly (`src/app/auth/login.jsx`). Native `signOut()` wipes the SecureStore cookie before the request is sent, so it also ends the device session offline (`src/api/client/authClient.test.js` runs the real client; re-check it on every better-auth upgrade).
 - Login/session start: always `startLocalSession(user)` with the better-auth user (`src/api/client/session.js`), never `login()` directly.
 - Logout/session end: always `clearLocalSession()` (`src/api/client/session.js`; clears the query cache, then the store's `logout()` drops all account data (`getAccountResetState`) and the login state in one update; only `showInstaTrackingModal` stays), never only `useStore.getState().logout()`.
 - Client state: single store `src/store/useStore.js` composed from `src/store/slices/*`; slices call each other via `get()`.
