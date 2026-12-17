@@ -21,6 +21,8 @@ jest.mock("@/components/layout/ScreenWrapper", () => {
   };
 });
 
+// Hat eigene Tests (src/components/profile/AvatarRejectedNotice.test.jsx) und braucht einen QueryClient
+jest.mock("@/components/profile/AvatarRejectedNotice", () => () => null);
 jest.mock("@/components/profile/ProfileHeader", () => {
   const { View } = require("react-native");
   return function ProfileHeader({ isLoading }) {

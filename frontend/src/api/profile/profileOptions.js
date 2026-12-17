@@ -6,7 +6,10 @@ import { apiRequest } from "../client/api";
 export const profileKeys = {
   me: ["profile", "me"],
   // Gerade hochgeladenes Profilbild, das der worker noch verarbeitet (nur im Speicher, nie im Store)
-  avatarUpload: ["profile", "avatarUpload"]
+  avatarUpload: ["profile", "avatarUpload"],
+  // In dieser App-Sitzung wurde ein Profilbild hochgeladen (nur im Speicher): Nur dann zeigt die App den Hinweis zu
+  // einem abgelehnten Bild; nach einem Neustart oder Wegtippen (false) nicht mehr
+  avatarAttempt: ["profile", "avatarAttempt"]
 };
 
 // Nach dem Speichern eines neuen Profilbilds lädt GET /me regelmäßig nach, bis die neue URL da ist
@@ -35,6 +38,15 @@ export const createAvatarUploadQueryOptions = () =>
   queryOptions({
     queryKey: profileKeys.avatarUpload,
     queryFn: () => null,
+    enabled: false,
+    staleTime: Infinity
+  });
+
+// Profilbild in dieser Sitzung hochgeladen (true/false): nur per setQueryData befüllt, nie geladen
+export const createAvatarAttemptQueryOptions = () =>
+  queryOptions({
+    queryKey: profileKeys.avatarAttempt,
+    queryFn: () => false,
     enabled: false,
     staleTime: Infinity
   });

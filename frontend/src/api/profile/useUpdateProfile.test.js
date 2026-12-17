@@ -121,6 +121,8 @@ describe("useUpdateProfile", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryData(profileKeys.me).avatarStatus).toBe("processing");
+    // Ab jetzt darf AvatarRejectedNotice bei einer Ablehnung erscheinen
+    expect(queryClient.getQueryData(profileKeys.avatarAttempt)).toBe(true);
   });
 
   it("does not save the profile when the upload fails", async () => {

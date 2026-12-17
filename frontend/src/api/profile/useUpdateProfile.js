@@ -30,6 +30,8 @@ export const useUpdateProfile = () => {
           previousAvatar,
           startedAt: Date.now()
         });
+        // Ab jetzt darf ein Hinweis zu einem abgelehnten Bild erscheinen (AvatarRejectedNotice)
+        queryClient.setQueryData(profileKeys.avatarAttempt, true);
       }
       queryClient.setQueryData(profileKeys.me, profile);
     }

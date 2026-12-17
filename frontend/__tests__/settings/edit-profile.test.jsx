@@ -23,6 +23,9 @@ jest.mock("expo-image-picker", () => ({
   MediaTypeOptions: { Images: "Images" }
 }));
 
+// Hat eigene Tests (src/components/profile/AvatarRejectedNotice.test.jsx) und braucht einen QueryClient
+jest.mock("@/components/profile/AvatarRejectedNotice", () => () => null);
+
 // Merkt sich die Props des Bildes, damit ein Test einen Ladefehler der Vorschau auslösen kann
 let mockImageProps;
 jest.mock("expo-image", () => ({
