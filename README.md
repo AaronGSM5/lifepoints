@@ -20,7 +20,7 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 | Mailpit (Bestätigungs- und Passwort-Mails) | http://localhost:8025                    |
 | Speicher-Konsole (RustFS)                  | http://localhost:9001                    |
 
-- **Echtes Handy (Expo Go) und Browser gleichzeitig:** Stack mit `scripts/dev.sh` starten (Linux/macOS/WSL) bzw. unter Windows mit `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1`. Das Skript ermittelt die LAN-IP und setzt `REACT_NATIVE_PACKAGER_HOSTNAME`, `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT`, `MEDIA_PUBLIC_URL` und `TRUSTED_ORIGINS` (überschreibt dafür `.env` und `backend/.env`); Argumente gehen an `docker compose` (Standard `up --build`), eine IP lässt sich mit `LAN_IP=…` vorgeben. Dann den QR-Code mit Expo Go scannen, am PC http://localhost:8081 öffnen. Die API-Adresse ermittelt die App selbst. Handy und PC müssen im selben WLAN sein; die Firewall des PCs muss die Ports 8081, 6767 und 9000 im privaten Netz zulassen. Docker direkt in WSL (ohne Docker Desktop): einmalig [WSL einrichten](#echtes-handy-mit-docker-in-wsl-windows).
+- **Echtes Handy (Expo Go) und Browser gleichzeitig:** Stack mit `scripts/dev.sh` starten (Linux/macOS/WSL) bzw. unter Windows mit `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1`. Das Skript ermittelt die LAN-IP und setzt `REACT_NATIVE_PACKAGER_HOSTNAME`, `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT`, `MEDIA_PUBLIC_URL` und `TRUSTED_ORIGINS` (überschreibt dafür `.env` und `backend/.env`); Argumente gehen an `docker compose` (Standard `up --build`), eine IP lässt sich mit `LAN_IP=…` vorgeben. Dann den QR-Code mit Expo Go scannen, am PC http://localhost:8081 öffnen. Die API-Adresse ermittelt die App selbst. Handy und PC müssen im selben WLAN sein; die Firewall des PCs muss die Ports 8081, 6767 und 9000 im privaten Netz zulassen. Docker direkt in WSL (ohne Docker Desktop): siehe [Echtes Handy mit Docker in WSL](#echtes-handy-mit-docker-in-wsl-windows).
 - **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter), siehe [Benutzer registrieren](#benutzer-registrieren-development).
 - **Expo-Tasten** (z. B. `r` für Reload): `docker attach lifepoints-dev-app-1`, verlassen mit `Ctrl+P Ctrl+Q`.
 - **Nach Änderungen an `frontend/package.json`:** `docker compose -f docker-compose.dev.yml up --build -V app`.
@@ -29,21 +29,29 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 
 ### Echtes Handy mit Docker in WSL (Windows)
 
-Läuft Docker direkt in Ubuntu unter WSL (ohne Docker Desktop), ist der Stack im Standard-Netzwerkmodus von WSL nur unter `localhost` erreichbar: Der Browser am PC funktioniert, Expo Go auf dem Handy bricht mit Timeout ab. Abhilfe ist der Netzwerkmodus `mirrored`, in dem WSL die Netzwerkadressen von Windows mitbenutzt. Voraussetzung: Windows 11 ab 22H2 (`winver`).
+Läuft Docker direkt in Ubuntu unter WSL (ohne Docker Desktop), leitet Windows nur `localhost` an WSL weiter: Der Browser am PC funktioniert, das Handy erreicht den Stack nicht. Dafür muss Windows die Ports 8081, 6767 und 9000 von der LAN-IP an die interne WSL-Adresse weiterleiten (`netsh interface portproxy`).
 
-Einmalig in einer PowerShell **als Administrator** ausführen. Der Block trägt `networkingMode=mirrored` in `%USERPROFILE%\.wslconfig` ein, gibt die Ports 8081, 6767 und 9000 in der Hyper-V-Firewall für WSL frei (die normale Windows-Firewall-Regel greift dort nicht) und startet WSL neu (offene Ubuntu-Fenster schließen sich):
+`scripts/dev.sh` erledigt das unter WSL selbst: Es prüft bei jedem Start, ob die Weiterleitung zur aktuellen WSL-Adresse passt und aktiv ist. Wenn nicht, fragt es nach und richtet sie mit Administratorrechten ein (Windows fragt nach). Dabei legt es einmalig die Firewall-Regel „LifePoints Dev“ an (nur private Netze) und startet den IP-Hilfsdienst neu, damit Windows die Weiterleitung übernimmt. Weil sich die WSL-Adresse bei jedem Neustart von WSL oder Windows ändert, kommt die Rückfrage danach wieder.
+
+Den WSL-Netzwerkmodus `mirrored` nicht verwenden: Damit war der Stack auf einem Testrechner vom PC aus weder über `localhost` noch über die LAN-IP erreichbar. Steht `networkingMode=mirrored` in `%USERPROFILE%\.wslconfig`, die Zeile entfernen und `wsl --shutdown` ausführen.
+
+Von Hand (PowerShell **als Administrator**; `<LAN-IP>` wie von `scripts/dev.sh` angezeigt, `<WSL-IP>` = erste Adresse von `wsl hostname -I`):
 
 ```powershell
-$f = "$env:USERPROFILE\.wslconfig"; $c = if (Test-Path $f) { Get-Content $f -Raw } else { "" }; if ($c -match 'networkingMode\s*=') { $c = $c -replace 'networkingMode\s*=.*', 'networkingMode=mirrored' } elseif ($c -match '\[wsl2\]') { $c = $c -replace '\[wsl2\]', "[wsl2]`r`nnetworkingMode=mirrored" } else { $c += "`r`n[wsl2]`r`nnetworkingMode=mirrored`r`n" }; Set-Content -Path $f -Value $c -Encoding ascii; New-NetFirewallHyperVRule -Name LifePointsDev -DisplayName "LifePoints Dev" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 8081,6767,9000; wsl --shutdown
+foreach ($p in 8081,6767,9000) { netsh interface portproxy add v4tov4 listenaddress=<LAN-IP> listenport=$p connectaddress=<WSL-IP> connectport=$p }
+New-NetFirewallRule -DisplayName "LifePoints Dev" -Direction Inbound -Protocol TCP -LocalPort 8081,6767,9000 -Profile Private -Action Allow
+Restart-Service iphlpsvc
 ```
 
-Danach in Ubuntu `scripts/dev.sh` starten (es fragt unter WSL die LAN-IP von Windows ab) und den QR-Code scannen. Der erste Start auf dem Handy dauert länger, weil Metro das Android-/iOS-Bundle erst baut.
+Der erste Start auf dem Handy dauert länger, weil Metro das Android-/iOS-Bundle erst baut.
 
-Fehlersuche:
+Fehlersuche (PowerShell):
 
-- **`address already in use` für Port 8081** (z. B. nach `wsl --shutdown`): `docker compose -f docker-compose.dev.yml down`, dann `scripts/dev.sh` neu starten. Hilft das nicht: `sudo ss -ltnp | grep 8081` (Ubuntu) und `netsh int ipv4 show excludedportrange protocol=tcp` (PowerShell; Windows kann Portbereiche reservieren, die WSL im Modus `mirrored` dann nicht nutzen darf).
-- **Erreicht das Handy den PC?** Am Handy `http://<LAN-IP>:8081/status` öffnen: `packager-status:running` heißt, das Netzwerk passt. Lädt die Seite nicht: Netzwerkprofil in Windows auf „Privat" stellen, Handy im selben WLAN (kein Gäste-WLAN, kein VPN).
-- **Expo Go zeigt eine `172.x`-Adresse:** Das ist die interne WSL-Adresse; `git pull` für die aktuelle `scripts/dev.sh` oder die IP mit `LAN_IP=<LAN-IP> scripts/dev.sh` vorgeben.
+- **Antwortet die Weiterleitung?** `curl.exe -m 5 http://<LAN-IP>:8081/status` muss `packager-status:running` liefern. Kommt `Could not connect`: `netstat -ano | findstr "<LAN-IP>:8081"` zeigt dann keine lauschende Zeile, der IP-Hilfsdienst hat die Weiterleitung nicht übernommen. Abhilfe: als Administrator `Restart-Service iphlpsvc`. `netsh interface portproxy show v4tov4` zeigt die Einträge; rechts muss die aktuelle WSL-Adresse stehen.
+- **Am PC geht es, am Handy nicht:** Netzwerkprofil in Windows auf „Privat“ stellen (`Get-NetConnectionProfile`), Handy im selben WLAN (kein Gäste-WLAN, kein VPN).
+- **`address already in use` für Port 8081:** `docker compose -f docker-compose.dev.yml down`, dann `scripts/dev.sh` neu starten. Hilft das nicht: `sudo ss -ltnp | grep 8081` (Ubuntu).
+- **Expo Go zeigt eine `172.x`-Adresse:** Das ist die interne WSL-Adresse; die IP mit `LAN_IP=<LAN-IP> scripts/dev.sh` vorgeben.
+- **Weiterleitung entfernen:** `netsh interface portproxy delete v4tov4 listenaddress=<LAN-IP> listenport=8081` (je Port, als Administrator).
 
 ## Benutzer registrieren (Development)
 
@@ -74,10 +82,10 @@ curl -X POST http://localhost:6767/api/auth/sign-up/email \
 
 1. http://localhost:8025 öffnen und die Mail „Bestätige deine E-Mail-Adresse“ öffnen.
 2. Auf den Link klicken. Das Backend bestätigt die Adresse und leitet zurück zur App.
-3. **Web:** Der Link meldet direkt an; die App öffnet beim ersten Mal das Onboarding und danach Home.
+3. **Web:** Der Link meldet direkt an; die App öffnet beim ersten Mal das Onboarding und danach Home. Mit `scripts/dev.sh` gestartet zeigt der Link auf die LAN-IP: Dann im Browser unter http://localhost:8081 noch normal anmelden, oder die App von vornherein unter `http://<LAN-IP>:8081` öffnen, dann meldet der Link direkt an.
    **iOS/Android:** In der App auf **Bestätigt – zum Login** tippen und anmelden; danach folgt das Onboarding.
 
-Auf einem echten Handy funktioniert der Link nur, wenn `BETTER_AUTH_URL` in `backend/.env` auf die LAN-IP des Rechners zeigt (sonst zeigt er auf `localhost`). Kein Link angekommen? Im Screen „E-Mail bestätigen“ auf **E-Mail erneut senden** tippen.
+Auf einem echten Handy funktioniert der Link nur, wenn der Stack mit `scripts/dev.sh` läuft (oder `BETTER_AUTH_URL` in `backend/.env` auf die LAN-IP zeigt); sonst zeigt er auf `localhost`. Kein Link angekommen? Im Screen „E-Mail bestätigen“ auf **E-Mail erneut senden** tippen.
 
 ### 3. Anmelden
 
