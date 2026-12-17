@@ -10,10 +10,8 @@ import AppButton from "@/components/ui/AppButton";
 import AppText from "@/components/ui/AppText";
 import { getLeagueData } from "@/constants/Progression";
 import { Radius } from "@/constants/Radius";
-import { Shadows } from "@/constants/Shadows";
 import { Spacing } from "@/constants/Spacing";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { useAvatarFrames } from "@/hooks/useAvatarFrames";
 import useStore from "@/store/useStore";
 
 import ProfileHeaderSkeleton from "./ProfileHeaderSkeleton";
@@ -26,7 +24,6 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("profile");
   const profile = profileData || {};
-  const { getFrameById } = useAvatarFrames();
   const addFriend = useStore((state) => state.addFriend);
   const removeFriend = useStore((state) => state.removeFriend);
   const friendList = useStore((state) => state.profile?.friends);
@@ -34,21 +31,11 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
   const leagueName = profile?.leagueName || "Unranked";
   const rankName = profile?.rankName || "Newbie";
   const league = getLeagueData(leagueName);
-  const activeFrame = getFrameById(profile.activeFrame);
 
   // Ohne eigenes Bild zeigt Avatar die Initiale des Displaynamens
   const avatarSource = useMemo(() => (profile.avatar ? { uri: profile.avatar } : null), [profile.avatar]);
 
   const transitionTag = sourceId ? `avatar-${profile.username}-${sourceId}` : `avatar-${profile.username}`;
-
-  const frameStyles = useMemo(() => {
-    if (!activeFrame) return null;
-    return {
-      borderColor: activeFrame.color,
-      borderWidth: activeFrame.borderWidth,
-      boxShadow: activeFrame.glow ? Shadows.glow(activeFrame.color) : "none"
-    };
-  }, [activeFrame]);
 
   const handlePrimaryAction = useCallback(() => {
     if (isExternUser) {
@@ -68,7 +55,7 @@ const ProfileHeader = memo(({ isLoading, isExternUser = true, sourceId, profileD
   return (
     <View style={styles.profileHeader}>
       <View style={styles.avatarContainer}>
-        <AvatarWrapper {...wrapperProps} style={[styles.frameWrapper, frameStyles]}>
+        <AvatarWrapper {...wrapperProps} style={styles.avatarWrapper}>
           <Avatar source={avatarSource} name={profile.name || profile.username} size="big" />
         </AvatarWrapper>
 
@@ -140,7 +127,7 @@ ProfileHeader.displayName = "ProfileHeader";
 
 const getStyles = (theme) =>
   StyleSheet.create({
-    frameWrapper: {
+    avatarWrapper: {
       width: 110,
       height: 110,
       borderRadius: Radius.full,

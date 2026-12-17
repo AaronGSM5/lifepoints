@@ -1,10 +1,20 @@
 name: Backend
 
 on:
+  # Feature-Branches laufen über pull_request; push nur auf develop, damit PR-Branches nicht doppelt laufen
   push:
+    branches: [develop]
     paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["backend/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+# Ältere Läufe desselben Branches abbrechen, sobald neu gepusht wird
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -13,6 +23,7 @@ defaults:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -40,6 +51,7 @@ jobs:
   image:
     needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4

@@ -13,8 +13,7 @@ jest.mock("expo-haptics", () => ({
 
 const initialState = useStore.getState();
 
-// Konto A am Gerät: Profil, geladene Feed-Daten, offenes Onboarding (Konto) und Geräteeinstellungen
-// (Insta-Track-Modal, Benachrichtigungen).
+// Konto A am Gerät: Profil, Post-Entwurf, offenes Onboarding (Konto) und Geräteeinstellung (Insta-Track-Modal).
 // Fortschritt, Journal, laufende Tasks, Quests und eigene Posts liegen nur im Query-Cache
 // (GET /me, GET /runs, GET /quests, GET /feed), nicht im Store.
 const seedAccount = () => {
@@ -27,17 +26,15 @@ const seedAccount = () => {
       name: "Mira",
       username: "mira.lp",
       avatar: "file:///mira.jpg",
-      friends: ["user-2"],
-      hasSeenNotificationPrompt: true,
-      pushToken: "ExponentPushToken[abc]"
+      friends: ["user-2"]
     },
-    feedItems: [{ id: "feed-1" }],
+    postDraft: { media: { uri: "file:///post.jpg" }, taskId: "task-1", caption: "Heute 5 km" },
     trackError: { title: "Bed Boost" }
   });
 };
 
-// Startprofil, nur die gerätebezogenen Felder aus seedAccount bleiben stehen
-const deviceProfile = { ...initialState.profile, hasSeenNotificationPrompt: true, pushToken: "ExponentPushToken[abc]" };
+// Startprofil: nach dem Logout bleibt nichts vom Konto im Profil
+const emptyProfile = initialState.profile;
 
 const readPersisted = async () => JSON.parse(await AsyncStorage.getItem("lifepoints-storage")).state;
 
@@ -74,8 +71,8 @@ describe("clearLocalSession", () => {
     clearLocalSession();
 
     const state = useStore.getState();
-    expect(state.profile).toEqual(deviceProfile);
-    expect(state.feedItems).toEqual([]);
+    expect(state.profile).toEqual(emptyProfile);
+    expect(state.postDraft).toEqual(initialState.postDraft);
     expect(state.trackError).toBeNull();
   });
 
@@ -106,11 +103,11 @@ describe("clearLocalSession", () => {
 
     expect(updates).toHaveLength(1);
     expect(updates[0].isAuthenticated).toBe(false);
-    expect(updates[0].profile).toEqual(deviceProfile);
-    expect(updates[0].feedItems).toEqual([]);
+    expect(updates[0].profile).toEqual(emptyProfile);
+    expect(updates[0].postDraft).toEqual(initialState.postDraft);
   });
 
-  // Deckt ab: Geräteeinstellungen überstehen den Logout
+  // Deckt ab: die Geräteeinstellung (Insta-Track-Modal) übersteht den Logout
   // Ablauf: Einstellungen setzen, clearLocalSession, Einstellungen unverändert
   it("keeps device settings", () => {
     seedAccount();
@@ -119,8 +116,6 @@ describe("clearLocalSession", () => {
 
     const state = useStore.getState();
     expect(state.showInstaTrackingModal).toBe(false);
-    expect(state.profile.hasSeenNotificationPrompt).toBe(true);
-    expect(state.profile.pushToken).toBe("ExponentPushToken[abc]");
   });
 
   // Deckt ab: der Reset landet im Speicher, ein Neustart lädt keine alten Kontodaten
@@ -134,7 +129,7 @@ describe("clearLocalSession", () => {
     clearLocalSession();
 
     const persisted = await readPersisted();
-    expect(persisted.profile).toEqual(deviceProfile);
+    expect(persisted.profile).toEqual(emptyProfile);
     // Journal, laufende Tasks, Quests und eigene Posts werden gar nicht mehr gespeichert
     expect(persisted).not.toHaveProperty("activities");
     expect(persisted).not.toHaveProperty("activeTaskIds");

@@ -113,6 +113,8 @@ describe("useTaskActions after the screen is gone", () => {
   });
 
   it("removes the task from Today again when starting fails", async () => {
+    // Gewollte Warnung abfangen und prüfen, statt sie in die Testausgabe zu schreiben
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
     const startRequest = deferred();
     mockApiRequest.mockReturnValueOnce(startRequest.promise);
     const { result, unmount } = await renderHook(() => useTaskActions(), { wrapper });
@@ -128,5 +130,10 @@ describe("useTaskActions after the screen is gone", () => {
 
     expect(queryClient.getQueryData(runsKeys.active)).toEqual([]);
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: runsKeys.active });
+    expect(warnSpy).toHaveBeenCalledWith(
+      "Task konnte nicht mit dem Backend synchronisiert werden (starten):",
+      "internal_error"
+    );
+    warnSpy.mockRestore();
   });
 });

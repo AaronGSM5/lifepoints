@@ -13,6 +13,7 @@ import { authClient } from "@/api/client/authClient";
 import { queryClient } from "@/api/client/queryClient";
 import { clearLocalSession, startLocalSession } from "@/api/client/session";
 import { ErrorFallback } from "@/components/ErrorFallback";
+import LevelUpHost from "@/components/LevelUpHost";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useStoreHydrated } from "@/hooks/useStoreHydrated";
 import useStore from "@/store/useStore";
@@ -228,6 +229,10 @@ export default function RootLayout() {
               <Stack.Screen name="auth/reset-password" />
             </Stack.Protected>
           </Stack>
+
+          {/* Level-Up-Fenster über jedem Screen der App, nicht nur auf Home. Nur im App-Guard: liest GET /me,
+              das auf Auth- und Onboarding-Screens nur fehlschlagen kann. */}
+          {isAuthenticated && !needsOnboarding && <LevelUpHost />}
         </QueryClientProvider>
       </SafeAreaProvider>
     </View>

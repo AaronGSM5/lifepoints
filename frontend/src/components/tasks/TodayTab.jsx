@@ -81,6 +81,7 @@ const TodayTab = ({ scrollY, onOpenQuestModal, onOpenCatalog }) => {
               <SectionHeader
                 title={t("Active Tasks")}
                 rightIcon={<Icon name={"survey"} />}
+                rightAccessibilityLabel={t("Open quests")}
                 onRightPress={onOpenQuestModal}
               />
               {isLoadingRuns ? (

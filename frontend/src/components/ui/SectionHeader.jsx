@@ -17,6 +17,8 @@ const SectionHeader = memo(
     rightLabel,
     rightIcon,
     onRightPress,
+    // Pflicht bei rightIcon ohne rightLabel: Beschreibung für Screenreader
+    rightAccessibilityLabel,
     style,
     textStyle,
     isLoading
@@ -33,7 +35,14 @@ const SectionHeader = memo(
         </View>
 
         {((rightLabel && onRightPress) || rightIcon) && (
-          <AppButton variant="link" title={rightLabel} icon={rightIcon || undefined} size="sm" onPress={onRightPress} />
+          <AppButton
+            variant="link"
+            title={rightLabel}
+            icon={rightIcon || undefined}
+            size="sm"
+            onPress={onRightPress}
+            accessibilityLabel={rightAccessibilityLabel}
+          />
         )}
       </View>
     );

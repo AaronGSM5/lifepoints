@@ -9,6 +9,5 @@ export const Shadows = {
   card: shadow(-2, 0, 5, 0.2), // Karten und Inputs (bewusst mit seitlichem Versatz)
   raised: shadow(0, 2, 5, 0.3), // Toolbar, Sticky-Header, Zeilen über Inhalt
   floating: shadow(0, 8, 20, 0.4), // Navbar, Popup-Menü
-  sheet: shadow(0, -6, 10, 0.6), // Bottom Sheet (nach oben)
-  glow: (color) => `0px 0px 10px ${color}` // Avatar-Rahmen
+  sheet: shadow(0, -6, 10, 0.6) // Bottom Sheet (nach oben)
 };

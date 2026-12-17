@@ -2,7 +2,7 @@ import { AccessibilityInfo } from "react-native";
 
 /**
  * Lässt den Screenreader (VoiceOver/TalkBack) eine Nachricht vorlesen,
- * z.B. bei LP-Gutschriften, Level-ups oder freigeschalteten Trophäen.
+ * z.B. bei LP-Gutschriften oder Level-ups.
  */
 export function announce(message) {
   if (!message) return;

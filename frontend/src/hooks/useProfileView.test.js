@@ -19,7 +19,7 @@ describe("useProfileView", () => {
     jest.clearAllMocks();
     mockAvatarUpload = undefined;
     mockStoreState = {
-      profile: { name: "Local Name", username: "local", activeFrame: "frame_default" }
+      profile: { name: "Local Name", username: "local" }
     };
   });
 
@@ -38,8 +38,7 @@ describe("useProfileView", () => {
       level: 3,
       profileXp: 40,
       maxXp: 100,
-      lifepoints: 120,
-      activeFrame: "frame_default"
+      lifepoints: 120
     });
   });
 

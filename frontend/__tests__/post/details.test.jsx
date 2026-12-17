@@ -33,7 +33,16 @@ const DRAFT = {
   caption: ""
 };
 const JOURNAL = [
-  { id: "r1", runId: "r1", taskId: "t-1", title: "Joggen", points: 15, type: "earn", icon: "run", time: hoursAgo(1) },
+  {
+    id: "r1",
+    runId: "r1",
+    taskId: "t-1",
+    title: "Joggen",
+    points: 15,
+    type: "earn",
+    icon: "fitnessCat",
+    time: hoursAgo(1)
+  },
   {
     id: "r2",
     runId: "r2",

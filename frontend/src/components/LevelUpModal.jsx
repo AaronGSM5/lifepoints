@@ -1,4 +1,3 @@
-// src/components/LevelUpModal.js
 import React, { memo, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, StyleSheet, View } from "react-native";
@@ -13,9 +12,8 @@ import { useAppTheme } from "@/hooks/useAppTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { announce } from "@/utils/a11yHelpers";
 
-import { Icon } from "./icons/Icon";
-
-const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd }) => {
+// Feier beim Levelaufstieg: nur Titel, neues Level und „Weiter“ (gerendert von LevelUpHost)
+const LevelUpModal = memo(({ visible, level, onTransitionEnd }) => {
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
   const { t } = useTranslation("common");
@@ -24,18 +22,6 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
   useEffect(() => {
     if (visible) announce(t("Level reached", { level }));
   }, [visible, level, t]);
-
-  const resolvedItems = useMemo(
-    () =>
-      unlockedItems.length > 0
-        ? unlockedItems
-        : [
-            { id: 1, icon: "sun", color: MyTheme.glass },
-            { id: 2, icon: "sun", color: MyTheme.gold },
-            { id: 3, icon: "sun", color: MyTheme.accent }
-          ],
-    [unlockedItems, MyTheme]
-  );
 
   return (
     <Modal
@@ -66,18 +52,7 @@ const LevelUpModal = memo(({ visible, level, unlockedItems = [], onTransitionEnd
               {level}
             </AppText>
           </View>
-          <AppText type="title" style={styles.subtitle}>
-            You unlocked:
-          </AppText>
-
-          <View style={styles.itemsRow}>
-            {resolvedItems.map((item) => (
-              <View key={item.id} style={[styles.itemBox, { backgroundColor: item.color }]}>
-                <Icon name={item.icon} />
-              </View>
-            ))}
-          </View>
-          <AppButton title={"Collect"} variant="outline" onPress={onTransitionEnd} fullWidth />
+          <AppButton title={t("Continue")} variant="outline" onPress={onTransitionEnd} fullWidth />
         </View>
       </View>
     </Modal>
@@ -103,12 +78,12 @@ const getStyles = (theme) =>
       borderRadius: Radius.lg,
       padding: Spacing.lg,
       alignItems: "center",
+      gap: Spacing.lg,
       borderWidth: 2,
       borderColor: theme.surfaceRaised
     },
     title: {
-      color: theme.accent,
-      marginBottom: Spacing.lg
+      color: theme.accent
     },
     badge: {
       width: 100,
@@ -116,26 +91,10 @@ const getStyles = (theme) =>
       borderRadius: Radius.full,
       backgroundColor: theme.accent,
       justifyContent: "center",
-      alignItems: "center",
-      marginBottom: Spacing.lg
+      alignItems: "center"
     },
     badgeText: {
       color: theme.textOnAccent
-    },
-    subtitle: {
-      marginBottom: Spacing.lg
-    },
-    itemsRow: {
-      flexDirection: "row",
-      gap: Spacing.lg,
-      marginBottom: 60
-    },
-    itemBox: {
-      width: 40,
-      height: 40,
-      borderRadius: Radius.md,
-      alignItems: "center",
-      justifyContent: "center"
     }
   });
 

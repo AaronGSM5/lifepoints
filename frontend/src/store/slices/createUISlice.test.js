@@ -2,10 +2,6 @@ import { createStore } from "zustand/vanilla";
 
 import { createUISlice } from "./createUISlice";
 
-jest.mock("@/constants/SettingsConfig", () => ({
-  settingsSections: [{ title: "General", data: ["item1"] }]
-}));
-
 describe("createUISlice", () => {
   let store;
 

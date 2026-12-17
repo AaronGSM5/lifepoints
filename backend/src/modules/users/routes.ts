@@ -23,13 +23,18 @@ import Media from "../media/index.js";
 import Points from "../points/index.js";
 import Progression from "../progression/index.js";
 import Runs from "../runs/index.js";
-import Social from "../social/index.js";
 import Users, { type UserRow } from "./index.js";
 
-const counts = async (db: Db, userId: string, viewerId: string) => {
+// Was die Routen aus anderen Modulen übergeben bekommen, statt sie zu importieren.
+// social importiert users (Feed, Autoren); ein Import in Gegenrichtung wäre ein Zyklus.
+export type UserRoutePorts = {
+  readonly countPosts: (db: Db, authorId: string, viewerId: string) => Promise<number>;
+};
+
+const counts = async (ports: UserRoutePorts, db: Db, userId: string, viewerId: string) => {
   const [follow, posts, completedTasks] = await Promise.all([
     Users.followCounts(db, userId),
-    Social.countPosts(db, userId, viewerId),
+    ports.countPosts(db, userId, viewerId),
     Runs.countCompleted(db, userId)
   ]);
   return { ...follow, posts, completedTasks };
@@ -50,7 +55,7 @@ const avatarStatusOf = async (db: Db, u: UserRow): Promise<z.infer<typeof MeDto>
   return row.status === "rejected" ? "rejected" : "processing";
 };
 
-const toMe = async (db: Db, u: UserRow, now: Date): Promise<z.infer<typeof MeDto>> => ({
+const toMe = async (ports: UserRoutePorts, db: Db, u: UserRow, now: Date): Promise<z.infer<typeof MeDto>> => ({
   id: u.id,
   email: u.email,
   emailVerified: u.emailVerified,
@@ -64,10 +69,10 @@ const toMe = async (db: Db, u: UserRow, now: Date): Promise<z.infer<typeof MeDto
   createdAt: u.createdAt.toISOString(),
   onboardingCompletedAt: u.onboardingCompletedAt?.toISOString() ?? null,
   progress: progressOf(u, now),
-  counts: await counts(db, u.id, u.id)
+  counts: await counts(ports, db, u.id, u.id)
 });
 
-export const userRoutes = (app: App, deps: Deps): void => {
+export const userRoutes = (app: App, deps: Deps, ports: UserRoutePorts): void => {
   const db = deps.database.db;
 
   const summaries = async (viewerId: string, rows: readonly UserRow[]) => {
@@ -91,7 +96,7 @@ export const userRoutes = (app: App, deps: Deps): void => {
     async (req, reply) => {
       const user = await Users.getUser(db, req.user.id);
       if (!user) return sendError(reply, "user_not_found");
-      return toMe(db, user, deps.now());
+      return toMe(ports, db, user, deps.now());
     }
   );
 
@@ -134,7 +139,7 @@ export const userRoutes = (app: App, deps: Deps): void => {
       });
       if (!result.ok) return sendError(reply, result.error);
       const user = await Users.getUser(db, req.user.id);
-      return toMe(db, user!, deps.now());
+      return toMe(ports, db, user!, deps.now());
     }
   );
 
@@ -150,7 +155,7 @@ export const userRoutes = (app: App, deps: Deps): void => {
     async (req, reply) => {
       const user = await Users.completeOnboarding(db, req.user.id, deps.now());
       if (!user) return sendError(reply, "user_not_found");
-      return toMe(db, user, deps.now());
+      return toMe(ports, db, user, deps.now());
     }
   );
 
@@ -203,7 +208,7 @@ export const userRoutes = (app: App, deps: Deps): void => {
     ...(await summaries(viewerId, [u]))[0]!,
     bio: u.bio,
     streak: progressOf(u, deps.now()).streak,
-    counts: await counts(db, u.id, viewerId),
+    counts: await counts(ports, db, u.id, viewerId),
     createdAt: u.createdAt.toISOString()
   });
 

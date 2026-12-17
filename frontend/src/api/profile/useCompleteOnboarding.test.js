@@ -1,7 +1,7 @@
 import React from "react";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { profileKeys } from "./profileOptions";
 import { useCompleteOnboarding } from "./useCompleteOnboarding";
@@ -49,6 +49,8 @@ describe("useCompleteOnboarding", () => {
     const { result } = await renderHook(() => useCompleteOnboarding(), { wrapper });
 
     await act(() => result.current.mutateAsync());
+    // Auf den gemeldeten Status warten: TanStack benachrichtigt den Hook verzögert, sonst kommt das Update nach dem Test
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(mockApiRequest).toHaveBeenCalledWith("/me/onboarding", { method: "POST", body: "{}" });
     expect(queryClient.getQueryData(profileKeys.me)).toMatchObject({ id: "user-1", username: "mira", level: 1 });
@@ -60,6 +62,7 @@ describe("useCompleteOnboarding", () => {
     const { result } = await renderHook(() => useCompleteOnboarding(), { wrapper });
 
     await act(() => result.current.mutateAsync().catch(() => {}));
+    await waitFor(() => expect(result.current.isError).toBe(true));
 
     expect(mockApiRequest).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryData(profileKeys.me)).toBeUndefined();
