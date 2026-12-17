@@ -11,6 +11,7 @@ import FormError from "@/components/auth/FormError";
 import { Icon } from "@/components/icons/Icon";
 import ScreenFooter from "@/components/layout/ScreenFooter";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
+import AvatarRejectedNotice from "@/components/profile/AvatarRejectedNotice";
 import EditProfileSkeleton from "@/components/settings/edit-profile-skeleton";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
@@ -162,6 +163,7 @@ export default function EditProfileScreen() {
               {!isLoading && t("Tap to change")}
             </AppText>
             <FormError message={avatarError} />
+            <AvatarRejectedNotice hidden={avatarImage !== null} />
           </View>
 
           <View style={styles.formSection}>

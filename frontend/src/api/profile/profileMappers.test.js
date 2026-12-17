@@ -32,6 +32,12 @@ describe("profileMappers", () => {
     );
   });
 
+  it("takes over the avatar status of GET /me and defaults to null", () => {
+    expect(mapMe(me).avatarStatus).toBeNull();
+    expect(mapMe({ ...me, avatarStatus: "rejected" }).avatarStatus).toBe("rejected");
+    expect(mapMe({ ...me, avatarStatus: "processing" }).avatarStatus).toBe("processing");
+  });
+
   it("maps the progress of a run reward like GET /me", () => {
     expect(mapProgress(me.progress)).toEqual({
       level: 3,

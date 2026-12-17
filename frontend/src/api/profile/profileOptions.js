@@ -15,9 +15,11 @@ export const AVATAR_REFETCH_MS = 3000;
 // hängen, zeigt die App danach wieder das Bild vom Backend.
 export const AVATAR_PROCESSING_MAX_AGE_MS = 2 * 60 * 1000;
 
-// Das hochgeladene Bild wird noch verarbeitet: GET /me liefert weiter das alte Bild und das Hochladen ist jung genug
+// Das hochgeladene Bild wird noch verarbeitet: GET /me liefert weiter das alte Bild und das Hochladen ist jung genug.
+// Meldet das Backend das Bild als abgelehnt, endet das Warten sofort.
 export const isAvatarProcessing = (upload, profile, now = Date.now()) =>
   Boolean(upload && profile) &&
+  profile.avatarStatus !== "rejected" &&
   profile.avatar === upload.previousAvatar &&
   now - upload.startedAt < AVATAR_PROCESSING_MAX_AGE_MS;
 

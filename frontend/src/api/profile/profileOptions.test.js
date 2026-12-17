@@ -12,6 +12,10 @@ describe("isAvatarProcessing", () => {
     expect(isAvatarProcessing(upload, { avatar: "https://cdn/neu.webp" }, now)).toBe(false);
   });
 
+  it("is false as soon as the backend reports the picture as rejected", () => {
+    expect(isAvatarProcessing(upload, { avatar: "https://cdn/alt.webp", avatarStatus: "rejected" }, now)).toBe(false);
+  });
+
   it("is false after the maximum processing time", () => {
     const old = { ...upload, startedAt: now - AVATAR_PROCESSING_MAX_AGE_MS };
     expect(isAvatarProcessing(old, { avatar: "https://cdn/alt.webp" }, now)).toBe(false);

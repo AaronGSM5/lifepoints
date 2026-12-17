@@ -166,6 +166,7 @@ const headers = { Cookie: authClient.getCookie() };
 3. `POST /posts { mediaId, taskRunId, caption }` bzw. `PATCH /me { avatarMediaId }`.
 4. Der worker kodiert neu (entfernt EXIF inkl. GPS), erzeugt `display.webp` und `thumb.webp`, prüft automatisch und
    veröffentlicht. Bis dahin hat der Post `status: "processing"` und ist nur für den Autor sichtbar.
+   Beim Avatar meldet `GET /me` den Stand in `avatarStatus` (`processing` | `rejected` | `null`); bei `rejected` bleibt das alte Bild stehen.
 
 ### Offline-Sync (WatermelonDB)
 

@@ -16,6 +16,8 @@ export const mapMe = (me) => ({
   name: me.name,
   username: me.username,
   avatar: me.image,
+  // "processing" | "rejected" | null: Status des zuletzt gespeicherten Profilbilds (GET /me → avatarStatus)
+  avatarStatus: me.avatarStatus ?? null,
   description: me.bio,
   ...mapProgress(me.progress),
   counts: me.counts
