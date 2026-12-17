@@ -38,8 +38,8 @@ const STEM_ABOVE_BAND =
 const STEM_BELOW_BAND =
   "M 462 654 L 470 650 L 478 646 L 486 641 L 494 637 L 502 633 L 510 629 L 518 626 L 526 623 L 534 621 L 542 619 L 550 616 L 558 614 L 566 613 L 574 612 L 582 611 L 582 720 L 462 720 Z";
 const VIEW_BOX = "0 0 1024 1024";
-// Stärke des Pulses nach dem Zeichnen: Größe +5 %, Deckkraft −15 %
-const PULSE_SCALE_GAIN = 0.05;
+// Stärke des Pulses nach dem Zeichnen: nur Deckkraft (−15 %). Skalieren würde das maskierte SVG bei jedem Schritt
+// neu rastern und zittern.
 const PULSE_OPACITY_DROP = 0.15;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -93,10 +93,7 @@ const LpLoadingAnimation = memo(({ size = 96 }) => {
     const part = Math.min(1, Math.max(0, (progress.value * LENGTH_TOTAL - LENGTH_1) / LENGTH_2));
     return { strokeDashoffset: LENGTH_2 * (1 - part) };
   });
-  const pulseStyle = useAnimatedStyle(() => ({
-    opacity: 1 - PULSE_OPACITY_DROP * pulse.value,
-    transform: [{ scale: 1 + PULSE_SCALE_GAIN * pulse.value }]
-  }));
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: 1 - PULSE_OPACITY_DROP * pulse.value }));
 
   return (
     <View style={styles.container} accessible accessibilityRole="progressbar" accessibilityLabel={t("Loading")}>
