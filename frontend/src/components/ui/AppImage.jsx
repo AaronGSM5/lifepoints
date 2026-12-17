@@ -32,6 +32,7 @@ const AppImage = memo(
     variant = "custom", // "avatarSmall", "feed", "hero", "custom"
     showSkeleton = true, // if false it shows blurhash
     fallbackSource,
+    onImageError, // wird aufgerufen, wenn die Quelle nicht geladen werden kann
     alt, // Alternativtext für Screenreader; ohne alt gilt das Bild als dekorativ
     ...props
   }) => {
@@ -69,6 +70,7 @@ const AppImage = memo(
           onLoad={() => setIsLoading(false)}
           onError={() => {
             setFailedSource(sourceKey);
+            onImageError?.();
             setIsLoading(false);
           }}
           {...props}

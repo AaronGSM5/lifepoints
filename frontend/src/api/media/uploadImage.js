@@ -6,6 +6,10 @@ import { apiRequest } from "../client/api";
 const CONTENT_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const ALLOWED = new Set(Object.values(CONTENT_TYPES));
 
+// Obergrenze, die das Backend vorgibt (MAX_UPLOAD_BYTES in backend/src/contracts/media.ts). Nur für die Vorab-Prüfung beim
+// Auswählen; verbindlich bleibt die maxBytes-Angabe von POST /media/uploads.
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
 // Fehler mit `code` wie bei apiRequest, damit Screens ihn per Code übersetzen können
 const uploadError = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
 
@@ -17,6 +21,14 @@ export const getImageContentType = ({ uri, mimeType } = {}) => {
   if (dataUri) return getImageContentType({ mimeType: dataUri[1].toLowerCase() });
   const extension = /\.([a-z0-9]+)(?:\?.*)?$/i.exec(uri || "")?.[1]?.toLowerCase();
   return CONTENT_TYPES[extension] ?? null;
+};
+
+// Schnelle Vorab-Prüfung eines gewählten Bildes (Typ, Größe), noch ohne Netzwerk. Gibt den Fehlercode zurück, den
+// uploadImage später auch wirft, oder null. Rein für die Rückmeldung beim Auswählen: das Backend prüft verbindlich.
+export const getImageError = ({ uri, mimeType, fileSize } = {}) => {
+  if (!getImageContentType({ uri, mimeType })) return "unsupported_image_type";
+  if (fileSize && fileSize > MAX_IMAGE_BYTES) return "image_too_large";
+  return null;
 };
 
 // Dateiteil für das multipart-Formular: im Web als Blob, auf dem Gerät als { uri, name, type }

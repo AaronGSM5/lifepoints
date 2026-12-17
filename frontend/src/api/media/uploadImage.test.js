@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { getImageContentType, uploadImage } from "./uploadImage";
+import { getImageContentType, getImageError, MAX_IMAGE_BYTES, uploadImage } from "./uploadImage";
 
 const mockApiRequest = jest.fn();
 jest.mock("@/api/client/api", () => ({
@@ -16,6 +16,19 @@ const uploadResponse = {
   maxBytes: 10 * 1024 * 1024,
   expiresAt: "2026-12-10T10:00:00.000Z"
 };
+
+describe("getImageError", () => {
+  it.each([
+    [{ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: 1000 }, null],
+    [{ uri: "file:///a.jpg", mimeType: "image/jpeg" }, null],
+    [{ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: MAX_IMAGE_BYTES }, null],
+    [{ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: MAX_IMAGE_BYTES + 1 }, "image_too_large"],
+    [{ uri: "file:///a.heic", mimeType: "image/heic", fileSize: 1000 }, "unsupported_image_type"],
+    [{ uri: "blob:http://localhost/123" }, "unsupported_image_type"]
+  ])("checks %o", (image, expected) => {
+    expect(getImageError(image)).toBe(expected);
+  });
+});
 
 describe("getImageContentType", () => {
   it.each([

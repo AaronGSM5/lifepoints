@@ -110,6 +110,7 @@
   "Profile could not be saved.": "Profile could not be saved.",
   "This image format is not supported. Please use JPG, PNG or WebP.": "This image format is not supported. Please use JPG, PNG or WebP.",
   "The image is too large (max. 10 MB).": "The image is too large (max. 10 MB).",
+  "This image could not be read. Please choose a different one.": "This image could not be read. Please choose a different one.",
   "The profile picture could not be uploaded. Please try again.": "The profile picture could not be uploaded. Please try again.",
   "Your password has been updated.": "Your password has been updated.",
   "Please enter your current password above to delete your account.": "Please enter your current password above to delete your account.",

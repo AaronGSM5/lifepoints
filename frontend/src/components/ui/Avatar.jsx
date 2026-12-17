@@ -29,7 +29,8 @@ const Avatar = memo(
     source,
     name = "",
     size = "medium", // "small", "medium", "big"
-    style
+    style,
+    onImageError
   }) => {
     const MyTheme = useAppTheme();
 
@@ -56,7 +57,7 @@ const Avatar = memo(
       );
     }
 
-    return <AppImage source={source} variant={variant} style={style} showSkeleton={true} />;
+    return <AppImage source={source} variant={variant} style={style} showSkeleton={true} onImageError={onImageError} />;
   }
 );
 Avatar.displayName = "Avatar";
