@@ -15,7 +15,8 @@ const LOGO_SIZE = Spacing.xl * 8;
  * Vollbild-Loader für den App-Start (Root-Layout), solange Session-Check und Co. noch laufen.
  * - Erscheint erst nach Duration.loaderDelay: ist der Start schneller, sieht der Nutzer ihn gar nicht.
  * - `onShown` meldet, dass er sichtbar wird (dann darf der native Splash weg).
- * - Ist der Start fertig (`ready`), wird das LP zu Ende gezeichnet und der Loader blendet aus.
+ * - Ist der Start fertig (`ready`), läuft das Zeichnen in normaler Geschwindigkeit zu Ende, dann blendet der Loader aus.
+ *   Einmal sichtbar, steht er also mindestens bis zum Ende des Zeichnens (Duration.draw) und blockiert bis dahin Eingaben.
  */
 const StartupLoader = memo(({ ready, onShown }) => {
   const MyTheme = useAppTheme();
@@ -49,10 +50,7 @@ const StartupLoader = memo(({ ready, onShown }) => {
   if (done || (ready && !visible)) return null;
 
   return (
-    <Animated.View
-      style={[styles.overlay, { backgroundColor: MyTheme.background }, fadeStyle]}
-      pointerEvents={ready ? "none" : "auto"}
-    >
+    <Animated.View style={[styles.overlay, { backgroundColor: MyTheme.background }, fadeStyle]} pointerEvents="auto">
       {visible && <LpLoadingAnimation size={LOGO_SIZE} loading={!ready} onFinished={handleFinished} />}
     </Animated.View>
   );

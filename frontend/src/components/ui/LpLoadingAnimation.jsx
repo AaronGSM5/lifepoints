@@ -1,4 +1,4 @@
-import React, { memo, useEffect } from "react";
+import React, { memo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -46,8 +46,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
  * LP-Logo, das wie eine Luftschlange gezeichnet wird und danach leicht pulsiert.
- * `loading={false}` zeichnet ein noch unfertiges Logo schnell zu Ende (Duration.normal), beendet den Puls und
- * ruft danach `onFinished` auf: so steht am Ende immer ein vollständiges LP, nie nur ein halber Strich.
+ * `loading={false}` beendet den Loader: Das LP wird in normaler Geschwindigkeit zu Ende gezeichnet (nie schneller,
+ * nie abgebrochen), ein laufender Puls klingt aus, danach folgt `onFinished`. So sieht der Nutzer immer das ganze LP.
  */
 const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
   const MyTheme = useAppTheme();
@@ -58,6 +58,8 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
   const progress = useSharedValue(reduceMotion ? 1 : 0);
   // 0 = Ruhe, 1 = Höhepunkt des Pulses (beginnt erst nach dem Zeichnen)
   const pulse = useSharedValue(0);
+  // Startzeit des Zeichnens: daraus ergibt sich, wie lange das Zeichnen nach Ladeende noch läuft
+  const startedAt = useRef(Date.now());
 
   useEffect(() => {
     if (reduceMotion) {
@@ -70,6 +72,7 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
 
     progress.value = 0;
     pulse.value = 0;
+    startedAt.current = Date.now();
     // Einmal zeichnen, danach pulsiert das fertige Logo leicht, bis der Loader verschwindet
     progress.value = withTiming(1, { duration: Duration.draw, easing: Curve.standardWorklet });
     pulse.value = withDelay(
@@ -89,7 +92,7 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
     };
   }, [reduceMotion, progress, pulse]);
 
-  // Ladevorgang vorbei: fertig zeichnen, Puls beenden, dann Bescheid geben
+  // Ladevorgang vorbei: das Zeichnen läuft in normaler Geschwindigkeit zu Ende, dann Bescheid geben
   useEffect(() => {
     if (loading) return undefined;
 
@@ -98,13 +101,17 @@ const LpLoadingAnimation = memo(({ size = 96, loading = true, onFinished }) => {
       return undefined;
     }
 
-    cancelAnimation(progress);
+    const remainingDraw = Math.max(0, Duration.draw - (Date.now() - startedAt.current));
+    // Puls beenden: noch nicht begonnen (Zeichnen läuft) bleibt er aus, ein laufender klingt aus
     cancelAnimation(pulse);
-    progress.value = withTiming(1, { duration: Duration.normal, easing: Curve.standardWorklet });
-    pulse.value = withTiming(0, { duration: Duration.normal, easing: Curve.standardWorklet });
-    const timer = setTimeout(() => onFinished?.(), Duration.normal);
+    if (remainingDraw > 0) {
+      pulse.value = 0;
+    } else {
+      pulse.value = withTiming(0, { duration: Duration.short, easing: Curve.standardWorklet });
+    }
+    const timer = setTimeout(() => onFinished?.(), remainingDraw > 0 ? remainingDraw : Duration.short);
     return () => clearTimeout(timer);
-  }, [loading, reduceMotion, onFinished, progress, pulse]);
+  }, [loading, reduceMotion, onFinished, pulse]);
 
   // Gesamtfortschritt auf die beiden Abschnitte verteilt (konstante Zeichengeschwindigkeit)
   const animatedProps1 = useAnimatedProps(() => {

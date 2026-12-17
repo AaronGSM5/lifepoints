@@ -43,17 +43,23 @@ describe("StartupLoader", () => {
     expect(onShown).not.toHaveBeenCalled();
   });
 
-  it("zeichnet nach dem Start zu Ende und verschwindet dann", async () => {
+  it("zeichnet nach dem Start in normaler Geschwindigkeit zu Ende und verschwindet dann", async () => {
     const { queryByRole, rerender } = await render(<StartupLoader ready={false} />);
 
     await act(async () => {
       jest.advanceTimersByTime(Duration.loaderDelay);
     });
     await rerender(<StartupLoader ready />);
+
+    // Direkt nach dem Start und noch kurz vor dem Ende des Zeichnens ist er sichtbar
+    await act(async () => {
+      jest.advanceTimersByTime(Duration.draw - 1);
+    });
     expect(queryByRole("progressbar")).toBeTruthy();
 
+    // Danach Ende des Zeichnens plus Ausblenden: weg
     await act(async () => {
-      jest.advanceTimersByTime(Duration.normal * 3);
+      jest.advanceTimersByTime(1 + Duration.normal);
     });
     expect(queryByRole("progressbar")).toBeNull();
   });
