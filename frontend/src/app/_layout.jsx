@@ -208,7 +208,6 @@ export default function RootLayout() {
               <Stack.Screen name="post/details" />
               <Stack.Screen name="setting" />
               <Stack.Screen name="journal" />
-              <Stack.Screen name="loading-preview" />
               <Stack.Screen name="task/[id]" />
               <Stack.Screen name="user/[username]" />
               <Stack.Screen
