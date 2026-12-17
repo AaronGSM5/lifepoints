@@ -2,17 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, StyleSheet, View } from "react-native";
 
-import { useMyProfile } from "@/api/profile/useMyProfile";
 import FormError from "@/components/auth/FormError";
 import FeedItem from "@/components/home/FeedItem";
 import AnimatedScreenList from "@/components/layout/AnimatedScreenList";
 import ScreenWrapper from "@/components/layout/ScreenWrapper";
-import LevelUpModal from "@/components/LevelUpModal";
 import AppButton from "@/components/ui/AppButton";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spacing } from "@/constants/Spacing";
 import { useHome } from "@/hooks/useHome";
-import useStore from "@/store/useStore";
 
 const SKELETON_ITEMS = [1, 2, 3];
 
@@ -21,11 +18,6 @@ export default function HomeScreen() {
   const { feedItems, isLoading, isError, retry, isRefreshing, now, refreshHomeData, loadMore } = useHome();
   const [displayedItems, setDisplayedItems] = useState([]);
   const scrollY = useMemo(() => new Animated.Value(0), []);
-  const showLevelUpModal = useStore((state) => state.showLevelUpModal);
-  const setShowLevelUpModal = useStore((state) => state.setShowLevelUpModal);
-  // Neues Level aus der Belohnung des Servers (useRunMutations schreibt sie in den GET /me-Cache)
-  const { data: myProfile } = useMyProfile();
-  const level = myProfile?.level;
 
   useEffect(() => {
     if (feedItems?.length > 0) {
@@ -73,7 +65,6 @@ export default function HomeScreen() {
         renderItem={renderItem}
         extraData={now}
       />
-      <LevelUpModal visible={showLevelUpModal} level={level} onTransitionEnd={() => setShowLevelUpModal(false)} />
     </ScreenWrapper>
   );
 }

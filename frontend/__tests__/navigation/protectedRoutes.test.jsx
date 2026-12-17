@@ -697,6 +697,37 @@ describe("Root-Layout mit Stack.Protected", () => {
       expect(router).toHavePathname("/home");
     });
   });
+
+  // Ticket 258: Level-Up-Fenster zentral im Root-Layout, nur im App-Guard (liest GET /me)
+  describe("Level-Up-Fenster", () => {
+    const meCalls = () => mockApiRequest.mock.calls.filter(([endpoint]) => endpoint === "/me");
+
+    afterEach(() => useStore.setState({ showLevelUpModal: false }));
+
+    // Deckt ab: Aufstieg im Tasks-Tab zeigt das Fenster dort, ohne Wechsel zur Startseite
+    // Ablauf: eingeloggt auf /tasks, Level-Up gemeldet, Fenster mit Level aus GET /me sichtbar
+    it("erscheint auf /tasks", async () => {
+      setStatus({ ...LOGGED_IN, showLevelUpModal: true });
+      const router = await renderAt("/tasks");
+
+      expect(router).toHavePathname("/tasks");
+      expect(screen.getByText("LEVEL UP!")).toBeTruthy();
+      expect(meCalls().length).toBeGreaterThan(0);
+    });
+
+    // Deckt ab: auf Login und Onboarding kein GET /me und kein Fenster
+    // Ablauf: ausgeloggt bzw. neues Konto, Flag gesetzt, kein Aufruf von /me, kein Fenster
+    it.each([
+      ["/auth/login", LOGGED_OUT],
+      ["/onboarding", NEW_ACCOUNT]
+    ])("%s lädt kein GET /me", async (url, status) => {
+      setStatus({ ...status, showLevelUpModal: true });
+      await renderAt(url);
+
+      expect(screen.queryByText("LEVEL UP!")).toBeNull();
+      expect(meCalls()).toEqual([]);
+    });
+  });
 });
 
 // Ticket: Routen-Struktur und Aufbau des Root-Layouts (Variante C)
