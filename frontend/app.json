@@ -7,7 +7,6 @@
     "orientation": "portrait",
     "icon": "./public/assets/appIcons/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "splash": {
       "image": "./public/assets/appIcons/splash-icon.png",
       "resizeMode": "contain",
@@ -26,7 +25,6 @@
         "foregroundImage": "./public/assets/appIcons/adaptive-icon-evenSmaller.png",
         "backgroundImage": "./public/assets/appIcons/adaptive-icon-background.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan"
     },
@@ -45,7 +43,15 @@
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": ["photo"]
         }
-      ]
+      ],
+      "expo-image",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      "expo-web-browser"
     ]
   }
 }

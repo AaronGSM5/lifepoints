@@ -2,6 +2,9 @@
 import "react-native-gesture-handler/jestSetup";
 import "react-native-reanimated/mock";
 
+// Ab Reanimated 4.2 lädt der Reanimated-Mock react-native-worklets, dessen nativer Teil in Jest fehlt
+jest.mock("react-native-worklets", () => require("react-native-worklets/lib/module/mock"));
+
 jest.mock("@react-native-async-storage/async-storage");
 jest.mock("react-native-safe-area-context");
 jest.mock("react-i18next");
