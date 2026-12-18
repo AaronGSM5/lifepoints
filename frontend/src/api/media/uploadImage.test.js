@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { getImageContentType, getImageError, MAX_UPLOAD_BYTES, uploadImage } from "./uploadImage";
+import { getImageContentType, getImageError, MAX_UPLOAD_BYTES, UPLOAD_TIMEOUT_MS, uploadImage } from "./uploadImage";
 
 const mockApiRequest = jest.fn();
 jest.mock("@/api/client/api", () => ({
@@ -107,7 +107,9 @@ describe("uploadImage", () => {
     expect(xhrRequests[0]).toMatchObject({
       method: "POST",
       url: uploadResponse.upload.url,
-      body: expect.any(FormData)
+      body: expect.any(FormData),
+      // Eigenes Limit, sonst hängt ein Upload bei stockendem Netz ohne Ende
+      timeout: UPLOAD_TIMEOUT_MS
     });
     expect(global.fetch).not.toHaveBeenCalled();
   });
@@ -174,7 +176,8 @@ describe("uploadImage", () => {
   it.each([
     ["the storage rejects the upload", answerWith(403)],
     ["the network fails", (xhr) => xhr.onerror()],
-    ["the request times out", (xhr) => xhr.ontimeout()]
+    ["the request times out", (xhr) => xhr.ontimeout()],
+    ["the request is aborted", (xhr) => xhr.onabort()]
   ])("reports upload_failed when %s", async (_name, result) => {
     Platform.OS = "ios";
     respond = result;

@@ -43,13 +43,19 @@ const toFilePart = async (uri, contentType) => {
 // Multipart-POST auf dem Gerät per XMLHttpRequest statt fetch: Seit Expo SDK 58 ist das globale fetch expo/fetch, und
 // das kann keine Dateiteile im React-Native-Format ({ uri, name, type }) senden ("Unsupported FormDataPart
 // implementation"). Das XMLHttpRequest von React Native liest die Datei selbst von der uri. Ergebnis wie fetch: ok, status.
+// Ohne eigenes Limit kann ein Upload bei hängendem Netz ewig laufen. 2 min reichen auch für 10 MB bei langsamem Mobilnetz.
+export const UPLOAD_TIMEOUT_MS = 2 * 60 * 1000;
+
 const postFormNative = (url, body) =>
   new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
     xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
     xhr.onerror = () => reject(new Error("Upload: Netzwerkfehler"));
     xhr.ontimeout = () => reject(new Error("Upload: Zeitüberschreitung"));
+    // Abbruch (z. B. durch das System) beendet das Promise ebenfalls, sonst bliebe der Screen im Ladezustand
+    xhr.onabort = () => reject(new Error("Upload: abgebrochen"));
     xhr.send(body);
   });
 
