@@ -212,4 +212,4 @@ Meldungen, KI-Bewertung neuer Tasks (Spalte `factors` ist vorbereitet), Wrapped.
 - **Level-Formel:** Die App rechnet noch mit +300 LP pro Level (`xpHelpers.js`), das Backend mit +350 laut Dokument. Die App sollte die Werte aus `GET /me` anzeigen.
 - **Katalogpunkte** in `seed/tasks.json` (50/75/100 pro Stufe) sind Platzhalter, bis die Gewichtungsformel des Algorithmus feststeht.
 - **Image-Größe** (~600 MB): better-auth zieht optionale Peers (drizzle-kit, vitest) in den Produktionsbaum.
-- HEIC wird nicht angenommen (die App sollte JPEG liefern; `expo-image-picker` kann das).
+- HEIC wird nicht angenommen; die App liefert JPEG (Galerie-Fotos wandelt `resolvePostImage` mit `expo-image-manipulator` um, der System-Dateidialog liefert auf iOS schon JPEG).

@@ -10,6 +10,21 @@ jest.mock("@/hooks/useKeyboardVisible", () => ({ useKeyboardVisible: jest.fn(() 
 
 jest.mock("expo-media-library/legacy", () => ({ getAssetInfoAsync: jest.fn() }));
 
+// Galerie-Fotos werden vor dem Upload als JPEG neu gespeichert (resolvePostImage, Ticket 259)
+const mockManipulatorContext = {
+  renderAsync: jest.fn(() =>
+    Promise.resolve({
+      saveAsync: jest.fn(() => Promise.resolve({ uri: "file:///cache/IMG_0001.jpg", width: 1536, height: 2048 })),
+      release: jest.fn()
+    })
+  ),
+  release: jest.fn()
+};
+jest.mock("expo-image-manipulator", () => ({
+  ImageManipulator: { manipulate: jest.fn(() => mockManipulatorContext) },
+  SaveFormat: { JPEG: "jpeg" }
+}));
+
 // POST /media/uploads + POST /posts (useCreatePost); Screen nutzt mutateAsync
 const mockCreatePost = jest.fn();
 jest.mock("@/api/posts/usePosts", () => ({
@@ -125,11 +140,14 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     expect(MediaLibrary.getAssetInfoAsync).not.toHaveBeenCalled();
   });
 
-  // Deckt ab: Galerie-Fotos (iOS: ph://-URI ohne Endung) werden vor dem Upload in die lokale Datei aufgelöst.
-  // Ablauf: Entwurf mit Galerie-id → getAssetInfoAsync("p1"), Upload mit localUri.
-  it("uploads the local file of a gallery photo", async () => {
-    MediaLibrary.getAssetInfoAsync.mockResolvedValue({ localUri: "file:///var/mobile/IMG_0001.JPG" });
-    useStore.setState({ postDraft: { ...DRAFT, media: { id: "p1", uri: "ph://p1", width: 1080, height: 1350 } } });
+  // Deckt ab: Galerie-Fotos (iOS: ph://-URI ohne Endung, oft HEIC) werden vor dem Upload in die lokale Datei
+  // aufgelöst und als JPEG neu gespeichert (Ticket 259).
+  // Ablauf: Entwurf mit Galerie-id → getAssetInfoAsync("p1"), Upload mit der umgewandelten JPEG-Datei.
+  it("uploads a gallery photo converted to JPEG", async () => {
+    MediaLibrary.getAssetInfoAsync.mockResolvedValue({ localUri: "file:///var/mobile/IMG_0001.HEIC" });
+    useStore.setState({
+      postDraft: { ...DRAFT, media: { id: "p1", uri: "ph://p1", width: 3024, height: 4032, mimeType: "image/heic" } }
+    });
     await render(<PostDetailsScreen />);
 
     await fireEvent.press(screen.getByRole("button", { name: "Share" }));
@@ -137,7 +155,7 @@ describe("PostDetailsScreen (Beschreiben und teilen)", () => {
     await waitFor(() => expect(mockCreatePost).toHaveBeenCalled());
     expect(MediaLibrary.getAssetInfoAsync).toHaveBeenCalledWith("p1");
     expect(mockCreatePost.mock.calls[0][0].image).toEqual(
-      expect.objectContaining({ id: "p1", uri: "file:///var/mobile/IMG_0001.JPG" })
+      expect.objectContaining({ id: "p1", uri: "file:///cache/IMG_0001.jpg", mimeType: "image/jpeg" })
     );
   });
 
