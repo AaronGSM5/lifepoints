@@ -205,7 +205,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.surface
     },
     image: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     chipOverlay: {
       position: "absolute",

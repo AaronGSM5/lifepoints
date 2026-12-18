@@ -51,7 +51,7 @@ const getStyles = (theme) =>
       flex: 1
     },
     bigHeartOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       justifyContent: "center",
       alignItems: "center"
     }

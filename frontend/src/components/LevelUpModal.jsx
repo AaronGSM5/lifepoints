@@ -69,7 +69,7 @@ const getStyles = (theme) =>
       alignItems: "center"
     },
     lottie: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     card: {
       width: "80%",

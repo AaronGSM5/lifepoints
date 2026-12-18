@@ -61,7 +61,7 @@ const AppImage = memo(
         accessibilityElementsHidden={!alt}
       >
         <Image
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           source={finalSource}
           contentFit={contentFit}
           placeholder={blurhash}
@@ -77,13 +77,13 @@ const AppImage = memo(
         />
 
         {isLoading && !hasError && showSkeleton && (
-          <View style={StyleSheet.absoluteFillObject}>
+          <View style={StyleSheet.absoluteFill}>
             <AppSkeleton height="100%" radius={skeletonRadius} />
           </View>
         )}
 
         {hasError && !fallbackSource && (
-          <View style={[StyleSheet.absoluteFillObject, styles.errorContainer, { backgroundColor: theme.border }]}>
+          <View style={[StyleSheet.absoluteFill, styles.errorContainer, { backgroundColor: theme.border }]}>
             <Icon name={"fileDamage"} />
           </View>
         )}

@@ -336,7 +336,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.surface
     },
     previewImage: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     previewEmpty: {
       flex: 1,
@@ -385,7 +385,7 @@ const getStyles = (theme) =>
       right: Spacing.md
     },
     confirmOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: theme.scrim,
       justifyContent: "center",
       padding: Spacing.lg

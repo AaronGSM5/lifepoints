@@ -82,7 +82,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.surface
     },
     selected: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderWidth: 3,
       borderColor: theme.accent
     },
