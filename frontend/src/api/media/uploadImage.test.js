@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { getImageContentType, getImageError, MAX_UPLOAD_BYTES, uploadImage } from "./uploadImage";
+import { getImageContentType, getImageError, MAX_UPLOAD_BYTES, UPLOAD_TIMEOUT_MS, uploadImage } from "./uploadImage";
 
 const mockApiRequest = jest.fn();
 jest.mock("@/api/client/api", () => ({
@@ -43,26 +43,54 @@ describe("getImageContentType", () => {
   });
 });
 
+// Ersatz für das XMLHttpRequest von React Native: merkt sich die Anfrage und antwortet wie in respond festgelegt
+let xhrRequests;
+let respond;
+class MockXMLHttpRequest {
+  constructor() {
+    xhrRequests.push(this);
+  }
+  open(method, url) {
+    this.method = method;
+    this.url = url;
+  }
+  send(body) {
+    this.body = body;
+    Promise.resolve().then(() => respond(this));
+  }
+}
+const answerWith = (status) => (xhr) => {
+  xhr.status = status;
+  xhr.onload();
+};
+
 describe("uploadImage", () => {
   const originalFetch = global.fetch;
+  const originalXMLHttpRequest = global.XMLHttpRequest;
   const originalOS = Platform.OS;
   let appended;
 
   beforeEach(() => {
     mockApiRequest.mockReset();
     mockApiRequest.mockResolvedValue(uploadResponse);
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 204 });
+    // Wie expo/fetch (globales fetch seit Expo SDK 58): React-Native-Dateiteile ({ uri, name, type }) gehen damit nicht
+    global.fetch = jest.fn().mockRejectedValue(new Error("Unsupported FormDataPart implementation"));
+    xhrRequests = [];
+    respond = answerWith(204);
+    global.XMLHttpRequest = MockXMLHttpRequest;
     appended = [];
     jest.spyOn(global.FormData.prototype, "append").mockImplementation((...args) => appended.push(args));
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
+    global.XMLHttpRequest = originalXMLHttpRequest;
     Platform.OS = originalOS;
     jest.restoreAllMocks();
   });
 
-  // Deckt ab: signierter Upload wie vom Backend verlangt (alle Felder, zuletzt die Datei), Ergebnis ist die mediaId
+  // Deckt ab: signierter Upload wie vom Backend verlangt (alle Felder, zuletzt die Datei), Ergebnis ist die mediaId.
+  // Auf dem Gerät per XMLHttpRequest: das globale fetch (expo/fetch) kann keine Datei per uri senden.
   it("requests a signed upload and posts all fields and then the file to the storage", async () => {
     Platform.OS = "ios";
 
@@ -75,10 +103,15 @@ describe("uploadImage", () => {
     });
     expect(appended.map(([key]) => key)).toEqual(["key", "Content-Type", "Policy", "file"]);
     expect(appended[3][1]).toEqual({ uri: "file:///photo.jpg", name: "upload.jpeg", type: "image/jpeg" });
-    expect(global.fetch).toHaveBeenCalledWith(uploadResponse.upload.url, {
+    expect(xhrRequests).toHaveLength(1);
+    expect(xhrRequests[0]).toMatchObject({
       method: "POST",
-      body: expect.any(FormData)
+      url: uploadResponse.upload.url,
+      body: expect.any(FormData),
+      // Eigenes Limit, sonst hängt ein Upload bei stockendem Netz ohne Ende
+      timeout: UPLOAD_TIMEOUT_MS
     });
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   // Web: Speicher ohne CORS-Header → no-cors, die Antwort ist unlesbar (opaque, status 0); geprüft wird beim POST /posts
@@ -115,7 +148,7 @@ describe("uploadImage", () => {
       uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: MAX_UPLOAD_BYTES + 1 }, "post")
     ).rejects.toMatchObject({ code: "image_too_large" });
     expect(mockApiRequest).not.toHaveBeenCalled();
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(xhrRequests).toHaveLength(0);
   });
 
   it("uploads an image of exactly 10 MB", async () => {
@@ -137,15 +170,17 @@ describe("uploadImage", () => {
     await expect(
       uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg", fileSize: 6 * 1024 * 1024 }, "post")
     ).rejects.toMatchObject({ code: "image_too_large" });
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(xhrRequests).toHaveLength(0);
   });
 
   it.each([
-    ["the storage rejects the upload", () => Promise.resolve({ ok: false, status: 403 })],
-    ["the network fails", () => Promise.reject(new TypeError("Network request failed"))]
-  ])("reports upload_failed when %s", async (_name, fetchResult) => {
+    ["the storage rejects the upload", answerWith(403)],
+    ["the network fails", (xhr) => xhr.onerror()],
+    ["the request times out", (xhr) => xhr.ontimeout()],
+    ["the request is aborted", (xhr) => xhr.onabort()]
+  ])("reports upload_failed when %s", async (_name, result) => {
     Platform.OS = "ios";
-    global.fetch = jest.fn(fetchResult);
+    respond = result;
 
     await expect(uploadImage({ uri: "file:///a.jpg", mimeType: "image/jpeg" }, "post")).rejects.toMatchObject({
       code: "upload_failed"

@@ -61,7 +61,7 @@ StartupLoader.displayName = "StartupLoader";
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 10000
   }
 });

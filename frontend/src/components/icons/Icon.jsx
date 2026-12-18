@@ -1,9 +1,6 @@
 import React, { memo } from "react";
 import { View } from "react-native";
 
-// eslint-disable-next-line import/no-unresolved
-import { Ionicons } from "@expo/vector-icons";
-
 import AppPressable from "@/components/ui/AppPressable";
 import { useAppTheme } from "@/hooks/useAppTheme";
 
@@ -20,7 +17,8 @@ export const Icon = memo(
         if (__DEV__) {
           console.warn(`Icon "${name}" existiert nicht in der IconMap!`);
         }
-        return <Ionicons name={"help-circle-outline"} size={size} color={iconColor} />;
+        // Fallback aus der eigenen IconMap (@expo/vector-icons gehört ab SDK 56 nicht mehr zu expo)
+        return <IconMap.help size={size} color={iconColor} outline={outline} />;
       }
       return <IconComponent size={size} color={iconColor} outline={outline} {...rest} />;
     };

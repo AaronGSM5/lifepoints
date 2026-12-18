@@ -12,6 +12,8 @@ export default function SettingsLayout() {
       <Stack.Screen name="support" options={{ title: "Help & Support" }} />
       <Stack.Screen name="privacy" options={{ title: "Privacy Policy" }} />
       <Stack.Screen name="terms" options={{ title: "Terms of Service" }} />
+      {/* Ab expo-router 58 rendert ein Navigator nur deklarierte Screens: jeder Screen unter setting/ muss hier stehen */}
+      <Stack.Screen name="legal-detail" />
     </Stack>
   );
 }

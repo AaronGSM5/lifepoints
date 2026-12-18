@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 
-import * as MediaLibrary from "expo-media-library";
+// Bisherige API, ab SDK 56 unter /legacy (Umstieg auf die neue API: eigenes Ticket)
+import * as MediaLibrary from "expo-media-library/legacy";
 
 // Galerie-Foto (expo-media-library) → Datei für uploadImage.
 // iOS liefert ph://-URIs ohne Dateiendung: daraus kann der Upload weder lesen noch den Bildtyp bestimmen,

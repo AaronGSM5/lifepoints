@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import * as MediaLibrary from "expo-media-library";
+import * as MediaLibrary from "expo-media-library/legacy";
 import { router } from "expo-router";
 
 import PostDetailsScreen from "@/app/post/details";
@@ -8,7 +8,7 @@ import useStore from "@/store/useStore";
 
 jest.mock("@/hooks/useKeyboardVisible", () => ({ useKeyboardVisible: jest.fn(() => false) }));
 
-jest.mock("expo-media-library", () => ({ getAssetInfoAsync: jest.fn() }));
+jest.mock("expo-media-library/legacy", () => ({ getAssetInfoAsync: jest.fn() }));
 
 // POST /media/uploads + POST /posts (useCreatePost); Screen nutzt mutateAsync
 const mockCreatePost = jest.fn();

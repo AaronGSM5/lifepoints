@@ -40,9 +40,28 @@ const toFilePart = async (uri, contentType) => {
   return [{ uri, name, type: contentType }];
 };
 
+// Multipart-POST auf dem Gerät per XMLHttpRequest statt fetch: Seit Expo SDK 58 ist das globale fetch expo/fetch, und
+// das kann keine Dateiteile im React-Native-Format ({ uri, name, type }) senden ("Unsupported FormDataPart
+// implementation"). Das XMLHttpRequest von React Native liest die Datei selbst von der uri. Ergebnis wie fetch: ok, status.
+// Ohne eigenes Limit kann ein Upload bei hängendem Netz ewig laufen. 2 min reichen auch für 10 MB bei langsamem Mobilnetz.
+export const UPLOAD_TIMEOUT_MS = 2 * 60 * 1000;
+
+const postFormNative = (url, body) =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+    xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
+    xhr.onerror = () => reject(new Error("Upload: Netzwerkfehler"));
+    xhr.ontimeout = () => reject(new Error("Upload: Zeitüberschreitung"));
+    // Abbruch (z. B. durch das System) beendet das Promise ebenfalls, sonst bliebe der Screen im Ladezustand
+    xhr.onabort = () => reject(new Error("Upload: abgebrochen"));
+    xhr.send(body);
+  });
+
 // Signierter Direkt-Upload: POST /media/uploads liefert URL und Felder, danach multipart-POST an den Speicher
 // (alle Felder, zuletzt die Datei). Gibt die mediaId für POST /posts bzw. PATCH /me zurück.
-// Der Upload geht direkt an den Speicher (S3/RustFS), nicht an die API; deshalb fetch statt apiRequest.
+// Der Upload geht direkt an den Speicher (S3/RustFS), nicht an die API; deshalb nicht über apiRequest.
 export const uploadImage = async ({ uri, mimeType, fileSize }, purpose) => {
   const contentType = getImageContentType({ uri, mimeType });
   if (!contentType) throw uploadError("unsupported_image_type");
@@ -66,7 +85,9 @@ export const uploadImage = async ({ uri, mimeType, fileSize }, purpose) => {
   const isWeb = Platform.OS === "web";
   let response;
   try {
-    response = await fetch(upload.url, { method: "POST", body: formData, ...(isWeb && { mode: "no-cors" }) });
+    response = isWeb
+      ? await fetch(upload.url, { method: "POST", body: formData, mode: "no-cors" })
+      : await postFormNative(upload.url, formData);
   } catch (error) {
     throw uploadError("upload_failed", { cause: error });
   }

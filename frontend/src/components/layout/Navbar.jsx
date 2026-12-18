@@ -19,7 +19,8 @@ const glassLayers = (theme) => ({
   dark: (opacity) => addOpacity(theme.shadow, opacity)
 });
 
-export default function Navbar({ state, navigation }) {
+// Ab expo-router 58 bekommt eine eigene Tab-Leiste kein `navigation` mehr, sondern `emitter` und `navigateToTab`
+export default function Navbar({ state, emitter, navigateToTab }) {
   const insets = useSafeAreaInsets();
   const MyTheme = useAppTheme();
   const styles = useMemo(() => getStyles(MyTheme), [MyTheme]);
@@ -78,7 +79,7 @@ export default function Navbar({ state, navigation }) {
           const isFocused = state.routes[state.index].key === route.key;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: "tabPress",
               target: route.key,
               canPreventDefault: true
@@ -86,7 +87,7 @@ export default function Navbar({ state, navigation }) {
 
             if (!isFocused && !event.defaultPrevented) {
               triggerHaptic();
-              navigation.navigate(route.name);
+              navigateToTab(route.key);
             }
           };
 
@@ -111,7 +112,7 @@ const getStyles = (theme) => {
       backgroundColor: "transparent"
     },
     blurBackground: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full,
       overflow: "hidden"
     },
@@ -122,11 +123,11 @@ const getStyles = (theme) => {
       alignItems: "center"
     },
     innerVignette: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full
     },
     borderOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full,
       borderWidth: 1,
       borderTopColor: light(0.1),
@@ -135,7 +136,7 @@ const getStyles = (theme) => {
       borderBottomColor: light(0.04)
     },
     gradientOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: Radius.full,
       opacity: 0.5
     },

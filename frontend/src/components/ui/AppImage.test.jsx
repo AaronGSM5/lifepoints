@@ -34,4 +34,11 @@ describe("AppImage", () => {
 
     expect(queryByText("icon:fileDamage", { includeHiddenElements: true })).toBeNull();
   });
+
+  // Ein fester Platzhalter zeigt hinter jedem Bild denselben Schleier; als blanker String lädt expo-image ihn sogar als URL
+  it("passes no placeholder to expo-image while loading", async () => {
+    await render(<AppImage source="https://cdn/bild.webp" />);
+
+    expect(mockImageProps.placeholder).toBeUndefined();
+  });
 });

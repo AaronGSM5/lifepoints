@@ -192,7 +192,7 @@ const getStyles = (theme) =>
       justifyContent: "flex-end"
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: theme.scrimSheet
     },
     sheetContainer: {

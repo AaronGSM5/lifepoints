@@ -1,6 +1,9 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
+
+// expo-image statt Image aus react-native: nur expo-image lädt auf iOS Mediathek-URLs (ph://)
+import { Image } from "expo-image";
 
 import AppPressable from "@/components/ui/AppPressable";
 import AppText from "@/components/ui/AppText";
@@ -37,7 +40,7 @@ const GalleryGrid = memo(
             accessibilityState={{ selected: isSelected }}
             style={{ width: tileSize, height: tileSize }}
           >
-            <Image source={{ uri: item.uri }} style={styles.image} />
+            <Image source={{ uri: item.uri }} style={styles.image} contentFit="cover" recyclingKey={item.id} />
             {isSelected && (
               <View style={styles.selected}>
                 <View style={styles.badge}>
@@ -82,7 +85,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.surface
     },
     selected: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderWidth: 3,
       borderColor: theme.accent
     },

@@ -2,13 +2,13 @@ import { AppState, Linking, Platform } from "react-native";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
-import * as MediaLibrary from "expo-media-library";
+import * as MediaLibrary from "expo-media-library/legacy";
 import { router } from "expo-router";
 
 import CreatePostScreen from "@/app/post/create";
 import useStore from "@/store/useStore";
 
-jest.mock("expo-media-library", () => ({
+jest.mock("expo-media-library/legacy", () => ({
   MediaType: { photo: "photo" },
   SortBy: { creationTime: "creationTime" },
   requestPermissionsAsync: jest.fn(),

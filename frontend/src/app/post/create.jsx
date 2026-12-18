@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Image, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// expo-image statt Image aus react-native: nur expo-image lädt auf iOS Mediathek-URLs (ph://)
+import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import * as MediaLibrary from "expo-media-library";
+// Bisherige API, ab SDK 56 unter /legacy (Umstieg auf die neue API: eigenes Ticket)
+import * as MediaLibrary from "expo-media-library/legacy";
 import { useRouter } from "expo-router";
 
 import { useJournal } from "@/api/runs/useRuns";
@@ -221,7 +224,7 @@ export default function CreatePostScreen() {
     <ScreenWrapper variant="immersive" scrollable={false} style={styles.wrapper}>
       <View style={[styles.preview, { height: layout.previewHeight + insets.top }]}>
         {postDraft.media?.uri ? (
-          <Image source={{ uri: postDraft.media.uri }} style={styles.previewImage} resizeMode="cover" />
+          <Image source={{ uri: postDraft.media.uri }} style={styles.previewImage} contentFit="cover" />
         ) : (
           <View style={styles.previewEmpty}>
             <AppText style={styles.muted}>{t("No image selected")}</AppText>
@@ -335,7 +338,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.surface
     },
     previewImage: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     previewEmpty: {
       flex: 1,
@@ -384,7 +387,7 @@ const getStyles = (theme) =>
       right: Spacing.md
     },
     confirmOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: theme.scrim,
       justifyContent: "center",
       padding: Spacing.lg

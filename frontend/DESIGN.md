@@ -186,7 +186,7 @@ Disabled: `border` fill, `textMuted` text, 70 % opacity. Icon-only buttons need 
 | `BaseBottomSheet` | `background`, top corners `Radius.lg`, max 80 % height, `Shadows.sheet`, drag handle 40×4 in `textMuted`, on `scrimSheet` |
 | `AppPopupMenu` | `background`, `border`, `Radius.md`, `Shadows.floating`, items in `bodySmall` |
 | `Avatar` | Circle on `surface`, sizes `small` 36, `medium` 40, `big` 120; initials in `accent` |
-| `AppSkeleton` | Pulsing placeholder (`Duration.pulse`), static with Reduce Motion |
+| `AppSkeleton` | `surfaceRaised` fill pulsing to `Pulse.dimOpacity` (one cycle = `Duration.pulse`, Reanimated), static with Reduce Motion |
 | `LpLoadingAnimation` | Start loader (`StartupLoader` in the root layout, only on app start, appears after `Duration.loaderDelay`; once visible it always plays the drawing to the end at normal speed (never accelerated), then fades out; blocks touches meanwhile). Full-screen or section loader: the real LP logo (with shading and depth) is revealed along its ribbon like a streamer (L, then P), then pulses gently (`Duration.pulse`, opacity only, −15 %; no scaling, it makes the masked SVG jitter) until the loading ends; static finished logo with Reduce Motion. Prop `size` (default 96) |
 
 Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `EmptyView`, `HistoryCard`, `SectionHeader`, `ScreenTitle`, `Separator`, `SelectableOptionCard`, `CategoryButtons`, `LpPoints`, `LpLogo`, `LpLoadingAnimation`, `AnimatedLpReward`, `BackButton`, `CloseButton`, `ConfirmableIcon`.
@@ -257,6 +257,12 @@ Further primitives: `AppText`, `AppCheckbox`, `AppImage`, `AppLoadingSpinner`, `
 | `disabledOpacity` | 0.4 | `AppIconButton` |
 | `disabledButtonOpacity` | 0.7 | `AppButton` (on top of muted text and `border` fill) |
 | `disabledCardOpacity` | 0.6 | `BaseCard` |
+
+`Pulse`:
+
+| Token | Value | Use |
+|---|---|---|
+| `dimOpacity` | 0.5 | Lowest opacity of the `AppSkeleton` pulse |
 
 Rules:
 
