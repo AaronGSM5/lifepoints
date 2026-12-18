@@ -2,8 +2,8 @@ import { StyleSheet } from "react-native";
 
 import { findViolations, listSourceFiles } from "./sourceFiles.testUtils";
 
-// React Native 0.88 hat StyleSheet.absoluteFill entfernt. Der Zugriff liefert nativ still `undefined`:
-// Ansichten mit `...StyleSheet.absoluteFill` haben dann keine Größe (z. B. Bilder, Blur).
+// React Native 0.88 hat StyleSheet.absoluteFillObject entfernt. Der Zugriff liefert nativ still `undefined`:
+// Ansichten mit `...StyleSheet.absoluteFillObject` haben dann keine Größe (z. B. Bilder, Blur).
 // Im Web fällt das nicht auf, weil react-native-web den Wert noch kennt. Stattdessen StyleSheet.absoluteFill nutzen.
 
 const REMOVED = /StyleSheet\.absoluteFillObject\b/g;
@@ -19,7 +19,7 @@ describe("keine entfernten StyleSheet-APIs", () => {
     });
   });
 
-  it("kein StyleSheet.absoluteFill im Code", () => {
+  it("kein StyleSheet.absoluteFillObject im Code", () => {
     expect(findViolations(listSourceFiles(), (source) => source.match(REMOVED) ?? [])).toEqual([]);
   });
 });
