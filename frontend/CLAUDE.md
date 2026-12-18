@@ -50,6 +50,7 @@ Expo 58 · React Native 0.88 · expo-router 58 · JavaScript (JSX) · Zustand ·
 ## Hard constraints
 - NEVER put test files in `src/app/`: expo-router loads every `.js`/`.jsx` there as a route.
 - NEVER call `fetch` for app endpoints; all backend calls go through `apiRequest`.
+- NEVER use `Image` from `react-native`; use `AppImage` or `Image` from `expo-image` (React Native's `Image` cannot load photo-library `ph://` URLs on iOS; `noReactNativeImage.test.js`, only `LpLogo` with its `data:` URI is exempt).
 - NEVER add TypeScript files; the frontend stays JavaScript.
 - NEVER add a second state or HTTP layer (no Redux, axios, SWR): Zustand for client state, TanStack Query for server state.
 - NEVER map DTOs in components; use a `*Mappers.js` in `src/api/<domain>/`.

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, KeyboardAvoidingView, Platform, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// expo-image statt Image aus react-native: nur expo-image lädt auf iOS Mediathek-URLs (ph://)
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 
 import { useCreatePost } from "@/api/posts/usePosts";
@@ -127,7 +129,7 @@ export default function PostDetailsScreen() {
 
         {!isKeyboardVisible && (
           <View style={[styles.imageCard, { height: height * IMAGE_CARD_SHARE }]}>
-            <Image testID="post-image" source={{ uri: postDraft.media.uri }} style={styles.image} resizeMode="cover" />
+            <Image testID="post-image" source={{ uri: postDraft.media.uri }} style={styles.image} contentFit="cover" />
             <View style={styles.chipOverlay}>{chip}</View>
           </View>
         )}
@@ -143,7 +145,7 @@ export default function PostDetailsScreen() {
                 testID="post-image-compact"
                 source={{ uri: postDraft.media.uri }}
                 style={styles.compactImage}
-                resizeMode="cover"
+                contentFit="cover"
               />
             )}
             <TextInput
