@@ -22,6 +22,7 @@ Alle Container laufen im Netzwerk `lifepoints-dev` und heißen `lifepoints-dev-*
 
 - **Echtes Handy (Expo Go) und Browser gleichzeitig:** Stack mit `scripts/dev.sh` starten (Linux/macOS/WSL) bzw. unter Windows mit `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1`. Das Skript ermittelt die LAN-IP und setzt `REACT_NATIVE_PACKAGER_HOSTNAME`, `BETTER_AUTH_URL`, `S3_PUBLIC_ENDPOINT`, `MEDIA_PUBLIC_URL` und `TRUSTED_ORIGINS` (überschreibt dafür `.env` und `backend/.env`); Argumente gehen an `docker compose` (Standard `up --build`), eine IP lässt sich mit `LAN_IP=…` vorgeben. Dann den QR-Code mit Expo Go scannen, am PC http://localhost:8081 öffnen. Die API-Adresse ermittelt die App selbst. Handy und PC müssen im selben WLAN sein; die Firewall des PCs muss die Ports 8081, 6767 und 9000 im privaten Netz zulassen. Docker direkt in WSL (ohne Docker Desktop): siehe [Echtes Handy mit Docker in WSL](#echtes-handy-mit-docker-in-wsl-windows).
 - **Anmeldung:** läuft über better-auth im eigenen Backend (kein externer Anbieter), siehe [Benutzer registrieren](#benutzer-registrieren-development).
+- **iPhone mit Expo Go:** braucht einmalig einen Expo-Login im Container, siehe [iPhone mit Expo Go](#iphone-mit-expo-go).
 - **Expo-Tasten** (z. B. `r` für Reload): `docker attach lifepoints-dev-app-1`, verlassen mit `Ctrl+P Ctrl+Q`.
 - **Nach Änderungen an `frontend/package.json`:** `docker compose -f docker-compose.dev.yml up --build -V app`.
 - **Firmennetz mit SSL-Inspektion:** Bricht `npm ci` beim Bauen ab (z. B. „Exit handler never called!“ oder Zertifikatsfehler), in `.env` und `backend/.env` `NPM_CONFIG_STRICT_SSL=false` setzen und neu bauen. Das schaltet die Zertifikatsprüfung von npm ab, also nur dort verwenden. Meldet die App zur Laufzeit `TypeError: fetch failed`, in `.env` `EXPO_OFFLINE=true` setzen: Expo startet dann mit `--offline`.
@@ -52,6 +53,24 @@ Fehlersuche (PowerShell):
 - **`address already in use` für Port 8081:** `docker compose -f docker-compose.dev.yml down`, dann `scripts/dev.sh` neu starten. Hilft das nicht: `sudo ss -ltnp | grep 8081` (Ubuntu).
 - **Expo Go zeigt eine `172.x`-Adresse:** Das ist die interne WSL-Adresse; die IP mit `LAN_IP=<LAN-IP> scripts/dev.sh` vorgeben.
 - **Weiterleitung entfernen:** `netsh interface portproxy delete v4tov4 listenaddress=<LAN-IP> listenport=8081` (je Port, als Administrator).
+
+### iPhone mit Expo Go
+
+Seit Expo SDK 58 öffnet Expo Go auf einem echten iPhone das Projekt nur, wenn Expo CLI und Expo Go mit demselben Expo-Konto angemeldet sind ([Expo-Doku](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/)). Android, Simulatoren und Web brauchen keinen Login.
+
+Die Expo CLI läuft im Container `app`, deshalb muss der Login dort passieren (`npx expo login` auf dem Rechner hilft nicht). Bei laufendem Stack einmalig:
+
+```bash
+docker compose -f docker-compose.dev.yml exec app npx expo login --no-browser
+```
+
+Benutzername und Passwort im Terminal eingeben, danach Expo Go auf dem iPhone mit demselben Konto anmelden. Der Browser-Login (ohne `--no-browser`) funktioniert im Container nicht: expo.dev leitet nach „Approve“ auf `localhost` zurück, und der Browser erreicht den Container dort nicht.
+
+Der Login liegt im Volume `lifepoints-dev_expo-login` und bleibt bei `down`, `up --build` und `-V` erhalten.
+
+- **Abmelden:** `docker compose -f docker-compose.dev.yml exec app npx expo logout`
+- `docker compose -f docker-compose.dev.yml down -v` entfernt den Login ebenfalls, löscht aber auch Datenbank und Bild-Speicher.
+- Kein `EXPO_TOKEN` in `.env` ablegen: Das ist ein langlebiges Zugangstoken im Klartext.
 
 ## Benutzer registrieren (Development)
 
