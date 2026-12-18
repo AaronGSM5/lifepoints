@@ -68,7 +68,8 @@ Benutzername und Passwort im Terminal eingeben, danach Expo Go auf dem iPhone mi
 
 Der Login liegt im Volume `lifepoints-dev_expo-login` und bleibt bei `down`, `up --build` und `-V` erhalten.
 
-- **Abmelden:** `docker compose -f docker-compose.dev.yml exec app npx expo logout`
+- **Abmelden:** `docker compose -f docker-compose.dev.yml exec app npx expo logout`, danach `docker compose -f docker-compose.dev.yml restart app`. Der laufende Expo-Server merkt sich den Benutzer bis zum Neustart.
+- **Nicht mit `EXPO_OFFLINE=true`:** Im Offline-Modus gibt die Expo CLI den Login nicht an Expo Go weiter, das iPhone öffnet das Projekt dann auch mit Login nicht. Für das iPhone `EXPO_OFFLINE` in `.env` auf `false` lassen.
 - `docker compose -f docker-compose.dev.yml down -v` entfernt den Login ebenfalls, löscht aber auch Datenbank und Bild-Speicher.
 - Kein `EXPO_TOKEN` in `.env` ablegen: Das ist ein langlebiges Zugangstoken im Klartext.
 
