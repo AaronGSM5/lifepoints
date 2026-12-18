@@ -66,6 +66,9 @@ services:
       - ./frontend:/app
       # node_modules aus dem Image verwenden, nicht die des Host-Rechners
       - /app/node_modules
+      # Expo-Login (state.json) überlebt das Neuanlegen des Containers; Expo Go auf dem iPhone
+      # braucht ihn seit SDK 58. Anmelden und Abmelden: siehe README, "iPhone mit Expo Go".
+      - expo-login:/root/.expo
     # Interaktive Expo-Tasten über `docker attach lifepoints-dev-app-1`
     stdin_open: true
     tty: true
@@ -74,6 +77,9 @@ services:
         condition: service_completed_successfully
       api:
         condition: service_started
+
+volumes:
+  expo-login:
 
 networks:
   default:
