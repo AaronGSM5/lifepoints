@@ -40,7 +40,6 @@
     "expo-web-browser": "~58.1.0",
     "i18next": "^27.2.11",
     "lottie-react-native": "~7.5.0",
-    "moti": "^0.30.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-i18next": "^17.0.7",
